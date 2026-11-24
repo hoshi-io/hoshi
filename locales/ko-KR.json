@@ -587,7 +587,19 @@
       "next_episode": "다음 에피소드",
       "previous_episode": "이전 에피소드",
       "settings": "설정",
-      "close_settings": "설정 닫기"
+      "close_settings": "설정 닫기",
+      "screenshot": "스크린샷 찍기",
+      "screenshot_no_subs": "자막 없이 스크린샷",
+      "speed_down": "속도 낮추기",
+      "speed_up": "속도 높이기",
+      "speed_reset": "속도 초기화",
+      "episode_list": "에피소드 목록 표시/숨기기"
+    },
+    "screenshot": {
+      "copied": "스크린샷이 복사되었습니다",
+      "saved": "스크린샷이 저장되었습니다",
+      "open_folder": "폴더 열기",
+      "failed": "스크린샷을 찍을 수 없습니다"
     },
     "settings": {
       "source": "소스",
@@ -601,6 +613,8 @@
       "default": "기본값",
       "off": "끔",
       "auto": "자동",
+      "speed": "재생 속도",
+      "speed_normal": "보통",
       "track_fallback": "트랙 {{num}}",
       "video_section": {
         "hardware_decoding": "하드웨어 디코딩",

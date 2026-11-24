@@ -587,7 +587,19 @@
       "next_episode": "Nächste Episode",
       "previous_episode": "Vorherige Episode",
       "settings": "Einstellungen",
-      "close_settings": "Einstellungen schließen"
+      "close_settings": "Einstellungen schließen",
+      "screenshot": "Screenshot aufnehmen",
+      "screenshot_no_subs": "Screenshot ohne Untertitel",
+      "speed_down": "Geschwindigkeit verringern",
+      "speed_up": "Geschwindigkeit erhöhen",
+      "speed_reset": "Geschwindigkeit zurücksetzen",
+      "episode_list": "Episodenliste ein-/ausblenden"
+    },
+    "screenshot": {
+      "copied": "Screenshot kopiert",
+      "saved": "Screenshot gespeichert",
+      "open_folder": "Ordner öffnen",
+      "failed": "Screenshot konnte nicht aufgenommen werden"
     },
     "settings": {
       "source": "Quelle",
@@ -601,6 +613,8 @@
       "default": "Standard",
       "off": "Aus",
       "auto": "Automatisch",
+      "speed": "Wiedergabegeschwindigkeit",
+      "speed_normal": "Normal",
       "track_fallback": "Spur {{num}}",
       "video_section": {
         "hardware_decoding": "Hardwarebeschleunigte Dekodierung",

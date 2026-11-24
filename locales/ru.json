@@ -587,7 +587,19 @@
       "next_episode": "Следующий эпизод",
       "previous_episode": "Предыдущий эпизод",
       "settings": "Настройки",
-      "close_settings": "Закрыть настройки"
+      "close_settings": "Закрыть настройки",
+      "screenshot": "Сделать скриншот",
+      "screenshot_no_subs": "Скриншот без субтитров",
+      "speed_down": "Уменьшить скорость",
+      "speed_up": "Увеличить скорость",
+      "speed_reset": "Сбросить скорость",
+      "episode_list": "Показать/скрыть список эпизодов"
+    },
+    "screenshot": {
+      "copied": "Скриншот скопирован",
+      "saved": "Скриншот сохранён",
+      "open_folder": "Открыть папку",
+      "failed": "Не удалось сделать скриншот"
     },
     "settings": {
       "source": "Источник",
@@ -601,6 +613,8 @@
       "default": "По умолчанию",
       "off": "Выкл.",
       "auto": "Авто",
+      "speed": "Скорость воспроизведения",
+      "speed_normal": "Обычная",
       "track_fallback": "Дорожка {{num}}",
       "video_section": {
         "hardware_decoding": "Аппаратное декодирование",

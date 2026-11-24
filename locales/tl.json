@@ -587,7 +587,19 @@
       "next_episode": "Susunod na episode",
       "previous_episode": "Nakaraang episode",
       "settings": "Mga setting",
-      "close_settings": "Isara ang mga setting"
+      "close_settings": "Isara ang mga setting",
+      "screenshot": "Kumuha ng screenshot",
+      "screenshot_no_subs": "Screenshot nang walang subtitle",
+      "speed_down": "Bagalan",
+      "speed_up": "Bilisan",
+      "speed_reset": "I-reset ang bilis",
+      "episode_list": "Ipakita/itago ang listahan ng episode"
+    },
+    "screenshot": {
+      "copied": "Nakopya ang screenshot",
+      "saved": "Nai-save ang screenshot",
+      "open_folder": "Buksan ang folder",
+      "failed": "Hindi nakakuha ng screenshot"
     },
     "settings": {
       "source": "Source",
@@ -601,6 +613,8 @@
       "default": "Default",
       "off": "Naka-off",
       "auto": "Awtomatiko",
+      "speed": "Bilis ng pag-playback",
+      "speed_normal": "Normal",
       "track_fallback": "Track {{num}}",
       "video_section": {
         "hardware_decoding": "Hardware decoding",

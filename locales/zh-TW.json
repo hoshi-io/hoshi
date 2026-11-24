@@ -587,7 +587,19 @@
       "next_episode": "下一集",
       "previous_episode": "上一集",
       "settings": "設定",
-      "close_settings": "關閉設定"
+      "close_settings": "關閉設定",
+      "screenshot": "擷取畫面",
+      "screenshot_no_subs": "無字幕擷取畫面",
+      "speed_down": "降低速度",
+      "speed_up": "提高速度",
+      "speed_reset": "重設速度",
+      "episode_list": "顯示/隱藏集數列表"
+    },
+    "screenshot": {
+      "copied": "已複製擷取畫面",
+      "saved": "已儲存擷取畫面",
+      "open_folder": "開啟資料夾",
+      "failed": "無法擷取畫面"
     },
     "settings": {
       "source": "來源",
@@ -601,6 +613,8 @@
       "default": "預設",
       "off": "關閉",
       "auto": "自動",
+      "speed": "播放速度",
+      "speed_normal": "正常",
       "track_fallback": "軌道 {{num}}",
       "video_section": {
         "hardware_decoding": "硬體解碼",

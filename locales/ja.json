@@ -587,7 +587,19 @@
       "next_episode": "次のエピソード",
       "previous_episode": "前のエピソード",
       "settings": "設定",
-      "close_settings": "設定を閉じる"
+      "close_settings": "設定を閉じる",
+      "screenshot": "スクリーンショットを撮る",
+      "screenshot_no_subs": "字幕なしでスクリーンショット",
+      "speed_down": "速度を下げる",
+      "speed_up": "速度を上げる",
+      "speed_reset": "速度をリセット",
+      "episode_list": "エピソード一覧の表示/非表示"
+    },
+    "screenshot": {
+      "copied": "スクリーンショットをコピーしました",
+      "saved": "スクリーンショットを保存しました",
+      "open_folder": "フォルダを開く",
+      "failed": "スクリーンショットを撮れませんでした"
     },
     "settings": {
       "source": "ソース",
@@ -601,6 +613,8 @@
       "default": "デフォルト",
       "off": "オフ",
       "auto": "自動",
+      "speed": "再生速度",
+      "speed_normal": "標準",
       "track_fallback": "トラック{{num}}",
       "video_section": {
         "hardware_decoding": "ハードウェアデコード",

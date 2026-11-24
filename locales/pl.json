@@ -587,7 +587,19 @@
       "next_episode": "Następny odcinek",
       "previous_episode": "Poprzedni odcinek",
       "settings": "Ustawienia",
-      "close_settings": "Zamknij ustawienia"
+      "close_settings": "Zamknij ustawienia",
+      "screenshot": "Zrób zrzut ekranu",
+      "screenshot_no_subs": "Zrzut ekranu bez napisów",
+      "speed_down": "Zmniejsz prędkość",
+      "speed_up": "Zwiększ prędkość",
+      "speed_reset": "Resetuj prędkość",
+      "episode_list": "Pokaż/ukryj listę odcinków"
+    },
+    "screenshot": {
+      "copied": "Skopiowano zrzut ekranu",
+      "saved": "Zapisano zrzut ekranu",
+      "open_folder": "Otwórz folder",
+      "failed": "Nie udało się zrobić zrzutu ekranu"
     },
     "settings": {
       "source": "Źródło",
@@ -601,6 +613,8 @@
       "default": "Domyślne",
       "off": "Wyłączone",
       "auto": "Automatycznie",
+      "speed": "Prędkość odtwarzania",
+      "speed_normal": "Normalna",
       "track_fallback": "Ścieżka {{num}}",
       "video_section": {
         "hardware_decoding": "Dekodowanie sprzętowe",

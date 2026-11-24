@@ -587,7 +587,19 @@
       "next_episode": "Tập tiếp theo",
       "previous_episode": "Tập trước",
       "settings": "Cài đặt",
-      "close_settings": "Đóng cài đặt"
+      "close_settings": "Đóng cài đặt",
+      "screenshot": "Chụp màn hình",
+      "screenshot_no_subs": "Chụp màn hình không có phụ đề",
+      "speed_down": "Giảm tốc độ",
+      "speed_up": "Tăng tốc độ",
+      "speed_reset": "Đặt lại tốc độ",
+      "episode_list": "Hiện/ẩn danh sách tập"
+    },
+    "screenshot": {
+      "copied": "Đã sao chép ảnh chụp màn hình",
+      "saved": "Đã lưu ảnh chụp màn hình",
+      "open_folder": "Mở thư mục",
+      "failed": "Không thể chụp màn hình"
     },
     "settings": {
       "source": "Nguồn",
@@ -601,6 +613,8 @@
       "default": "Mặc định",
       "off": "Tắt",
       "auto": "Tự động",
+      "speed": "Tốc độ phát",
+      "speed_normal": "Bình thường",
       "track_fallback": "Bản {{num}}",
       "video_section": {
         "hardware_decoding": "Giải mã bằng phần cứng",

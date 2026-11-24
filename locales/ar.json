@@ -587,7 +587,19 @@
       "next_episode": "الحلقة التالية",
       "previous_episode": "الحلقة السابقة",
       "settings": "الإعدادات",
-      "close_settings": "إغلاق الإعدادات"
+      "close_settings": "إغلاق الإعدادات",
+      "screenshot": "التقاط لقطة شاشة",
+      "screenshot_no_subs": "لقطة شاشة بدون ترجمة",
+      "speed_down": "تقليل السرعة",
+      "speed_up": "زيادة السرعة",
+      "speed_reset": "إعادة ضبط السرعة",
+      "episode_list": "إظهار/إخفاء قائمة الحلقات"
+    },
+    "screenshot": {
+      "copied": "تم نسخ لقطة الشاشة",
+      "saved": "تم حفظ لقطة الشاشة",
+      "open_folder": "فتح المجلد",
+      "failed": "تعذّر التقاط لقطة الشاشة"
     },
     "settings": {
       "source": "المصدر",
@@ -601,6 +613,8 @@
       "default": "افتراضي",
       "off": "إيقاف",
       "auto": "تلقائي",
+      "speed": "سرعة التشغيل",
+      "speed_normal": "عادية",
       "track_fallback": "المسار {{num}}",
       "video_section": {
         "hardware_decoding": "فك ترميز العتاد",

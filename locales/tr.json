@@ -587,7 +587,19 @@
       "next_episode": "Sonraki bölüm",
       "previous_episode": "Önceki bölüm",
       "settings": "Ayarlar",
-      "close_settings": "Ayarları kapat"
+      "close_settings": "Ayarları kapat",
+      "screenshot": "Ekran görüntüsü al",
+      "screenshot_no_subs": "Altyazısız ekran görüntüsü",
+      "speed_down": "Hızı azalt",
+      "speed_up": "Hızı artır",
+      "speed_reset": "Hızı sıfırla",
+      "episode_list": "Bölüm listesini göster/gizle"
+    },
+    "screenshot": {
+      "copied": "Ekran görüntüsü kopyalandı",
+      "saved": "Ekran görüntüsü kaydedildi",
+      "open_folder": "Klasörü aç",
+      "failed": "Ekran görüntüsü alınamadı"
     },
     "settings": {
       "source": "Kaynak",
@@ -601,6 +613,8 @@
       "default": "Varsayılan",
       "off": "Kapalı",
       "auto": "Otomatik",
+      "speed": "Oynatma hızı",
+      "speed_normal": "Normal",
       "track_fallback": "Parça {{num}}",
       "video_section": {
         "hardware_decoding": "Donanım kod çözme",

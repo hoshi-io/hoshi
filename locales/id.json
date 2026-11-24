@@ -587,7 +587,19 @@
       "next_episode": "Episode berikutnya",
       "previous_episode": "Episode sebelumnya",
       "settings": "Pengaturan",
-      "close_settings": "Tutup pengaturan"
+      "close_settings": "Tutup pengaturan",
+      "screenshot": "Ambil tangkapan layar",
+      "screenshot_no_subs": "Tangkapan layar tanpa subtitle",
+      "speed_down": "Kurangi kecepatan",
+      "speed_up": "Tambah kecepatan",
+      "speed_reset": "Atur ulang kecepatan",
+      "episode_list": "Tampilkan/sembunyikan daftar episode"
+    },
+    "screenshot": {
+      "copied": "Tangkapan layar disalin",
+      "saved": "Tangkapan layar disimpan",
+      "open_folder": "Buka folder",
+      "failed": "Gagal mengambil tangkapan layar"
     },
     "settings": {
       "source": "Sumber",
@@ -601,6 +613,8 @@
       "default": "Default",
       "off": "Mati",
       "auto": "Otomatis",
+      "speed": "Kecepatan pemutaran",
+      "speed_normal": "Normal",
       "track_fallback": "Trek {{num}}",
       "video_section": {
         "hardware_decoding": "Dekode perangkat keras",

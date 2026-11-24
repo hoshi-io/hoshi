@@ -587,7 +587,19 @@
       "next_episode": "下一集",
       "previous_episode": "上一集",
       "settings": "设置",
-      "close_settings": "关闭设置"
+      "close_settings": "关闭设置",
+      "screenshot": "截图",
+      "screenshot_no_subs": "无字幕截图",
+      "speed_down": "降低速度",
+      "speed_up": "提高速度",
+      "speed_reset": "重置速度",
+      "episode_list": "显示/隐藏剧集列表"
+    },
+    "screenshot": {
+      "copied": "截图已复制",
+      "saved": "截图已保存",
+      "open_folder": "打开文件夹",
+      "failed": "无法截图"
     },
     "settings": {
       "source": "来源",
@@ -601,6 +613,8 @@
       "default": "默认",
       "off": "关闭",
       "auto": "自动",
+      "speed": "播放速度",
+      "speed_normal": "正常",
       "track_fallback": "轨道 {{num}}",
       "video_section": {
         "hardware_decoding": "硬件解码",

@@ -587,7 +587,19 @@
       "next_episode": "ตอนถัดไป",
       "previous_episode": "ตอนก่อนหน้า",
       "settings": "การตั้งค่า",
-      "close_settings": "ปิดการตั้งค่า"
+      "close_settings": "ปิดการตั้งค่า",
+      "screenshot": "จับภาพหน้าจอ",
+      "screenshot_no_subs": "จับภาพหน้าจอโดยไม่มีคำบรรยาย",
+      "speed_down": "ลดความเร็ว",
+      "speed_up": "เพิ่มความเร็ว",
+      "speed_reset": "รีเซ็ตความเร็ว",
+      "episode_list": "แสดง/ซ่อนรายการตอน"
+    },
+    "screenshot": {
+      "copied": "คัดลอกภาพหน้าจอแล้ว",
+      "saved": "บันทึกภาพหน้าจอแล้ว",
+      "open_folder": "เปิดโฟลเดอร์",
+      "failed": "ไม่สามารถจับภาพหน้าจอได้"
     },
     "settings": {
       "source": "แหล่งที่มา",
@@ -601,6 +613,8 @@
       "default": "ค่าเริ่มต้น",
       "off": "ปิด",
       "auto": "อัตโนมัติ",
+      "speed": "ความเร็วในการเล่น",
+      "speed_normal": "ปกติ",
       "track_fallback": "แทร็ก {{num}}",
       "video_section": {
         "hardware_decoding": "การถอดรหัสด้วยฮาร์ดแวร์",

@@ -587,7 +587,19 @@
       "next_episode": "Episod seterusnya",
       "previous_episode": "Episod sebelumnya",
       "settings": "Tetapan",
-      "close_settings": "Tutup tetapan"
+      "close_settings": "Tutup tetapan",
+      "screenshot": "Ambil tangkapan skrin",
+      "screenshot_no_subs": "Tangkapan skrin tanpa sari kata",
+      "speed_down": "Kurangkan kelajuan",
+      "speed_up": "Tambah kelajuan",
+      "speed_reset": "Tetapkan semula kelajuan",
+      "episode_list": "Tunjuk/sembunyi senarai episod"
+    },
+    "screenshot": {
+      "copied": "Tangkapan skrin disalin",
+      "saved": "Tangkapan skrin disimpan",
+      "open_folder": "Buka folder",
+      "failed": "Tidak dapat mengambil tangkapan skrin"
     },
     "settings": {
       "source": "Sumber",
@@ -601,6 +613,8 @@
       "default": "Lalai",
       "off": "Mati",
       "auto": "Auto",
+      "speed": "Kelajuan main balik",
+      "speed_normal": "Biasa",
       "track_fallback": "Trek {{num}}",
       "video_section": {
         "hardware_decoding": "Penyahkodan perkakasan",

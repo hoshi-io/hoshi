@@ -587,7 +587,19 @@
       "next_episode": "अगला एपिसोड",
       "previous_episode": "पिछला एपिसोड",
       "settings": "सेटिंग्स",
-      "close_settings": "सेटिंग्स बंद करें"
+      "close_settings": "सेटिंग्स बंद करें",
+      "screenshot": "स्क्रीनशॉट लें",
+      "screenshot_no_subs": "सबटाइटल के बिना स्क्रीनशॉट",
+      "speed_down": "गति कम करें",
+      "speed_up": "गति बढ़ाएँ",
+      "speed_reset": "गति रीसेट करें",
+      "episode_list": "एपिसोड सूची दिखाएँ/छिपाएँ"
+    },
+    "screenshot": {
+      "copied": "स्क्रीनशॉट कॉपी हो गया",
+      "saved": "स्क्रीनशॉट सहेजा गया",
+      "open_folder": "फ़ोल्डर खोलें",
+      "failed": "स्क्रीनशॉट नहीं लिया जा सका"
     },
     "settings": {
       "source": "स्रोत",
@@ -601,6 +613,8 @@
       "default": "डिफ़ॉल्ट",
       "off": "बंद",
       "auto": "स्वचालित",
+      "speed": "प्लेबैक गति",
+      "speed_normal": "सामान्य",
       "track_fallback": "ट्रैक {{num}}",
       "video_section": {
         "hardware_decoding": "हार्डवेयर डिकोडिंग",
