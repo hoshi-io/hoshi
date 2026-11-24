@@ -2,7 +2,7 @@
     import { onDestroy, onMount } from "svelte";
     import { invoke } from "@tauri-apps/api/core";
     import * as Drawer from "@/components/ui/drawer";
-    import { WatchState } from "@/app/watch.svelte.js";
+    import { WatchState, formatSpeed } from "@/app/watch.svelte.js";
     import { appConfig } from "@/stores/config.svelte.js";
 
     import PlayerHeader from "@/components/player/PlayerHeader.svelte";
@@ -119,9 +119,27 @@
             case "p":
                 if (pageState.hasPrev) pageState.goToEpisode(pageState.epNumber - 1);
                 break;
+            case "[":
+                pageState.stepSpeed(-1).then(flashSpeed);
+                break;
+            case "]":
+                pageState.stepSpeed(1).then(flashSpeed);
+                break;
+            case "backspace":
+                pageState.setSpeed(1).then(flashSpeed);
+                break;
             case "e": toggleEpisodes(); break;
             case "escape": if (showEpisodes) showEpisodes = false; else if (showSettings) showSettings = false; break;
         }
+    }
+
+    let showSpeedFlash = $state(false);
+    let speedFlashTimer: ReturnType<typeof setTimeout> | null = null;
+
+    function flashSpeed() {
+        showSpeedFlash = true;
+        if (speedFlashTimer) clearTimeout(speedFlashTimer);
+        speedFlashTimer = setTimeout(() => showSpeedFlash = false, 900);
     }
 
     // --- MOBILE GESTURE STATE ---
@@ -302,6 +320,7 @@
             clearHideTimer();
             if (brightnessOverlayTimer) clearTimeout(brightnessOverlayTimer);
             if (volumeOverlayTimer) clearTimeout(volumeOverlayTimer);
+            if (speedFlashTimer) clearTimeout(speedFlashTimer);
         };
     });
 
@@ -338,6 +357,10 @@
             </button>
         </div>
     {/if}
+    <div class="absolute top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-4 py-2 rounded-md bg-black/70 backdrop-blur-md text-white text-lg font-semibold tabular-nums transition-opacity duration-200 {showSpeedFlash ? 'opacity-100' : 'opacity-0'}">
+        {formatSpeed(pageState.speed)}
+    </div>
+
     {#if pageState.selectedTorrent && pageState.torrentSessionId}
         <TorrentBanner
                 torrent={pageState.selectedTorrent}

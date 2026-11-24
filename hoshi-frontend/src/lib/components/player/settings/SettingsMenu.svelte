@@ -28,6 +28,7 @@
     import Layers from 'phosphor-svelte/lib/StackIcon';
     import Lock from 'phosphor-svelte/lib/LockIcon';
     import EyeOff from 'phosphor-svelte/lib/EyeSlashIcon';
+    import FastForward from 'phosphor-svelte/lib/FastForwardIcon';
     import SettingsRow from "@/components/player/settings/SettingsRow.svelte";
     import SettingsOptionList from "@/components/player/settings/SettingsOptionList.svelte";
     import SettingsHeader from "@/components/player/settings/SettingsHeader.svelte";
@@ -36,11 +37,12 @@
     import SettingsColorRow from "@/components/player/settings/SettingsColorRow.svelte";
     import type { WatchState } from "@/app/watch.svelte.js";
     import type { PlaybackTrack } from "@/app/watch.svelte.js";
+    import { SPEED_STEPS, formatSpeed } from "@/app/watch.svelte.js";
     import {i18n} from "@/stores/i18n.svelte.js";
 
     let { pageState, isMobile = false }: { pageState: WatchState, isMobile?: boolean } = $props();
 
-    type SectionId = "source" | "server" | "audio" | "subtitles" | "quality" | "video" | "subtitleStyle";
+    type SectionId = "source" | "server" | "audio" | "subtitles" | "quality" | "speed" | "video" | "subtitleStyle";
     type OptionId = "hwdec" | "scaleAlgorithm" | "font" | "fontSize" | "alignment" | "anime4kTier" | "anime4kMode";
 
     let activeSection = $state<SectionId | null>(null);
@@ -129,6 +131,9 @@
         const track = pageState.videoTracks.find(t => t.selected);
         return track ? qualityLabel(track) : i18n.t("watch.settings.auto");
     });
+
+    const speedLabel = (s: number) => s === 1 ? i18n.t("watch.settings.speed_normal") : formatSpeed(s);
+    const speedOptions = SPEED_STEPS.map(s => ({ id: String(s), label: speedLabel(s) }));
 
     const activeSubId = $derived.by(() => {
         const selected = pageState.subtitleTracks.find(t => t.selected);
@@ -228,6 +233,7 @@
             case "audio": return i18n.t("watch.settings.audio_track");
             case "subtitles": return i18n.t("watch.settings.subtitles");
             case "quality": return i18n.t("watch.settings.quality");
+            case "speed": return i18n.t("watch.settings.speed");
             case "video": return i18n.t("watch.settings.video");
             case "subtitleStyle": return i18n.t("watch.settings.subtitle_style");
             default: return "";
@@ -310,9 +316,9 @@
                 <SettingsRow icon={Palette} label={i18n.t("watch.settings.subtitle_style")} onclick={() => activeSection = "subtitleStyle"} />
             {/if}
 
-            {#if (pageState.extensionItems.length > 0 || showServer || pageState.supportsDub) && (pageState.videoTracks.length > 1 || pageState.audioTracks.length > 0 || pageState.subtitleTracks.length > 0)}
-                <div class="h-px bg-border my-1 mx-2"></div>
-            {/if}
+            <div class="h-px bg-border my-1 mx-2"></div>
+
+            <SettingsRow icon={FastForward} label={i18n.t("watch.settings.speed")} value={speedLabel(pageState.speed)} onclick={() => activeSection = "speed"} />
 
             {#if pageState.videoTracks.length > 1}
                 <SettingsRow icon={Gauge} label={i18n.t("watch.settings.quality")} value={currentQuality} onclick={() => activeSection = "quality"} />
@@ -490,6 +496,13 @@
                                 onCheckedChange={(v) => appConfig.update({ subtitles: { sdhFilterHarder: v } })}
                         />
                     {/if}
+
+                {:else if activeSection === "speed"}
+                    <SettingsOptionList
+                            options={speedOptions}
+                            activeId={String(pageState.speed)}
+                            onSelect={(id) => selectOption(() => pageState.setSpeed(Number(id)))}
+                    />
 
                 {:else if activeSection === "quality"}
                     <SettingsOptionList

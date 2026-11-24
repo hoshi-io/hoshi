@@ -12,6 +12,7 @@
     import EpisodesButton from "@/components/player/EpisodesButton.svelte";
     import { appConfig } from "@/stores/config.svelte.js";
     import SeekBar from "@/components/player/SeekBar.svelte";
+    import { formatSpeed } from "@/app/watch.svelte.js";
 
     let {
         pageState,
@@ -51,6 +52,9 @@
                 <span class="text-white">{formatTime(pageState.currentTime)}</span>
                 <span class="mx-1.5 text-white/30 font-normal">/</span>
                 <span class="text-white/60">{formatTime(pageState.currentDuration)}</span>
+                {#if pageState.speed !== 1}
+                    <span class="ml-2 px-1.5 py-0.5 rounded bg-white/15 text-white text-[11px] font-semibold">{formatSpeed(pageState.speed)}</span>
+                {/if}
             </div>
         </div>
         <div class="relative flex items-center gap-1">

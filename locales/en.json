@@ -614,6 +614,8 @@
       "default": "Default",
       "off": "Off",
       "auto": "Auto",
+      "speed": "Playback speed",
+      "speed_normal": "Normal",
       "track_fallback": "Track {{num}}",
 
       "video_section": {

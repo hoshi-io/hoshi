@@ -27,6 +27,11 @@ export interface EpisodeChapter {
     title: string;
 }
 
+export const SPEED_STEPS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+
+export function formatSpeed(speed: number): string {
+    return `${speed}×`;
+}
 
 /** Backend keys meaning "this extension has no (valid) entry for the title". */
 const NO_MATCH_KEYS = new Set([
@@ -141,6 +146,7 @@ export class WatchState {
     currentTime = $state(0);
     volume      = $state(100);
     isMuted     = $state(false);
+    speed       = $state(1);
     tracks      = $state<PlaybackTrack[]>([]);
 
     bufferedTime = $state(0);
@@ -304,6 +310,23 @@ export class WatchState {
         } catch (e) {
             console.error("Failed to set volume", e);
         }
+    }
+
+    async setSpeed(speed: number) {
+        this.speed = speed;
+        try {
+            await invoke("set_speed", { speed });
+        } catch (e) {
+            console.error("Failed to set speed", e);
+        }
+    }
+
+    /** Moves to the next/previous preset in SPEED_STEPS. */
+    async stepSpeed(direction: 1 | -1) {
+        const next = direction > 0
+            ? SPEED_STEPS.find(s => s > this.speed)
+            : [...SPEED_STEPS].reverse().find(s => s < this.speed);
+        if (next !== undefined) await this.setSpeed(next);
     }
 
     async toggleMute() {
@@ -828,6 +851,8 @@ export class WatchState {
 
             await invoke("wait_for_player_ready").catch(() => {});
             if (token !== this.loadToken) return;
+            // mpv keeps speed across files; each episode starts at normal speed.
+            if (this.speed !== 1) await this.setSpeed(1);
             await invoke("load_stream", {
                 url: stream.url,
                 headers: this.toHeaderList(stream.headers),
