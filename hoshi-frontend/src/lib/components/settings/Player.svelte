@@ -82,6 +82,12 @@
         { label: i18n.t('watch.player.fullscreen_enter'), keys: ["F"] },
         { label: i18n.t('watch.player.next_episode'), keys: ["N"] },
         { label: i18n.t('watch.player.previous_episode'), keys: ["P"] },
+        { label: i18n.t('watch.player.episode_list'), keys: ["E"] },
+        { label: i18n.t('watch.player.speed_down'), keys: ["["] },
+        { label: i18n.t('watch.player.speed_up'), keys: ["]"] },
+        { label: i18n.t('watch.player.speed_reset'), keys: ["Backspace"] },
+        { label: i18n.t('watch.player.screenshot'), keys: ["S"] },
+        { label: i18n.t('watch.player.screenshot_no_subs'), keys: ["Shift + S"] },
         { label: i18n.t('watch.player.close_settings'), keys: ["Esc"] },
     ];
 

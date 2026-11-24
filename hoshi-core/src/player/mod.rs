@@ -2,3 +2,4 @@
 pub mod media_controls;
 pub mod playback;
 pub mod thumbnail;
+pub mod frame;

@@ -329,6 +329,15 @@ export class WatchState {
         if (next !== undefined) await this.setSpeed(next);
     }
 
+    /** Desktop: copies to clipboard + saves to Pictures/Hoshi. Mobile: opens the share sheet. */
+    async takeScreenshot(withSubs: boolean): Promise<{ path: string; copied: boolean }> {
+        const t = Math.floor(this.currentTime);
+        const ep = String(this.epNumber).padStart(2, "0");
+        const time = `${Math.floor(t / 60)}m${String(t % 60).padStart(2, "0")}s`;
+        const name = `${this.animeTitle || "Hoshi"} - E${ep} - ${time}`;
+        return invoke("take_screenshot", { subtitles: withSubs, name });
+    }
+
     async toggleMute() {
         this.isMuted = !this.isMuted;
         try {

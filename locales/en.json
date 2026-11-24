@@ -599,7 +599,20 @@
       "next_episode": "Next episode",
       "previous_episode": "Previous episode",
       "settings": "Settings",
-      "close_settings": "Close settings"
+      "close_settings": "Close settings",
+      "screenshot": "Take screenshot",
+      "screenshot_no_subs": "Screenshot without subtitles",
+      "speed_down": "Decrease speed",
+      "speed_up": "Increase speed",
+      "speed_reset": "Reset speed",
+      "episode_list": "Toggle episode list"
+    },
+
+    "screenshot": {
+      "copied": "Screenshot copied",
+      "saved": "Screenshot saved",
+      "open_folder": "Open folder",
+      "failed": "Couldn't take a screenshot"
     },
 
     "settings": {

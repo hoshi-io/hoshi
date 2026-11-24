@@ -516,6 +516,14 @@ impl PlaybackHandle {
         self.require_mpv().await
     }
 
+    /// Current frame as RGB; `with_subs` burns in the visible subtitles.
+    pub async fn screenshot(&self, with_subs: bool) -> CoreResult<image::RgbImage> {
+        let mpv = self.require_mpv().await?;
+        let mode = if with_subs { "subtitles" } else { "video" };
+        self.run(move || crate::player::frame::screenshot_raw(&mpv, mode).ok_or("screenshot-raw failed"))
+            .await
+    }
+
     async fn require_mpv(&self) -> CoreResult<Arc<Mpv>> {
         self.inner
             .read()

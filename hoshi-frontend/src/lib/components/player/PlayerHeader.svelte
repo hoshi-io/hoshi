@@ -1,6 +1,7 @@
 <script lang="ts">
     import ArrowLeft from 'phosphor-svelte/lib/ArrowLeftIcon';
     import Settings from 'phosphor-svelte/lib/GearSixIcon';
+    import Camera from 'phosphor-svelte/lib/CameraIcon';
     import { goto } from "$app/navigation";
     import { i18n } from "@/stores/i18n.svelte.js";
     import EpisodesButton from "@/components/player/EpisodesButton.svelte";
@@ -12,7 +13,8 @@
         isLoadingMeta,
         isMobile = false,
         onSettingsClick,
-        onEpisodesClick
+        onEpisodesClick,
+        onScreenshotClick
     }: {
         cid: string;
         title: string;
@@ -21,6 +23,7 @@
         isMobile?: boolean;
         onSettingsClick?: () => void;
         onEpisodesClick?: () => void;
+        onScreenshotClick?: () => void;
     } = $props();
 </script>
 
@@ -47,6 +50,15 @@
 
     {#if isMobile}
         <div class="flex items-center gap-1 shrink-0">
+            {#if onScreenshotClick}
+                <button
+                        onclick={onScreenshotClick}
+                        class="p-2 mt-0.5 rounded-full hover:bg-white/10 transition text-white shrink-0"
+                        aria-label={i18n.t('watch.player.screenshot')}
+                >
+                    <Camera class="w-5 h-5" />
+                </button>
+            {/if}
             {#if onEpisodesClick}
                 <EpisodesButton onclick={onEpisodesClick} class="rounded-full mt-0.5" />
             {/if}

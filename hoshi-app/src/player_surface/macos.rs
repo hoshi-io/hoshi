@@ -165,6 +165,7 @@ fn spawn_render_context_supervisor(
                 let _: () = msg_send![gl_context.0, makeCurrentContext];
                 *render_state3.lock().unwrap() = None;
             });
+            crate::player_surface::gl_capture::set_wake(None);
 
             info!("render surface torn down after playback shutdown");
         }
@@ -222,6 +223,14 @@ fn create_render_context(
                 }
             });
 
+            crate::player_surface::gl_capture::set_wake(Some(Box::new({
+                let window = window.clone();
+                let render_state = render_state.clone();
+                move || {
+                    let render_state = render_state.clone();
+                    let _ = window.run_on_main_thread(move || render_frame(gl_view, gl_context, render_state));
+                }
+            })));
             *render_state.lock().unwrap() = Some(RenderState { ctx, _mpv: mpv });
         }
         Err(e) => error!(error = ?e, "failed to create mpv render context"),
@@ -241,6 +250,8 @@ fn render_frame(gl_view: SendPtr, gl_context: SendPtr, render_state: Arc<Mutex<O
         let backing: NSRect = msg_send![gl_view.0, convertRectToBacking: bounds];
         let width = backing.size.width as i32;
         let height = backing.size.height as i32;
+
+        crate::player_surface::gl_capture::service(&rs.ctx, |n| get_proc_address(&(), n), 0);
 
         if let Err(e) = rs.ctx.render::<()>(0, width, height, true) {
             error!(error = ?e, "mpv render failed");

@@ -34,5 +34,8 @@
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<!-- "Save Image" in the screenshot share sheet; iOS crashes without it. -->
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Hoshi saves player screenshots to your photo library.</string>
 </dict>
 </plist>

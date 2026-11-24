@@ -113,6 +113,7 @@ pub fn run_inner() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                 .with_filter(|label| !label.starts_with("hl-"))
                 .build(),
         );
+        builder = builder.plugin(tauri_plugin_clipboard_manager::init());
     }
 
     #[cfg(mobile)]
@@ -121,7 +122,8 @@ pub fn run_inner() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             .plugin(headless_plugin_init())
             .plugin(orientation_plugin_init())
             .plugin(immersive_plugin_init())
-            .plugin(player_surface::plugin::init());
+            .plugin(player_surface::plugin::init())
+            .plugin(tauri_plugin_sharekit::init());
     }
 
     #[cfg(target_os = "android")]

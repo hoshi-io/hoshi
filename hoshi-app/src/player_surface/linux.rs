@@ -109,6 +109,8 @@ pub fn attach(
                 }
             }
 
+            crate::player_surface::gl_capture::service(&rs.ctx, |n| get_proc_address(&(), n), current_fbo);
+
             let render_result = rs.ctx.render::<()>(current_fbo, width, height, true);
 
             if call_count <= 5 || call_count % 60 == 0 {
@@ -200,6 +202,7 @@ fn spawn_render_context_supervisor(
                 error!(error = %err, "gl_area reports an error before render-context teardown");
             }
 
+            crate::player_surface::gl_capture::set_wake(None);
             *render_state.borrow_mut() = None;
             info!("render surface torn down after playback shutdown");
             area.queue_render();
@@ -236,6 +239,16 @@ async fn create_render_context(
             info!("mpv render context created successfully");
 
             let area_weak: glib::SendWeakRef<gtk::GLArea> = area.downgrade().into();
+            crate::player_surface::gl_capture::set_wake(Some(Box::new({
+                let area_weak = area_weak.clone();
+                move || {
+                    let area_weak = area_weak.clone();
+                    glib::source::idle_add(move || {
+                        if let Some(area) = area_weak.upgrade() { area.queue_render(); }
+                        glib::ControlFlow::Break
+                    });
+                }
+            })));
             let update_call_count = Arc::new(std::sync::atomic::AtomicU32::new(0));
 
             ctx.set_update_callback(move || {
