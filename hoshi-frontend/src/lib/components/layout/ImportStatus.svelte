@@ -18,7 +18,7 @@
         {#each entries as [name, imp] (name)}
             <div
                     transition:fade={{ duration: 150 }}
-                    class="flex items-center gap-3 rounded-xl border border-border bg-popover/95 backdrop-blur-sm py-3 px-4 shadow-xl text-popover-foreground min-w-[280px] max-w-[350px] pointer-events-auto"
+                    class="flex items-center gap-3 rounded-sm border border-border/40 bg-popover/95 backdrop-blur-sm py-3 px-4 shadow-lg text-popover-foreground min-w-[280px] max-w-[350px] pointer-events-auto"
             >
                 <div class="flex shrink-0">
                     {#if imp.status === "importing"}

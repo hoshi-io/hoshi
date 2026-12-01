@@ -64,7 +64,7 @@
     let deletingAccount = $state(false);
     let deletePassword = $state("");
 
-    const fieldClass = "rounded-md h-11 w-full sm:w-72";
+    const fieldClass = "rounded-sm h-11 w-full sm:w-72";
 
     function handleFileSelect(e: Event) {
         const target = e.target as HTMLInputElement;
@@ -186,13 +186,13 @@
 
                 <div class="flex-1 min-w-0 space-y-2 pt-1 sm:pt-3">
                     <Label for="username" class="text-[15px] font-semibold">{i18n.t('settings.account_section.username')}</Label>
-                    <Input id="username" bind:value={username} class="rounded-md h-11 w-full sm:max-w-md" required />
+                    <Input id="username" bind:value={username} class="rounded-sm h-11 w-full sm:max-w-md" required />
                     <p class="text-sm text-muted-foreground leading-snug">{i18n.t('settings.account_section.username_desc')}</p>
                 </div>
             </div>
 
             <div class="flex justify-end pt-6">
-                <Button type="submit" disabled={!hasChanges || savingProfile} class="rounded-md px-8 h-11 font-semibold transition-all">
+                <Button type="submit" disabled={!hasChanges || savingProfile} class="rounded-sm px-8 h-11 font-semibold transition-all">
                     {#if savingProfile}<Spinner class="mr-2 h-4 w-4" />{/if}
                     {hasChanges ? i18n.t('settings.account_section.save') : i18n.t('settings.account_section.saved')}
                 </Button>
@@ -240,7 +240,7 @@
             </SettingRow>
 
             <div class="flex justify-end pt-6">
-                <Button type="submit" disabled={!canSavePassword || savingPassword} variant="secondary" class="rounded-md px-8 h-11 font-semibold transition-all">
+                <Button type="submit" disabled={!canSavePassword || savingPassword} variant="secondary" class="rounded-sm px-8 h-11 font-semibold transition-all">
                     {#if savingPassword}<Spinner class="mr-2 h-4 w-4" />{/if}
                     {i18n.t('settings.account_section.update_password')}
                 </Button>
@@ -253,12 +253,12 @@
             title={i18n.t('settings.account_section.danger_zone')}
             description={i18n.t('settings.account_section.danger_zone_desc')}
     >
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-destructive/30 bg-destructive/5 p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-sm border border-destructive/30 bg-destructive/5 p-5">
             <div class="space-y-0.5 min-w-0">
                 <p class="text-[15px] font-semibold leading-snug">{i18n.t('settings.account_section.delete_account')}</p>
                 <p class="text-sm text-muted-foreground leading-snug">{i18n.t('settings.account_section.delete_account_desc')}</p>
             </div>
-            <Button type="button" variant="destructive" class="rounded-md h-11 font-semibold w-full sm:w-auto shrink-0" onclick={() => showDeleteAlert = true}>
+            <Button type="button" variant="destructive" class="rounded-sm h-11 font-semibold w-full sm:w-auto shrink-0" onclick={() => showDeleteAlert = true}>
                 <Trash2 class="mr-2 h-4 w-4" /> {i18n.t('settings.account_section.delete_account')}
             </Button>
         </div>
@@ -266,7 +266,7 @@
 </div>
 
 <AlertDialog.Root bind:open={showDeleteAlert}>
-    <AlertDialog.Content class="border-destructive/20 sm:rounded-lg">
+    <AlertDialog.Content class="border-destructive/20 sm:rounded-sm">
         <AlertDialog.Header>
             <AlertDialog.Title class="text-destructive flex items-center gap-2 text-xl">
                 <AlertTriangle class="h-6 w-6" /> {i18n.t('settings.account_section.are_you_sure')}
@@ -289,9 +289,9 @@
             </AlertDialog.Description>
         </AlertDialog.Header>
         <AlertDialog.Footer class="flex-col sm:flex-row gap-3 sm:gap-2 mt-6">
-            <AlertDialog.Cancel class="rounded-md font-semibold">{i18n.t('content.cancel')}</AlertDialog.Cancel>
+            <AlertDialog.Cancel class="rounded-sm font-semibold">{i18n.t('content.cancel')}</AlertDialog.Cancel>
             <AlertDialog.Action
-                    class="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-md font-semibold"
+                    class="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-sm font-semibold"
                     onclick={handleDeleteAccount}
                     disabled={user.hasPassword && !deletePassword}
             >

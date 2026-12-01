@@ -97,14 +97,14 @@
 
     <aside class="w-full xl:w-[450px] xl:sticky xl:top-24 space-y-4">
         <div class="flex items-center justify-between px-1">
-            <Label class="text-xs font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+            <Label class="text-sm font-semibold text-muted-foreground flex items-center gap-2">
                 <Monitor class="size-3"/> {i18n.t('settings.readers_section.reader_preview')}
             </Label>
         </div>
 
-        <div class="relative aspect-[3/4] w-full bg-muted/30 rounded-2xl border-2 border-border shadow-inner overflow-hidden flex flex-col">
+        <div class="relative aspect-[3/4] w-full bg-muted/20 rounded-sm border border-border/40 overflow-hidden flex flex-col">
 
-            <div class="h-7 w-full bg-card border-b border-border flex items-center px-4 justify-between z-10 shadow-sm">
+            <div class="h-7 w-full bg-card border-b border-border/40 flex items-center px-4 justify-between z-10">
                 <div class="h-1.5 w-12 bg-muted-foreground/30 rounded-full"></div>
                 <div class="size-2.5 bg-primary rounded-full"></div>
             </div>
@@ -118,12 +118,12 @@
                             <div class="w-full flex justify-center transition-all duration-300"
                                  style="column-gap: {localGapX/3}px; flex-direction: {config.direction === 'rtl' ? 'row-reverse' : 'row'}">
 
-                                <div class="flex-1 min-w-0 aspect-[2/3] bg-background border-2 border-border rounded-md flex items-center justify-center text-[10px] font-black text-muted-foreground shadow-sm shrink-0">
+                                <div class="flex-1 min-w-0 aspect-[2/3] bg-background border border-border/60 rounded-sm flex items-center justify-center text-[10px] font-semibold text-muted-foreground shrink-0">
                                     {i18n.t('settings.readers_section.page')}
                                 </div>
 
                                 {#if config.pagesPerView === 2}
-                                    <div class="flex-1 min-w-0 aspect-[2/3] bg-background border-2 border-border rounded-md flex items-center justify-center text-[10px] font-black text-muted-foreground shadow-sm shrink-0" in:fade>
+                                    <div class="flex-1 min-w-0 aspect-[2/3] bg-background border border-border/60 rounded-sm flex items-center justify-center text-[10px] font-semibold text-muted-foreground shrink-0" in:fade>
                                         {i18n.t('settings.readers_section.page')}
                                     </div>
                                 {/if}
@@ -134,14 +134,14 @@
                     <div class="w-full h-full flex items-center justify-center p-6 transition-all duration-500"
                          style="column-gap: {localGapX/3}px; flex-direction: {config.direction === 'rtl' ? 'row-reverse' : 'row'}">
 
-                        <div class="flex-1 min-w-0 h-full max-h-[85%] aspect-[2/3] bg-background border-2 border-border rounded-lg flex flex-col items-center justify-center shadow-md relative overflow-hidden" in:fade>
+                        <div class="flex-1 min-w-0 h-full max-h-[85%] aspect-[2/3] bg-background border border-border/60 rounded-sm flex flex-col items-center justify-center shadow-sm relative overflow-hidden" in:fade>
                             <div class="absolute top-3 {config.direction === 'rtl' ? 'right-3' : 'left-3'} size-2 bg-primary/40 rounded-full"></div>
-                            <span class="text-xs font-black text-muted-foreground">P. {config.direction === 'rtl' ? (config.pagesPerView === 2 ? '2' : '1') : '1'}</span>
+                            <span class="text-xs font-semibold text-muted-foreground">P. {config.direction === 'rtl' ? (config.pagesPerView === 2 ? '2' : '1') : '1'}</span>
                         </div>
 
                         {#if config.pagesPerView === 2}
-                            <div class="flex-1 min-w-0 h-full max-h-[85%] aspect-[2/3] bg-background border-2 border-border rounded-lg flex flex-col items-center justify-center shadow-md relative overflow-hidden" in:fade>
-                                <span class="text-xs font-black text-muted-foreground">P. {config.direction === 'rtl' ? '1' : '2'}</span>
+                            <div class="flex-1 min-w-0 h-full max-h-[85%] aspect-[2/3] bg-background border border-border/60 rounded-sm flex flex-col items-center justify-center shadow-sm relative overflow-hidden" in:fade>
+                                <span class="text-xs font-semibold text-muted-foreground">P. {config.direction === 'rtl' ? '1' : '2'}</span>
                             </div>
                         {/if}
                     </div>
@@ -151,7 +151,7 @@
                 {/if}
             </div>
 
-            <div class="h-7 w-full bg-card border-t border-border flex items-center px-8 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
+            <div class="h-7 w-full bg-card border-t border-border/40 flex items-center px-8">
                 <div class="h-1.5 w-full bg-muted rounded-full overflow-hidden">
                     <div class="h-full bg-primary w-1/3"></div>
                 </div>
@@ -172,7 +172,7 @@
 
             <div class="space-y-3">
                 <div class="space-y-1">
-                    <Label class="text-base font-bold">{i18n.t('reader.reading_mode')}</Label>
+                    <Label class="text-[15px] font-semibold">{i18n.t('reader.reading_mode')}</Label>
                     <p class="text-sm text-muted-foreground">{i18n.t('settings.readers_section.reading_mode_desc')}</p>
                 </div>
                 <SegmentedControl
@@ -186,7 +186,7 @@
 
             <div class="grid sm:grid-cols-2 gap-6">
                 <div class="space-y-3">
-                    <Label class="font-bold">{i18n.t('settings.readers_section.direction')}</Label>
+                    <Label class="text-[15px] font-semibold">{i18n.t('settings.readers_section.direction')}</Label>
                     <div>
                         <SegmentedControl
                                 fluid
@@ -199,7 +199,7 @@
                 </div>
 
                 <div class="space-y-3">
-                    <Label class="font-bold">{i18n.t('settings.readers_section.pages_per_view')}</Label>
+                    <Label class="text-[15px] font-semibold">{i18n.t('settings.readers_section.pages_per_view')}</Label>
                     <div>
                         <SegmentedControl
                                 fluid
@@ -213,7 +213,7 @@
             </div>
 
             <div class="space-y-3">
-                <Label class="font-bold">{i18n.t('reader.image_fit')}</Label>
+                <Label class="text-[15px] font-semibold">{i18n.t('reader.image_fit')}</Label>
                 <div>
                     <SegmentedControl
                             fluid
@@ -225,11 +225,11 @@
                 </div>
             </div>
 
-            <div class="bg-muted/30 rounded-2xl p-6 border border-border/50 space-y-8">
+            <div class="bg-muted/20 rounded-sm p-5 border border-border/40 space-y-8">
                 <div class="space-y-4">
                     <div class="flex justify-between items-center">
-                        <Label class="font-bold text-sm">{i18n.t('reader.gap_x')}</Label>
-                        <span class="text-xs font-mono font-bold text-primary bg-primary/10 px-2 py-1 rounded-md">{localGapX}px</span>
+                        <Label class="text-[15px] font-semibold">{i18n.t('reader.gap_x')}</Label>
+                        <span class="text-xs font-mono font-bold text-primary bg-primary/10 px-2 py-1 rounded-sm">{localGapX}px</span>
                     </div>
                     <SettingSlider fluid showValue={false} bind:value={localGapX} max={100} step={2} oncommit={handleCommitX} />
                 </div>
@@ -237,8 +237,8 @@
                 {#if config.layout === 'scroll'}
                     <div class="space-y-4" in:fade>
                         <div class="flex justify-between items-center">
-                            <Label class="font-bold text-sm">{i18n.t('reader.gap_y')}</Label>
-                            <span class="text-xs font-mono font-bold text-primary bg-primary/10 px-2 py-1 rounded-md">{localGapY}px</span>
+                            <Label class="text-[15px] font-semibold">{i18n.t('reader.gap_y')}</Label>
+                            <span class="text-xs font-mono font-bold text-primary bg-primary/10 px-2 py-1 rounded-sm">{localGapY}px</span>
                         </div>
                         <SettingSlider fluid showValue={false} bind:value={localGapY} max={100} step={2} oncommit={handleCommitY} />
                     </div>

@@ -1,6 +1,6 @@
 <script lang="ts" generics="T">
     import { flip } from "svelte/animate";
-    import { fly } from "svelte/transition";
+    import { fly, fade } from "svelte/transition";
     import { cubicOut } from "svelte/easing";
     import type { Snippet } from "svelte";
     import { tick } from "svelte";
@@ -201,8 +201,8 @@
         {#if isLoading && items.length > 0}
             {#each Array(6) as _, i}
                 <div
-                        class="flex flex-col gap-3 w-full animate-in fade-in duration-300"
-                        style="animation-delay: {i * 75}ms"
+                        class="flex flex-col gap-3 w-full"
+                        in:fade={{ duration: 300, delay: i * 75 }}
                 >
                     <Skeleton class="aspect-[2/3] w-full rounded-sm bg-muted/20" />
                     <div class="space-y-2 px-1">

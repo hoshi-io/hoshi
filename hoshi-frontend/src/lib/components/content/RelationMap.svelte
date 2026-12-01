@@ -156,7 +156,7 @@
                         onkeydown={(e) => e.key === 'Enter' && openNode({cid: node.cid})}
                         onmouseenter={() => (hoveredCid = node.cid)}
                         onmouseleave={() => (hoveredCid = null)}
-                        class="absolute overflow-hidden rounded-xl border shadow-sm transition-[box-shadow,opacity] duration-200 cursor-pointer hover:shadow-xl hover:z-10
+                        class="absolute overflow-hidden rounded-sm border shadow-sm transition-[box-shadow,opacity] duration-200 cursor-pointer hover:shadow-md hover:z-10
             {node.cid === rootCid ? 'ring-4 ring-primary shadow-primary/20' : ''}"
                         style="left: {node.x}px; top: {node.y}px; width: {NODE_W}px; height: {NODE_H}px;"
                 >
@@ -191,7 +191,7 @@
 
         <p class="text-muted-foreground">The tree might not show full relations to not get rate limited.</p>
 
-        <div class="flex flex-wrap justify-end gap-x-4 gap-y-1.5 rounded-md border bg-background/95 backdrop-blur px-4 py-2 text-xs shadow-md pointer-events-auto w-full">
+        <div class="flex flex-wrap justify-end gap-x-4 gap-y-1.5 rounded-sm border bg-background/95 backdrop-blur px-4 py-2 text-xs shadow-md pointer-events-auto w-full">
             {#each presentTypes as type}
                 <div class="flex items-center gap-1.5">
                     <span class="size-2.5 rounded-full flex-shrink-0" style="background: {relationColor(type)}"></span>

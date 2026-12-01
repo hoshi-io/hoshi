@@ -154,7 +154,7 @@
                     />
                 </div>
                 <div class="flex flex-col min-w-0 pb-1">
-                    <h2 class="text-lg sm:text-xl font-black line-clamp-1 text-foreground">{metadata?.title}</h2>
+                    <h2 class="text-lg sm:text-xl font-bold tracking-tight line-clamp-1 text-foreground">{metadata?.title}</h2>
                     <p class="text-xs sm:text-sm text-muted-foreground font-medium flex items-center gap-1.5 mt-0.5">
                         <Component class="w-3.5 h-3.5" />
                         {i18n.t('content.extension_manager.manage_extensions_title')}
@@ -185,7 +185,7 @@
                                         <span class="truncate opacity-80 font-mono text-[10px]">{item.mapping?.extensionId}</span>
                                     </div>
                                 {:else}
-                                    <span class="text-[10px] text-destructive font-black uppercase tracking-tighter italic flex items-center gap-1">
+                                    <span class="text-[10px] text-destructive font-bold uppercase tracking-wider flex items-center gap-1">
                                         <AlertCircle class="w-3 h-3" /> {i18n.t('content.extension_manager.not_linked')}
                                     </span>
                                 {/if}

@@ -497,7 +497,7 @@
                     </SettingRow>
 
                     <!-- Disk usage overview -->
-                    <div class="mt-6 rounded-lg border border-border/50 bg-muted/20 p-5 space-y-4">
+                    <div class="mt-6 rounded-sm border border-border/40 bg-muted/20 p-5 space-y-4">
                         <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
                             <div class="space-y-0.5 min-w-0">
                                 <p class="text-[15px] font-semibold leading-snug">{t('storage_used')}</p>
@@ -569,7 +569,7 @@
                         {#if sortedEntries.length === 0}
                             <p class="text-sm text-muted-foreground py-6">{t('cache_empty')}</p>
                         {:else}
-                            <div class="mt-3 rounded-lg border border-border/50 divide-y divide-border/40 overflow-hidden">
+                            <div class="mt-3 rounded-sm border border-border/40 divide-y divide-border/40 overflow-hidden">
                                 {#each sortedEntries as entry (entry.key)}
                                     <div class="px-4 py-3">
                                         <div class="flex items-center justify-between gap-3">

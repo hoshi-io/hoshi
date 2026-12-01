@@ -189,7 +189,7 @@
                     <Button
                             variant={expanded ? "default" : "secondary"}
                             size="sm"
-                            class="hidden size-8 rounded-lg p-0 md:flex"
+                            class="hidden size-8 rounded-sm p-0 md:flex"
                             aria-label={i18n.t('settings.extension_section.extension_config', { name: ext.name })}
                             aria-expanded={expanded}
                             onclick={toggleExpanded}
@@ -206,7 +206,7 @@
                                             {...props}
                                             variant="secondary"
                                             size="sm"
-                                            class="size-8 rounded-lg p-0"
+                                            class="size-8 rounded-sm p-0"
                                             aria-label={i18n.t('settings.extension_section.extension_config', { name: ext.name })}
                                     >
                                         <Settings2 class="size-4" />
@@ -215,7 +215,7 @@
                             </Drawer.Trigger>
                             <Drawer.Content class="h-[85vh] rounded-t-2xl border-border/50">
                                 <div class="hide-scrollbar overflow-y-auto p-5">
-                                    <h3 class="mb-6 flex items-center gap-2 border-b border-border/40 pb-4 text-lg font-black tracking-tight">
+                                    <h3 class="mb-6 flex items-center gap-2 border-b border-border/40 pb-4 text-lg font-bold tracking-tight">
                                         <Settings2 class="size-5 text-primary" />
                                         {i18n.t('settings.extension_section.extension_config', { name: ext.name })}
                                     </h3>

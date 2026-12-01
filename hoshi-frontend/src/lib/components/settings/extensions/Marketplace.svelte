@@ -67,7 +67,7 @@
             <div class="flex items-center gap-2">
                 <button
                         type="button"
-                        class="flex size-9 shrink-0 items-center justify-center rounded-md border font-mono text-xs font-bold transition-colors
+                        class="flex size-9 shrink-0 items-center justify-center rounded-sm border font-mono text-xs font-bold transition-colors
                                {i === market.activeIndex
                             ? 'border-primary bg-primary/10 text-primary'
                             : 'border-border/60 text-muted-foreground hover:bg-muted'}"
@@ -83,7 +83,7 @@
                     <Input
                             value={url}
                             aria-invalid={invalid}
-                            class="h-9 rounded-lg bg-background pl-8 text-sm {invalid ? 'border-destructive focus-visible:ring-destructive/30' : 'border-border/50'}"
+                            class="h-9 rounded-sm bg-background pl-8 text-sm {invalid ? 'border-destructive focus-visible:ring-destructive/30' : 'border-border/50'}"
                             onkeydown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
                             onchange={(e) => market.editRepo(i, e.currentTarget.value)}
                     />
@@ -92,7 +92,7 @@
                 <Button
                         variant="ghost"
                         size="sm"
-                        class="size-9 shrink-0 rounded-lg p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        class="size-9 shrink-0 rounded-sm p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                         aria-label={i18n.t('marketplace.remove_repo')}
                         onclick={() => market.removeRepo(i)}
                 >
@@ -107,10 +107,10 @@
                 <Input
                         bind:value={newRepo}
                         placeholder="https://example.com/index.json"
-                        class="h-9 rounded-lg border-border/50 bg-background pl-8 text-sm"
+                        class="h-9 rounded-sm border-border/50 bg-background pl-8 text-sm"
                 />
             </div>
-            <Button type="submit" variant="outline" size="sm" class="h-9 shrink-0 gap-1.5 rounded-lg text-xs font-bold" disabled={!newRepo.trim()}>
+            <Button type="submit" variant="outline" size="sm" class="h-9 shrink-0 gap-1.5 rounded-sm text-xs font-bold" disabled={!newRepo.trim()}>
                 <Plus class="size-3.5" />
                 {i18n.t('marketplace.add_repo')}
             </Button>
@@ -134,10 +134,10 @@
                 <Input
                         bind:value={stremioUrl}
                         placeholder="https://addon.example.com/manifest.json"
-                        class="h-9 rounded-lg border-border/50 bg-background pl-8 text-sm"
+                        class="h-9 rounded-sm border-border/50 bg-background pl-8 text-sm"
                 />
             </div>
-            <Button type="submit" variant="outline" size="sm" class="h-9 shrink-0 gap-1.5 rounded-lg text-xs font-bold" disabled={market.stremioBusy || !stremioUrl.trim()}>
+            <Button type="submit" variant="outline" size="sm" class="h-9 shrink-0 gap-1.5 rounded-sm text-xs font-bold" disabled={market.stremioBusy || !stremioUrl.trim()}>
                 {#if market.stremioBusy}
                     <Spinner class="size-3.5 animate-spin" />
                 {:else}
@@ -216,7 +216,7 @@
             <Button
                     variant={managing ? "secondary" : "outline"}
                     size="sm"
-                    class="size-9 shrink-0 rounded-md p-0"
+                    class="size-9 shrink-0 rounded-sm p-0"
                     aria-label={i18n.t('marketplace.manage_repos')}
                     onclick={() => (managing = !managing)}
             >
@@ -232,7 +232,7 @@
                 tone="primary"
                 title={i18n.t('marketplace.no_repo')}
         >
-            <Button variant="outline" class="gap-2 rounded-lg" onclick={() => (managing = true)}>
+            <Button variant="outline" class="gap-2 rounded-sm" onclick={() => (managing = true)}>
                 <Plus class="size-4" />
                 {i18n.t('marketplace.add_repo')}
             </Button>
@@ -254,7 +254,7 @@
                 title={i18n.t('error.generic')}
                 description={market.error ?? ""}
         >
-            <Button variant="outline" class="gap-2 rounded-lg" onclick={market.reload}>
+            <Button variant="outline" class="gap-2 rounded-sm" onclick={market.reload}>
                 <RefreshCw class="size-4" />
                 {i18n.t('content.retry')}
             </Button>

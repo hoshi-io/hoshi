@@ -322,7 +322,7 @@
                             ? 'border-primary/30 bg-primary/5 hover:bg-primary/10 hover:border-primary/50'
                             : 'border-border/20 bg-muted/10 hover:bg-muted/25 hover:border-border/50'}"
                 >
-                    <div class="shrink-0 w-9 h-9 rounded-lg bg-muted/40 flex items-center justify-center border border-border/20 group-hover:border-border/40 transition-colors">
+                    <div class="shrink-0 w-9 h-9 rounded-sm bg-muted/40 flex items-center justify-center border border-border/20 group-hover:border-border/40 transition-colors">
                         <span class="text-xs font-black text-muted-foreground/50 group-hover:text-muted-foreground/80 transition-colors">{num}</span>
                     </div>
 

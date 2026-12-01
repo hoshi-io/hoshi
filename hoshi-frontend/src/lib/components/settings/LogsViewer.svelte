@@ -203,32 +203,32 @@
                             type="text"
                             bind:value={searchQuery}
                             placeholder=""
-                            class="h-10 w-full sm:w-48 lg:w-64 rounded-md border-none bg-muted/30 pl-10 pr-3 py-1 text-sm ring-1 ring-border/50 focus:ring-2 focus:ring-primary/50 transition-all outline-none"
+                            class="h-10 w-full sm:w-48 lg:w-64 rounded-sm border-none bg-muted/30 pl-10 pr-3 py-1 text-sm ring-1 ring-border/50 focus:ring-2 focus:ring-primary/50 transition-all outline-none"
                     />
                 </div>
                 <div class="w-full sm:w-32">
-                    <ResponsiveSelect bind:value={selectedLevel} items={logLevels} class="h-10 rounded-md bg-muted/30 px-4 py-1 text-sm ring-1 ring-border/50" />
+                    <ResponsiveSelect bind:value={selectedLevel} items={logLevels} class="h-10 rounded-sm bg-muted/30 px-4 py-1 text-sm ring-1 ring-border/50" />
                 </div>
                 <div class="flex items-center gap-1">
-                    <Button variant="ghost" size="icon" class="rounded-md active:scale-90 transition-transform" onclick={fetchLogs} title={i18n.t('settings.logs.btn_refresh')}>
+                    <Button variant="ghost" size="icon" class="rounded-sm active:scale-90 transition-transform" onclick={fetchLogs} title={i18n.t('settings.logs.btn_refresh')}>
                         <RefreshCw class="size-4 {isLoading ? 'animate-spin' : ''}" />
                     </Button>
-                    <Button variant="ghost" size="icon" class="rounded-md active:scale-90 transition-transform" onclick={copyToClipboard} title={i18n.t('settings.logs.btn_copy')}>
+                    <Button variant="ghost" size="icon" class="rounded-sm active:scale-90 transition-transform" onclick={copyToClipboard} title={i18n.t('settings.logs.btn_copy')}>
                         {#if copied}
                             <Check class="size-4 text-emerald-500" />
                         {:else}
                             <Copy class="size-4" />
                         {/if}
                     </Button>
-                    <Button variant="ghost" size="icon" class="rounded-md active:scale-90 transition-transform hover:bg-destructive/10" onclick={() => logs = []} title={i18n.t('settings.logs.btn_clear_ui')}>
+                    <Button variant="ghost" size="icon" class="rounded-sm active:scale-90 transition-transform hover:bg-destructive/10" onclick={() => logs = []} title={i18n.t('settings.logs.btn_clear_ui')}>
                         <Trash2 class="size-4 text-destructive/70" />
                     </Button>
                 </div>
             {:else if selectedFileName}
-                <Button variant="outline" size="sm" class="rounded-md" onclick={() => { selectedFileName = null; selectedFileContent = null; }}>
+                <Button variant="outline" size="sm" class="rounded-sm" onclick={() => { selectedFileName = null; selectedFileContent = null; }}>
                     <ArrowLeft class="size-4 mr-2" /> {i18n.t('settings.logs.back')}
                 </Button>
-                <Button variant="ghost" size="icon" class="rounded-md active:scale-90 transition-transform" onclick={() => downloadFile(selectedFileName!, selectedFileContent!)}>
+                <Button variant="ghost" size="icon" class="rounded-sm active:scale-90 transition-transform" onclick={() => downloadFile(selectedFileName!, selectedFileContent!)}>
                     <Download class="size-4" />
                 </Button>
             {/if}
@@ -237,7 +237,7 @@
 
     <div class="flex-1 min-h-0 flex flex-col">
         {#if activeTab === 'live'}
-            <div in:fly={{ y: 8, duration: 220, easing: cubicOut }} class="flex-1 min-h-0 flex flex-col rounded-lg border border-border/50 bg-muted/10 overflow-hidden">
+            <div in:fly={{ y: 8, duration: 220, easing: cubicOut }} class="flex-1 min-h-0 flex flex-col rounded-sm border border-border/40 bg-muted/20 overflow-hidden">
                 <div class="flex-1 overflow-y-auto custom-scrollbar">
                     {#if isLoading && logs.length === 0}
                         <div class="flex flex-col items-center justify-center h-full min-h-48 gap-4 text-muted-foreground">
@@ -275,11 +275,11 @@
                         <p class="text-sm">{i18n.t('settings.logs.empty')}</p>
                     </div>
                 {:else}
-                    <div class="rounded-lg border border-border/50 divide-y divide-border/40 overflow-hidden">
+                    <div class="rounded-sm border border-border/40 divide-y divide-border/40 overflow-hidden">
                         {#each logFiles as file (file.name)}
                             <div class="flex items-center justify-between gap-3 px-4 py-3 bg-muted/10 hover:bg-muted/30 transition-colors">
                                 <div class="flex items-center gap-3 min-w-0">
-                                    <div class="grid place-items-center size-9 shrink-0 rounded-md bg-muted/50 text-muted-foreground">
+                                    <div class="grid place-items-center size-9 shrink-0 rounded-sm bg-muted/50 text-muted-foreground">
                                         <FileText class="size-4" />
                                     </div>
                                     <div class="min-w-0">
@@ -288,10 +288,10 @@
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-1 shrink-0">
-                                    <Button variant="ghost" size="sm" class="rounded-md" onclick={() => viewLogFile(file.name)}>
+                                    <Button variant="ghost" size="sm" class="rounded-sm" onclick={() => viewLogFile(file.name)}>
                                         {i18n.t('settings.logs.view')}
                                     </Button>
-                                    <Button variant="ghost" size="icon" class="rounded-md text-destructive/60 hover:text-destructive hover:bg-destructive/10 active:scale-90 transition-all" onclick={() => deleteFile(file.name)}>
+                                    <Button variant="ghost" size="icon" class="rounded-sm text-destructive/60 hover:text-destructive hover:bg-destructive/10 active:scale-90 transition-all" onclick={() => deleteFile(file.name)}>
                                         <Trash2 class="size-4" />
                                     </Button>
                                 </div>
@@ -301,7 +301,7 @@
                 {/if}
             </div>
         {:else if selectedFileName}
-            <div in:fly={{ y: 8, duration: 220, easing: cubicOut }} class="flex-1 min-h-0 flex flex-col rounded-lg border border-border/50 bg-muted/10 overflow-hidden">
+            <div in:fly={{ y: 8, duration: 220, easing: cubicOut }} class="flex-1 min-h-0 flex flex-col rounded-sm border border-border/40 bg-muted/20 overflow-hidden">
                 <p class="px-4 py-2.5 text-xs font-semibold text-muted-foreground border-b border-border/40 truncate">{selectedFileName}</p>
                 <div class="flex-1 overflow-auto custom-scrollbar p-4">
                     <pre class="whitespace-pre-wrap text-[11px] leading-relaxed opacity-90 font-mono">{selectedFileContent}</pre>

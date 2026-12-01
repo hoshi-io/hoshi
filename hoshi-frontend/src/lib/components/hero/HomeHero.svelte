@@ -150,17 +150,17 @@
 
                         <div class="flex flex-wrap items-center gap-2.5 text-xs font-bold text-foreground mb-4 item-stagger" style="--delay: 1">
                             {#if currentItem.contentTypeLabel}
-                                <span class="bg-primary/10 text-primary px-2.5 py-0.5 rounded-md uppercase tracking-wider text-[11px] border border-primary/20 backdrop-blur-md">
+                                <span class="bg-primary/10 text-primary px-2.5 py-0.5 rounded-sm uppercase tracking-wider text-[11px] border border-primary/20 backdrop-blur-md">
                                     {currentItem.contentTypeLabel}
                                 </span>
                             {/if}
                             {#if score}
-                                <span class="flex items-center gap-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-md font-bold shadow-sm">
+                                <span class="flex items-center gap-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-sm font-bold shadow-sm">
                                     <Star class="w-3 h-3 fill-current" weight="fill" /> {score}
                                 </span>
                             {/if}
                             {#if airingEntry && countdownText}
-                                <span class="flex items-center gap-1 bg-primary/10 text-primary px-2.5 py-0.5 rounded-md text-[11px] border border-primary/20 backdrop-blur-md font-bold">
+                                <span class="flex items-center gap-1 bg-primary/10 text-primary px-2.5 py-0.5 rounded-sm text-[11px] border border-primary/20 backdrop-blur-md font-bold">
                                     <Clock class="w-3 h-3" /> {i18n.t("content.episode_in", { num: airingEntry.episode, time: countdownText})}
                                 </span>
                             {/if}
@@ -205,7 +205,7 @@
                         <div class="flex items-center gap-3 w-full sm:w-auto item-stagger" style="--delay: 3">
                             <a
                                     href={currentItem.href}
-                                    class="flex-1 sm:flex-initial bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-8 h-11 sm:h-12 rounded-lg flex items-center justify-center gap-2.5 transition-all active:scale-[0.98] shadow-md hover:shadow-lg shadow-primary/10 hover:shadow-primary/20 text-sm tracking-wide group"
+                                    class="flex-1 sm:flex-initial bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-8 h-11 sm:h-12 rounded-sm flex items-center justify-center gap-2.5 transition-all active:scale-[0.98] shadow-md hover:shadow-lg shadow-primary/10 hover:shadow-primary/20 text-sm tracking-wide group"
                             >
                                 <Play class="w-4 h-4 fill-current transition-transform group-hover:scale-110" weight="fill" />
                                 {currentItem.contentType === 'anime' ? i18n.t('home.hero.watch') : i18n.t('home.hero.read')}
@@ -218,7 +218,7 @@
                                     contentType={currentItem.contentType}
                                     coverImage={currentItem.cover ?? undefined}
                                     size="icon"
-                                    class="h-11 w-11 sm:h-12 sm:w-12 rounded-lg bg-secondary/40 border border-border/40 hover:bg-secondary/70 text-foreground transition-all active:scale-[0.98] hover:border-border/80"
+                                    class="h-11 w-11 sm:h-12 sm:w-12 rounded-sm bg-secondary/40 border border-border/40 hover:bg-secondary/70 text-foreground transition-all active:scale-[0.98] hover:border-border/80"
                             />
                         </div>
                     </div>

@@ -108,7 +108,7 @@
     {#if !inline || listStore.failedSyncCount > 0}
         <div class="flex items-center justify-between gap-2">
             {#if !inline}
-                <h3 class="text-lg font-black tracking-tight">{i18n.t("list.sync.title")}</h3>
+                <h3 class="text-lg font-bold tracking-tight">{i18n.t("list.sync.title")}</h3>
             {/if}
             {#if listStore.failedSyncCount > 0}
                 <Button

@@ -181,8 +181,8 @@
     // subtitle grid cells
     // cell: label on top, control below (selects, segmented controls, inputs)
     // cellRow: label left, control right (sliders, colors, switches)
-    const cell = "flex flex-col justify-between gap-3 rounded-xl border border-border/50 bg-muted/10 p-4";
-    const cellRow = "flex items-center justify-between gap-4 rounded-xl border border-border/50 bg-muted/10 p-4";
+    const cell = "flex flex-col justify-between gap-3 rounded-sm border border-border/40 bg-muted/20 p-4";
+    const cellRow = "flex items-center justify-between gap-4 rounded-sm border border-border/40 bg-muted/20 p-4";
     const cellLabel = "text-sm font-medium";
     const cellDesc = "mt-0.5 text-xs text-muted-foreground";
 
@@ -310,7 +310,7 @@
                     </div>
 
                     <!-- Keyboard shortcuts -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 px-5 py-2 rounded-xl border border-border/50 bg-muted/10">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 px-5 py-2 rounded-sm border border-border/40 bg-muted/20">
                         {#each keyboardShortcuts as shortcut}
                             <div class="flex items-center justify-between gap-4 py-2.5">
                                 <span class="text-sm font-medium">{shortcut.label}</span>

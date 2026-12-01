@@ -30,7 +30,7 @@
                 {@const label = def.label || def.key}
 
                 {#if def.type === 'boolean'}
-                    <div class="flex items-center justify-between gap-3 rounded-lg border border-border/50 bg-background px-3 py-2.5">
+                    <div class="flex items-center justify-between gap-3 rounded-sm border border-border/40 bg-background px-3 py-2.5">
                         <Label for={fieldId(def.key)} class="cursor-pointer text-sm font-bold">{label}</Label>
                         <Switch
                                 id={fieldId(def.key)}
@@ -56,7 +56,7 @@
                                         onChange();
                                     }}
                                     placeholder={`${i18n.t('settings.extension_section.enter')} ${label}`}
-                                    class="rounded-lg bg-background"
+                                    class="rounded-sm bg-background"
                             />
                         {:else if def.type === 'number'}
                             <Input
@@ -67,7 +67,7 @@
                                         settings[def.key] = Number((e.target as HTMLInputElement).value);
                                         onChange();
                                     }}
-                                    class="rounded-lg bg-background"
+                                    class="rounded-sm bg-background"
                             />
                         {:else if def.type === 'select' && def.options}
                             <Select.Root
@@ -78,7 +78,7 @@
                                         onChange();
                                     }}
                             >
-                                <Select.Trigger id={fieldId(def.key)} class="w-full rounded-lg border-border bg-background">
+                                <Select.Trigger id={fieldId(def.key)} class="w-full rounded-sm border-border bg-background">
                                     {def.options.find((o) => String(o.value) === String(settings[def.key]))?.label
                                     || i18n.t('settings.extension_section.select_option')}
                                 </Select.Trigger>
@@ -95,7 +95,7 @@
                                     <button
                                             type="button"
                                             aria-pressed={selected}
-                                            class="rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors
+                                            class="rounded-sm border px-3 py-1.5 text-xs font-bold transition-colors
                                                    {selected
                                                 ? 'border-primary bg-primary text-primary-foreground'
                                                 : 'border-border/60 bg-background hover:bg-muted'}"

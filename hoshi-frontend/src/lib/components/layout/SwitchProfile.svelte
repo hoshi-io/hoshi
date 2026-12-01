@@ -261,7 +261,7 @@
             {#if !selectedUser}
                 <div in:fly={slideIn(-16)}>
                     <Dialog.Header class="mb-4">
-                        <Dialog.Title class="text-xl font-black text-left">{i18n.t('layout.switch_profile')}</Dialog.Title>
+                        <Dialog.Title class="text-xl font-bold tracking-tight text-left">{i18n.t('layout.switch_profile')}</Dialog.Title>
                         <Dialog.Description class="text-left">{i18n.t('layout.who_is_watching')}</Dialog.Description>
                     </Dialog.Header>
 
@@ -336,7 +336,7 @@
                             <Avatar.Image src={selectedUser.avatar} alt={selectedUser.username} class="object-cover" />
                             <Avatar.Fallback class="bg-primary/10 text-primary font-bold text-lg">{selectedUser.username[0].toUpperCase()}</Avatar.Fallback>
                         </Avatar.Root>
-                        <Dialog.Title class="text-lg font-black">{selectedUser.username}</Dialog.Title>
+                        <Dialog.Title class="text-lg font-bold tracking-tight">{selectedUser.username}</Dialog.Title>
                     </div>
 
                     <form class="space-y-4" onsubmit={(e) => { e.preventDefault(); if (selectedUser) attemptLogin(selectedUser.id, passwordInput); }}>

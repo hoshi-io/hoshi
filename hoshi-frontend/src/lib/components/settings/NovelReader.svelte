@@ -93,13 +93,13 @@
 
     <aside class="w-full xl:w-[450px] xl:sticky xl:top-24 space-y-4">
         <div class="flex items-center justify-between px-1">
-            <Label class="text-xs font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+            <Label class="text-sm font-semibold text-muted-foreground flex items-center gap-2">
                 <Monitor class="size-3"/> {i18n.t('settings.readers_section.novel_reader_preview')}
             </Label>
         </div>
 
         <div
-                class="relative aspect-[3/4] w-full rounded-2xl border-4 shadow-2xl overflow-hidden flex flex-col transition-colors duration-500"
+                class="relative aspect-[3/4] w-full rounded-sm border shadow-sm overflow-hidden flex flex-col transition-colors duration-500"
                 style="background-color: {colors.bg}; border-color: {colors.border}; color: {colors.text};"
         >
             <div class="h-8 w-full border-b flex items-center px-4 justify-between opacity-40" style="border-color: {colors.border};">
@@ -152,7 +152,7 @@
             <div class="space-y-4">
                 <div class="flex items-center gap-2">
                     <Palette class="size-5 text-primary"/>
-                    <Label class="text-base font-bold">{i18n.t('reader.theme')}</Label>
+                    <Label class="text-[15px] font-semibold">{i18n.t('reader.theme')}</Label>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {#each Object.entries(NOVEL_THEMES) as [t, swatch]}
@@ -183,12 +183,12 @@
 
             <div class="grid sm:grid-cols-2 gap-8">
                 <div class="space-y-4">
-                    <Label class="font-bold flex items-center gap-2">{i18n.t('reader.layout')}</Label>
+                    <Label class="text-[15px] font-semibold flex items-center gap-2">{i18n.t('reader.layout')}</Label>
                     <SegmentedControl fluid label={i18n.t('reader.layout')} value={config.layout ?? 'scroll'} options={layoutOptions} onValueChange={changeLayout} />
                 </div>
                 {#if config.layout === 'paged'}
                     <div class="space-y-4">
-                        <Label class="font-bold flex items-center gap-2">{i18n.t('reader.pages_per_view')}</Label>
+                        <Label class="text-[15px] font-semibold flex items-center gap-2">{i18n.t('reader.pages_per_view')}</Label>
                         <SegmentedControl fluid label={i18n.t('reader.pages_per_view')} value={String(config.pagesPerView ?? 2)} options={spreadOptions} onValueChange={changeSpread} />
                     </div>
                 {/if}
@@ -196,7 +196,7 @@
 
             <div class="grid sm:grid-cols-2 gap-8">
                 <div class="space-y-4">
-                    <Label class="font-bold flex items-center gap-2"><Type class="size-4 text-primary"/> {i18n.t('reader.font_family')}</Label>
+                    <Label class="text-[15px] font-semibold flex items-center gap-2"><Type class="size-4 text-primary"/> {i18n.t('reader.font_family')}</Label>
                     <div class="grid grid-cols-2 gap-2">
                         {#each READER_FONTS as id (id)}
                             <button
@@ -213,11 +213,11 @@
 
                 <div class="space-y-8">
                     <div class="space-y-4">
-                        <Label class="font-bold flex items-center gap-2">{i18n.t('reader.alignment')}</Label>
+                        <Label class="text-[15px] font-semibold flex items-center gap-2">{i18n.t('reader.alignment')}</Label>
                         <SegmentedControl fluid label={i18n.t('reader.alignment')} value={config.textAlign} options={alignOptions} onValueChange={changeAlign} />
                     </div>
                     <div class="space-y-4">
-                        <Label class="font-bold flex items-center gap-2"><Type class="size-4 text-primary"/> {i18n.t('reader.text')}</Label>
+                        <Label class="text-[15px] font-semibold flex items-center gap-2"><Type class="size-4 text-primary"/> {i18n.t('reader.text')}</Label>
                         <div class="space-y-3 rounded-sm border border-border/50 bg-muted/20 p-4">
                             <Stepper label={i18n.t('reader.font_size')} value={localSize} min={12} max={32} step={1} onChange={(v) => { localSize = v; handleCommitSize(v); }} />
                             <Stepper label={i18n.t('reader.line_height')} value={localLine} min={1} max={3} step={0.1} format={(v) => v.toFixed(1)} onChange={(v) => { localLine = v; handleCommitLine(v); }} />
@@ -229,7 +229,7 @@
 
             <div class="grid gap-8 sm:grid-cols-2">
                 <div class="space-y-4">
-                    <Label class="font-bold flex items-center gap-2"><Ruler class="size-4 text-primary"/> {i18n.t('reader.page_size')}</Label>
+                    <Label class="text-[15px] font-semibold flex items-center gap-2"><Ruler class="size-4 text-primary"/> {i18n.t('reader.page_size')}</Label>
                     <div class="space-y-5 rounded-sm border border-border/50 bg-muted/20 p-4">
                         <div class="space-y-3">
                             <div class="flex items-center justify-between gap-3">
@@ -249,7 +249,7 @@
                 </div>
 
                 <div class="space-y-4">
-                    <Label class="font-bold flex items-center gap-2"><Sliders class="size-4 text-primary"/> {i18n.t('reader.advanced')}</Label>
+                    <Label class="text-[15px] font-semibold flex items-center gap-2"><Sliders class="size-4 text-primary"/> {i18n.t('reader.advanced')}</Label>
                     <div class="space-y-3 rounded-sm border border-border/50 bg-muted/20 p-4">
                         <Stepper label={i18n.t('reader.letter_spacing')} value={localLetter} min={-0.05} max={0.2} step={0.01} format={percent} onChange={(v) => { localLetter = v; handleCommitLetter(v); }} />
                         <Stepper label={i18n.t('reader.word_spacing')} value={localWord} min={0} max={0.5} step={0.02} format={percent} onChange={(v) => { localWord = v; handleCommitWord(v); }} />

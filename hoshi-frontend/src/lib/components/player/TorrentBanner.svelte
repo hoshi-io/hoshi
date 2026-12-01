@@ -108,7 +108,7 @@
         onclick={(e) => e.stopPropagation()}
         role="presentation"
 >
-    <div class="flex items-center gap-3 rounded-2xl bg-black/90 px-4 py-2 text-white shadow-lg backdrop-blur-md">
+    <div class="flex items-center gap-3 rounded-sm bg-black/90 px-4 py-2 text-white shadow-lg backdrop-blur-md">
         <div class="min-w-0 flex-1">
             <div
                     bind:this={boxEl}

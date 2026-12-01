@@ -35,7 +35,7 @@
                 description={i18n.t('settings.extension_section.no_installed_desc')}
         >
             {#if onBrowse}
-                <Button variant="outline" class="gap-2 rounded-lg" onclick={onBrowse}>
+                <Button variant="outline" class="gap-2 rounded-sm" onclick={onBrowse}>
                     <Store class="size-4" />
                     {i18n.t('marketplace.title')}
                 </Button>

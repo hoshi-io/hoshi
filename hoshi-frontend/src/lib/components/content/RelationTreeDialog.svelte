@@ -38,7 +38,7 @@
         </Button>
     </Dialog.Trigger>
 
-    <Dialog.Content class="!max-w-6xl w-[90vw] h-[85vh] flex flex-col p-0 gap-0 bg-background rounded-xl overflow-hidden">
+    <Dialog.Content class="!max-w-6xl w-[90vw] h-[85vh] flex flex-col p-0 gap-0 bg-background rounded-sm overflow-hidden">
 
         <div class="flex-1 relative bg-muted/10 min-h-0">
             {#if loading}

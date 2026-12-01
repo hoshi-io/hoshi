@@ -23,7 +23,7 @@
 
 {#if error}
     <div class="absolute inset-x-0 top-20 z-30 flex justify-center px-6 pointer-events-none">
-        <div class="pointer-events-auto max-w-lg w-full bg-destructive/10 border border-destructive/30 text-destructive-foreground p-3.5 rounded-xl shadow-2xl backdrop-blur-md flex items-start gap-3">
+        <div class="pointer-events-auto max-w-lg w-full bg-destructive/10 border border-destructive/30 text-destructive-foreground p-3.5 rounded-sm shadow-lg backdrop-blur-md flex items-start gap-3">
             <AlertCircle class="w-5 h-5 text-destructive shrink-0 mt-0.5" />
             <div class="flex-1 text-xs space-y-0.5">
                 <p class="font-semibold text-destructive">
@@ -38,7 +38,7 @@
                     <button
                             type="button"
                             onclick={onFixMatch}
-                            class="mt-2 rounded-md bg-destructive/20 px-2.5 py-1 font-semibold text-destructive hover:bg-destructive/30 transition-colors"
+                            class="mt-2 rounded-sm bg-destructive/20 px-2.5 py-1 font-semibold text-destructive hover:bg-destructive/30 transition-colors"
                     >
                         {i18n.t('watch.fix_match')}
                     </button>

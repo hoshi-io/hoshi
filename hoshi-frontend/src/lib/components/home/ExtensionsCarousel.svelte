@@ -31,9 +31,9 @@
                         <button
                                 type="button"
                                 onclick={() => open(ext)}
-                                class="flex w-28 flex-col items-center gap-2 rounded-lg border border-border/40 bg-card/50 p-3 transition-colors hover:bg-muted/60"
+                                class="flex w-28 flex-col items-center gap-2 rounded-sm border border-border/40 bg-muted/20 p-3 transition-colors hover:bg-muted/40"
                         >
-                            <div class="flex size-12 items-center justify-center overflow-hidden rounded-xl bg-muted">
+                            <div class="flex size-12 items-center justify-center overflow-hidden rounded-sm bg-muted">
                                 {#if ext.icon}
                                     <img src={ext.icon} alt="" class="size-full object-cover" loading="lazy" />
                                 {:else}

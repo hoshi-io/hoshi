@@ -18,6 +18,9 @@
     import Compass from 'phosphor-svelte/lib/CompassIcon';
     import ListChecks from 'phosphor-svelte/lib/ListChecksIcon';
     import CloudUpload from 'phosphor-svelte/lib/CloudArrowUpIcon';
+    import LockSimple from 'phosphor-svelte/lib/LockSimpleIcon';
+    import Repeat from 'phosphor-svelte/lib/RepeatIcon';
+    import Star from 'phosphor-svelte/lib/StarIcon';
 
     import { fade } from "svelte/transition";
 
@@ -102,6 +105,7 @@
         rows: "flex flex-col divide-y divide-border/40",
     };
     const badges = $derived(viewPrefs.data.listBadges);
+    const badge = "inline-flex items-center rounded bg-black/55 px-1.5 py-0.5 text-[10px] font-bold text-white";
 
     const STATUS_LABEL: Record<string, string> = {
         CURRENT: 'list.current', COMPLETED: 'list.completed', PLANNING: 'list.planning',
@@ -257,45 +261,44 @@
                     <div class="flex items-start justify-between w-full gap-2">
                         <div class="flex flex-wrap gap-1.5 items-center max-w-[75%]">
                             {#if badges.status}
-                            <span class="inline-flex items-center gap-1.5 bg-zinc-950/70 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide text-zinc-200 border border-white/5 shadow-sm">
-                <span class="h-1.5 w-1.5 rounded-full" class:bg-emerald-500={item.original.status === 'COMPLETED'} class:bg-sky-500={item.original.status === 'CURRENT'} class:bg-amber-500={item.original.status === 'PAUSED'} class:bg-rose-500={item.original.status === 'DROPPED'} class:bg-purple-500={item.original.status === 'REPEATING'} class:bg-zinc-400={item.original.status === 'PLANNING'}></span>
-                                {item.original.status}
-            </span>
+                                <span class="{badge} gap-1.5 tracking-wide">
+                                    <span class="h-1.5 w-1.5 rounded-full" class:bg-emerald-500={item.original.status === 'COMPLETED'} class:bg-sky-500={item.original.status === 'CURRENT'} class:bg-amber-500={item.original.status === 'PAUSED'} class:bg-rose-500={item.original.status === 'DROPPED'} class:bg-purple-500={item.original.status === 'REPEATING'} class:bg-white={item.original.status === 'PLANNING'}></span>
+                                    {item.original.status}
+                                </span>
                             {/if}
 
                             {#if item.original.isPrivate}
-                                <div class="bg-zinc-950/70 backdrop-blur-md p-1 rounded-md text-zinc-400 border border-white/5 shadow-sm" title="Private Entry">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                                </div>
+                                <span class="{badge} text-white/70" title="Private Entry">
+                                    <LockSimple class="size-2.5" weight="bold" />
+                                </span>
                             {/if}
 
                             {#if item.original.repeatCount > 0}
-                <span class="inline-flex items-center gap-1 bg-purple-950/50 backdrop-blur-md px-1.5 py-0.5 rounded-md text-[10px] font-bold text-purple-300 border border-purple-500/20 shadow-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
-                    {item.original.repeatCount}
-                </span>
+                                <span class="{badge} gap-1">
+                                    <Repeat class="size-2.5" weight="bold" />
+                                    {item.original.repeatCount}
+                                </span>
                             {/if}
                         </div>
                     </div>
 
                     <div class="flex items-center justify-between w-full mt-auto">
                         {#if badges.progress}
-                        <div class="bg-zinc-950/75 backdrop-blur-md px-2 py-1 rounded-md shadow-md border border-white/5 flex items-center gap-1.5 font-mono">
-                            <span class="text-xs font-black text-primary">{item.original.progress}</span>
-                            <span class="text-[10px] font-medium text-zinc-500">/</span>
-                            <span class="text-[10px] font-bold text-zinc-400">{item.original.totalUnits || '—'}</span>
-                        </div>
+                            <span class="{badge} gap-1 tabular-nums">
+                                <span class="text-primary">{item.original.progress}</span>
+                                <span class="text-white/50">/ {item.original.totalUnits || '—'}</span>
+                            </span>
                         {:else}
-                        <span></span>
+                            <span></span>
                         {/if}
 
                         {#if badges.score && item.original.score}
-                            <div class="bg-zinc-950/75 backdrop-blur-md px-2 py-1 rounded-md shadow-md border border-white/5 flex items-center gap-1 font-mono text-xs font-black text-amber-400">
+                            <span class="{badge} gap-1 tabular-nums">
                                 {#if !getCardScoreIsStars(item.card)}
-                                    <span class="text-[10px] text-amber-500">★</span>
+                                    <Star class="size-2.5 text-yellow-400" weight="fill" />
                                 {/if}
-                                <span>{getCardScore(item.card)}</span>
-                            </div>
+                                <span class={getCardScoreIsStars(item.card) ? 'text-amber-400' : ''}>{getCardScore(item.card)}</span>
+                            </span>
                         {/if}
                     </div>
                 </div>
@@ -324,9 +327,9 @@
             </p>
         </div>
         <span class="w-20 shrink-0 text-right font-mono text-xs">
-            <span class="font-black text-primary">{item.original.progress}</span><span class="text-muted-foreground"> / {item.original.totalUnits || '—'}</span>
+            <span class="font-bold text-primary">{item.original.progress}</span><span class="text-muted-foreground"> / {item.original.totalUnits || '—'}</span>
         </span>
-        <span class="w-14 shrink-0 text-right font-mono text-xs font-black text-amber-500">
+        <span class="w-14 shrink-0 text-right font-mono text-xs font-bold text-amber-500">
             {#if item.original.score}{getCardScore(item.card)}{/if}
         </span>
     </div>
@@ -368,7 +371,7 @@
                 <Drawer.Content class="max-h-[85vh] rounded-t-3xl border-border/50 z-100">
                     <div class="w-full h-full flex flex-col overflow-hidden">
                         <div class="flex items-center justify-between p-6 pb-2">
-                            <h3 class="font-black text-2xl tracking-tight">{i18n.t("search.filters")}</h3>
+                            <h3 class="font-bold text-2xl tracking-tight">{i18n.t("search.filters")}</h3>
                             <Button variant="ghost" size="sm" class="text-xs font-bold text-muted-foreground hover:text-primary" onclick={() => listStore.resetFilters()}>
                                 {i18n.t("list.clear_all")}
                             </Button>
@@ -392,7 +395,7 @@
                         </div>
 
                         <div class="shrink-0 p-4 bg-background border-t border-border/40 pb-8">
-                            <Button class="w-full h-12 rounded-xl font-bold text-base shadow-sm" onclick={() => listStore.isDrawerOpen = false}>
+                            <Button class="w-full h-11 rounded-sm font-semibold" onclick={() => listStore.isDrawerOpen = false}>
                                 {i18n.t("search.apply_search")}
                             </Button>
                         </div>

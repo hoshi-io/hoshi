@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { fly } from "svelte/transition";
+    import { cubicOut } from "svelte/easing";
     import Plug from 'phosphor-svelte/lib/PlugIcon';
     import Database from 'phosphor-svelte/lib/DatabaseIcon';
     import Blocks from 'phosphor-svelte/lib/CubeIcon';
@@ -72,7 +74,7 @@
         </button>
 
         {#if trackersOpen}
-            <div class="space-y-0.5 animate-in slide-in-from-top-2 fade-in duration-200">
+            <div class="space-y-0.5" in:fly={{ y: -8, duration: 200, easing: cubicOut }}>
                 <button
                         type="button"
                         onclick={() => onSelectSource('tracker', '', 'anilist', isMobile)}
@@ -159,7 +161,7 @@
 
 
                 {#if extensionsOpen}
-                    <div class="space-y-0.5 max-h-[300px] overflow-y-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent animate-in slide-in-from-top-2 fade-in duration-200">
+                    <div class="space-y-0.5 max-h-[300px] overflow-y-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent" in:fly={{ y: -8, duration: 200, easing: cubicOut }}>
                         {#each sortedExtensions as ext}
                             <div class="{rowClasses} pr-1.5 justify-between h-9 min-h-[36px] max-h-[36px] {searchState.searchMode === 'extension' && searchState.selectedExtension === ext.id ? activeRow : inactiveRow}">
 

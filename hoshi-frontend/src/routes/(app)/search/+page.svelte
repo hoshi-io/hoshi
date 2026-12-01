@@ -23,6 +23,8 @@
     import BookOpen from 'phosphor-svelte/lib/BookOpenIcon';
     import CardWrapper from "@/components/card/CardWrapper.svelte";
     import LazyCardGrid from "@/components/card/LazyCardGrid.svelte";
+    import SegmentedControl from "@/components/settings/parts/SegmentedControl.svelte";
+    import { Skeleton } from "@/components/ui/skeleton";
 
     let isDrawerOpen = $state(false);
     let isMobileSearchActive = $state(false);
@@ -181,24 +183,20 @@
                 <Drawer.Content class="h-[85vh] rounded-t-2xl border-border/50">
                     <div class="w-full h-full flex flex-col overflow-hidden">
                         <div class="flex-1 p-6 overflow-y-auto hide-scrollbar flex flex-col gap-8 pb-6">
-                            <h3 class="font-black text-2xl tracking-tight flex items-center gap-2">
+                            <h3 class="font-bold text-2xl tracking-tight flex items-center gap-2">
                                 <ListFilter class="w-5 h-5 text-primary" />
                                 {i18n.t('search.search_settings')}
                             </h3>
 
                             <div class="space-y-3">
                                 <h4 class="text-xs font-bold text-muted-foreground uppercase tracking-wider">{i18n.t('search.type')}</h4>
-                                <div class="bg-muted/20 p-1.5 rounded-xl grid gap-1" style="grid-template-columns: repeat({enabledTypes.length}, minmax(0, 1fr));">
-                                    {#if typeEnabled('anime')}
-                                    <button onclick={() => { searchState.contentType = 'anime'; handleSearch(); }} class="h-10 rounded-lg text-sm font-bold transition-all {searchState.contentType === 'anime' ? 'bg-background shadow-sm text-primary' : 'text-muted-foreground hover:text-foreground'}">{i18n.t('search.anime')}</button>
-                                    {/if}
-                                    {#if typeEnabled('manga')}
-                                    <button onclick={() => { searchState.contentType = 'manga'; handleSearch(); }} class="h-10 rounded-lg text-sm font-bold transition-all {searchState.contentType === 'manga' ? 'bg-background shadow-sm text-primary' : 'text-muted-foreground hover:text-foreground'}">{i18n.t('search.manga')}</button>
-                                    {/if}
-                                    {#if typeEnabled('novel')}
-                                    <button onclick={() => { searchState.contentType = 'novel'; handleSearch(); }} class="h-10 rounded-lg text-sm font-bold transition-all {searchState.contentType === 'novel' ? 'bg-background shadow-sm text-primary' : 'text-muted-foreground hover:text-foreground'}">{i18n.t('search.novel')}</button>
-                                    {/if}
-                                </div>
+                                <SegmentedControl
+                                        fluid
+                                        label={i18n.t('search.type')}
+                                        value={searchState.contentType}
+                                        options={enabledTypes.map(t => ({ value: t, label: i18n.t(`search.${t}`) }))}
+                                        onValueChange={(v) => { searchState.contentType = v as ContentType; handleSearch(); }}
+                                />
                             </div>
 
                             <div class="space-y-3">
@@ -227,7 +225,7 @@
                         </div>
 
                         <div class="shrink-0 p-4 bg-background border-t border-border/40 pb-safe z-10">
-                            <Button class="w-full h-12 rounded-xl font-bold text-base shadow-sm" onclick={() => { handleSearch(); isDrawerOpen = false; }}>
+                            <Button class="w-full h-11 rounded-sm font-semibold" onclick={() => { handleSearch(); isDrawerOpen = false; }}>
                                 {i18n.t('search.apply_search')}
                             </Button>
                         </div>
@@ -327,10 +325,12 @@
                 {#if searchState.isLoading && searchState.page === 1}
                     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 3xl:grid-cols-8 gap-x-4 gap-y-6 md:gap-x-5 md:gap-y-8">
                         {#each Array.from({ length: 12 }) as _, i}
-                            <div class="flex flex-col animate-pulse">
-                                <div class="aspect-[2/3] bg-muted rounded-3xl mb-4"></div>
-                                <div class="h-5 bg-muted rounded-xl w-4/5 mb-2"></div>
-                                <div class="h-3 bg-muted rounded-xl w-2/3"></div>
+                            <div class="flex flex-col gap-3 w-full">
+                                <Skeleton class="aspect-[2/3] w-full rounded-sm bg-muted/20" />
+                                <div class="space-y-2 px-1">
+                                    <Skeleton class="h-3 w-1/3 bg-muted/40" />
+                                    <Skeleton class="h-4 w-3/4 bg-muted/30" />
+                                </div>
                             </div>
                         {/each}
                     </div>

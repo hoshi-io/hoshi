@@ -16,7 +16,6 @@
     import { toast } from "svelte-sonner";
     import { i18n } from "@/stores/i18n.svelte.js";
     import type { CoreError } from "@/api/client";
-    import { fade } from 'svelte/transition';
 
     let {
         open = $bindable(false),
@@ -103,7 +102,7 @@
 </script>
 
 <Dialog.Root bind:open>
-    <Dialog.Content class="sm:max-w-[650px] w-[95vw] bg-card border-border/40 max-h-[90vh] flex flex-col p-0 overflow-hidden rounded-sm shadow-2xl">
+    <Dialog.Content class="sm:max-w-[650px] w-[95vw] bg-card border-border/40 max-h-[90vh] flex flex-col p-0 overflow-hidden rounded-sm shadow-xl">
 
         <div class="relative w-full shrink-0 bg-muted/20">
             {#if metadata?.bannerImage}
@@ -114,11 +113,11 @@
             <div class="absolute inset-0 bg-gradient-to-b from-transparent to-card"></div>
 
             <div class="relative p-6 pt-10 flex items-center gap-6">
-                <div class="w-16 h-24 rounded-sm shadow-2xl border border-white/10 overflow-hidden bg-muted shrink-0">
+                <div class="w-16 h-24 rounded-sm shadow-md border border-white/10 overflow-hidden bg-muted shrink-0">
                     <img src={metadata?.coverImage} class="w-full h-full object-cover" alt="" />
                 </div>
                 <div class="flex flex-col min-w-0">
-                    <Dialog.Title class="text-xl font-black line-clamp-1">{metadata?.title || i18n.t('content.manage_trackers')}</Dialog.Title>
+                    <Dialog.Title class="text-xl font-bold tracking-tight line-clamp-1">{metadata?.title || i18n.t('content.manage_trackers')}</Dialog.Title>
                     <p class="text-sm text-muted-foreground font-medium flex items-center gap-1.5 mt-1">
                         <Link2 class="w-4 h-4 text-primary" />
                         {i18n.t('content.manage_trackers_desc')}
@@ -131,15 +130,14 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {#each trackers as tracker (tracker.trackerName)}
                     <div
-                            class="flex items-center justify-between p-3 rounded-2xl border border-border/40 bg-muted/10 hover:bg-muted/20 transition-all group"
-                            transition:fade
+                            class="flex items-center justify-between p-3 rounded-sm border border-border/40 bg-muted/20 hover:bg-muted/30 transition-colors group"
                     >
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 rounded-xl bg-background border border-border/50 flex items-center justify-center shadow-sm shrink-0">
+                            <div class="w-10 h-10 rounded-sm bg-background border border-border/40 flex items-center justify-center shrink-0">
                                 <img src={getFavicon(tracker.trackerName)} alt="" class="w-6 h-6 rounded-sm" />
                             </div>
                             <div class="flex flex-col min-w-0">
-                                <span class="font-bold text-sm capitalize truncate">{tracker.trackerName}</span>
+                                <span class="font-semibold text-sm capitalize truncate">{tracker.trackerName}</span>
                                 <span class="text-[10px] text-muted-foreground font-mono truncate opacity-70">{tracker.trackerId}</span>
                             </div>
                         </div>
@@ -163,21 +161,21 @@
 
             <div class="mt-6 pt-6 border-t border-border/20">
                 <div class="flex items-center justify-between mb-4">
-                    <span class="text-[10px] font-black uppercase tracking-widest text-primary/80 px-2 py-1 bg-primary/5 rounded-sm">
+                    <span class="text-sm font-semibold">
                         {isEditing ? i18n.t('content.edit_tracker') : i18n.t('content.add_tracker')}
                     </span>
                     {#if isEditing}
-                        <button class="text-[10px] font-bold uppercase text-muted-foreground hover:text-foreground flex items-center gap-1" onclick={cancelEdit}>
+                        <button class="text-xs font-semibold text-muted-foreground hover:text-foreground flex items-center gap-1" onclick={cancelEdit}>
                             <X class="w-3 h-3" /> {i18n.t('content.cancel')}
                         </button>
                     {/if}
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-[1.2fr_1.2fr_auto] gap-4 items-end bg-muted/5 p-5 rounded-2xl border border-border/30">
+                <div class="grid grid-cols-1 sm:grid-cols-[1.2fr_1.2fr_auto] gap-4 items-end bg-muted/20 p-4 rounded-sm border border-border/40">
                     <div class="space-y-2">
-                        <label class="text-[10px] font-black text-muted-foreground uppercase ml-1" for="prov">{i18n.t('content.provider')}</label>
+                        <label class="text-xs font-semibold text-muted-foreground" for="prov">{i18n.t('content.provider')}</label>
                         {#if isEditing}
-                            <div class="h-10 px-4 flex items-center bg-background/50 border border-border/40 rounded-xl text-sm font-bold text-muted-foreground">
+                            <div class="h-10 px-4 flex items-center bg-background/50 border border-border/40 rounded-sm text-sm font-semibold text-muted-foreground capitalize">
                                 {formName}
                             </div>
                         {:else}
@@ -185,7 +183,7 @@
                                 <Select.Trigger id="prov" class="h-10 text-sm rounded-sm bg-background border-border/60">
                                     <span class="truncate font-semibold">{availableTrackers.find(t => t.value === formName)?.label || i18n.t('content.select')}</span>
                                 </Select.Trigger>
-                                <Select.Content class="rounded-sm shadow-xl">
+                                <Select.Content class="rounded-sm">
                                     {#each availableTrackers as t}
                                         <Select.Item value={t.value} class="text-sm font-medium">{t.label}</Select.Item>
                                     {/each}
@@ -195,14 +193,14 @@
                     </div>
 
                     <div class="space-y-2">
-                        <label class="text-[10px] font-black text-muted-foreground uppercase ml-1" for="idsl">{i18n.t('content.id_slug')}</label>
+                        <label class="text-xs font-semibold text-muted-foreground" for="idsl">{i18n.t('content.id_slug')}</label>
                         <Input id="idsl" class="h-10 text-sm rounded-sm bg-background border-border/60" placeholder="ID / Slug" bind:value={formId} disabled={isLoading} />
                     </div>
 
                     <Button
                             size="icon"
                             variant={isEditing ? "default" : "secondary"}
-                            class="h-10 w-10 shrink-0 rounded-sm shadow-md transition-transform active:scale-90"
+                            class="h-10 w-10 shrink-0 rounded-sm transition-transform active:scale-95"
                             disabled={!formName || !formId || isLoading}
                             onclick={handleSubmit}
                     >
@@ -219,7 +217,7 @@
         </div>
 
         <div class="p-4 border-t border-border/40 bg-card/50 flex justify-end">
-            <Button variant="ghost" class="rounded-sm font-bold text-xs px-6" onclick={() => open = false}>
+            <Button variant="ghost" class="rounded-sm font-semibold px-6" onclick={() => open = false}>
                 {i18n.t('content.close')}
             </Button>
         </div>

@@ -99,7 +99,7 @@
             onclick={() => homeEditor.start()}
             title={i18n.t('home.edit.customize')}
             aria-label={i18n.t('home.edit.customize')}
-            class="flex shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground {extra}"
+            class="flex shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground {extra}"
     >
         <Pencil class="size-4" />
     </button>
@@ -108,25 +108,25 @@
 {#snippet mobileHeaderAction()}
     {#if !homeEditor.editing}
     <div class="flex items-center gap-1 mr-1" in:fade={{duration: 150}}>
-    <div class="flex max-w-[55vw] items-center overflow-x-auto [scrollbar-width:none] bg-muted/40 p-1 rounded-xl border border-border/40 shadow-inner h-10">
+    <div class="flex max-w-[55vw] items-center gap-1 overflow-x-auto [scrollbar-width:none] bg-muted/50 p-1 rounded-lg h-10">
         {#each homeState.visibleTabs as tab (tab.id)}
             {@const Icon = tabIcon(tab.icon)}
             {@const label = labelText(tab.title)}
             <button
-                    class="relative flex shrink-0 items-center justify-center px-3 sm:px-4 h-full rounded-lg text-xs font-bold transition-colors duration-300 {activeTab?.id === tab.id ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}"
+                    class="relative flex shrink-0 items-center justify-center px-3 sm:px-4 h-full rounded-md text-xs font-semibold transition-colors duration-200 {activeTab?.id === tab.id ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}"
                     onclick={() => homeState.activeTabId = tab.id}
                     aria-label={label}
                     aria-pressed={activeTab?.id === tab.id}
             >
                 {#if activeTab?.id === tab.id}
                     <span
-                            class="absolute inset-0 rounded-lg bg-background shadow-sm ring-1 ring-border/30"
+                            class="absolute inset-0 rounded-md bg-background shadow-sm ring-1 ring-border/60"
                             in:receive={{ key: 'mode-pill' }}
                             out:send={{ key: 'mode-pill' }}
                     ></span>
                 {/if}
-                <Icon class="relative w-4.5 h-4.5 transition-transform duration-300 {activeTab?.id === tab.id ? 'scale-110' : ''} sm:mr-1.5" />
-                <span class="relative hidden sm:inline-block tracking-wide">{label}</span>
+                <Icon class="relative size-4.5 sm:mr-1.5" />
+                <span class="relative hidden sm:inline-block">{label}</span>
             </button>
         {/each}
     </div>
@@ -138,7 +138,7 @@
 {#if !layoutState.isMobile && activeTab && !homeEditor.editing && !isSkeletonVisible}
     <!-- Desktop home tabs: fixed top-right like the mobile header, so they stay reachable while scrolling. -->
     <div class="fixed top-12 right-6 xl:right-10 z-40 flex items-center gap-2" in:fade={{ duration: 200 }}>
-        <div class="flex items-center gap-1 rounded-lg border border-border/50 bg-background/70 p-1 shadow-lg backdrop-blur-md">
+        <div class="flex items-center gap-1 rounded-lg border border-border/40 bg-background/70 p-1 shadow-md backdrop-blur-md">
             {#each homeState.visibleTabs as tab (tab.id)}
                 {@const Icon = tabIcon(tab.icon)}
                 {@const active = activeTab.id === tab.id}
@@ -161,7 +161,7 @@
                 </button>
             {/each}
         </div>
-        <div class="rounded-lg border border-border/50 bg-background/70 shadow-lg backdrop-blur-md">
+        <div class="rounded-lg border border-border/40 bg-background/70 shadow-md backdrop-blur-md">
             {@render editButton('size-11')}
         </div>
     </div>
@@ -173,15 +173,15 @@
         <div class="w-full" in:fade={{ duration: 300 }}>
             <div class="w-full h-[75vh] md:h-[90vh] min-h-[550px] bg-card/30 flex items-end px-6 md:px-16 lg:pl-32 pb-16 md:pb-24">
                 <div class="space-y-6 max-w-3xl w-full">
-                    <Skeleton class="h-16 md:h-24 w-3/4 rounded-2xl" />
-                    <Skeleton class="h-6 md:h-8 w-1/2 rounded-lg" />
+                    <Skeleton class="h-16 md:h-24 w-3/4 rounded-sm" />
+                    <Skeleton class="h-6 md:h-8 w-1/2 rounded-sm" />
                 </div>
             </div>
 
             <div class="w-full px-4 md:px-12 lg:pl-32 pt-4 md:pt-6 -mt-8 md:-mt-16 relative z-20 space-y-8 md:space-y-10">
                 {#each Array(2) as _}
                     <div class="space-y-3 md:space-y-4">
-                        <Skeleton class="h-6 md:h-7 w-40 rounded-md" />
+                        <Skeleton class="h-6 md:h-7 w-40 rounded-sm" />
                         <div class="flex gap-3 md:gap-5 overflow-hidden">
                             {#each Array(7) as __}
                                 <Skeleton class="shrink-0 aspect-[2/3] basis-[42%] sm:basis-1/3 md:basis-1/4 lg:basis-1/5 xl:basis-1/6 rounded-sm" />

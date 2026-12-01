@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { fade } from "svelte/transition";
     import { Skeleton } from "@/components/ui/skeleton";
     import { i18n } from "@/stores/i18n.svelte.js";
     import CardWrapper from "@/components/card/CardWrapper.svelte";
@@ -44,7 +45,7 @@
         <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-3 sm:gap-6">
             {#each Array(INITIAL_LIMIT) as _}
                 <div class="flex flex-col gap-2.5 w-full">
-                    <Skeleton class="aspect-[2/3] w-full rounded-xl bg-muted/20" />
+                    <Skeleton class="aspect-[2/3] w-full rounded-sm bg-muted/20" />
                     <div class="space-y-2 px-1">
                         <Skeleton class="h-3 w-1/3 bg-muted" />
                         <Skeleton class="h-4 w-3/4 bg-muted" />
@@ -57,7 +58,7 @@
     {:else}
         <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-3 sm:gap-6">
             {#each visibleRelations as relation (relationKey(relation))}
-                <div class="relative group w-full h-full animate-in fade-in duration-300">
+                <div class="relative group w-full h-full" in:fade={{ duration: 300 }}>
                     {#snippet relationOverlay()}
                         <div class="absolute top-2 left-2 z-20 bg-background/95 backdrop-blur-md px-2 py-1 rounded text-[9px] font-black uppercase tracking-widest border border-border/50 shadow-md text-foreground">
                             {formatRelationType(relation.relationType)}

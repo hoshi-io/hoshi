@@ -106,15 +106,15 @@
 </script>
 
 <Dialog.Root bind:open>
-    <Dialog.Content class="sm:max-w-[600px] w-[95vw] bg-card border-border/40 max-h-[85vh] flex flex-col p-0 overflow-hidden rounded-sm shadow-2xl">
+    <Dialog.Content class="sm:max-w-[600px] w-[95vw] bg-card border-border/40 max-h-[85vh] flex flex-col p-0 overflow-hidden rounded-sm shadow-xl">
 
         <div class="relative w-full shrink-0 bg-muted/20">
             <div class="relative p-6 pt-8 flex items-center gap-4">
-                <div class="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
+                <div class="w-12 h-12 rounded-sm bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
                     <GitMerge class="w-6 h-6 text-primary" />
                 </div>
                 <div class="flex flex-col min-w-0">
-                    <Dialog.Title class="text-lg font-black line-clamp-1">
+                    <Dialog.Title class="text-lg font-bold tracking-tight line-clamp-1">
                         {i18n.t('content.merge_entries')}
                     </Dialog.Title>
                     <p class="text-sm text-muted-foreground font-medium mt-0.5">
@@ -126,17 +126,17 @@
 
         <div class="flex-1 overflow-y-auto px-6 py-2 space-y-4 custom-scrollbar">
 
-            <div class="flex items-center gap-3 p-3 rounded-2xl border border-border/40 bg-muted/10">
+            <div class="flex items-center gap-3 p-3 rounded-sm border border-border/40 bg-muted/20">
                 <div class="w-10 h-14 rounded-sm overflow-hidden bg-muted shrink-0">
                     {#if coverImage}
                         <img src={coverImage} class="w-full h-full object-cover" alt="" />
                     {/if}
                 </div>
                 <div class="min-w-0">
-                    <span class="text-[10px] font-black uppercase tracking-widest text-muted-foreground/70">
+                    <span class="text-xs font-medium text-muted-foreground">
                         {i18n.t('content.keeping_this_entry')}
                     </span>
-                    <p class="text-sm font-bold truncate">{displayTitle}</p>
+                    <p class="text-sm font-semibold truncate">{displayTitle}</p>
                 </div>
             </div>
 
@@ -159,11 +159,10 @@
                     {#each results as r (r.cid)}
                         <button
                                 onclick={() => selected = r}
-                                transition:fade
-                                class="w-full flex items-center gap-3 p-2.5 rounded-xl border transition-all text-left
+                                class="w-full flex items-center gap-3 p-2.5 rounded-sm border transition-colors text-left
                                 {selected?.cid === r.cid
                                     ? 'border-primary/50 bg-primary/5'
-                                    : 'border-border/40 bg-muted/5 hover:bg-muted/15'}"
+                                    : 'border-border/40 bg-muted/20 hover:bg-muted/30'}"
                         >
                             <div class="w-8 h-11 rounded-sm overflow-hidden bg-muted shrink-0">
                                 {#if r.cover_image}
@@ -171,7 +170,7 @@
                                 {/if}
                             </div>
                             <div class="flex-1 min-w-0">
-                                <p class="text-sm font-bold truncate">{r.title}</p>
+                                <p class="text-sm font-semibold truncate">{r.title}</p>
                                 <p class="text-[10px] text-muted-foreground truncate font-mono opacity-70">{r.cid}</p>
                             </div>
                             {#if selected?.cid === r.cid}
@@ -187,7 +186,7 @@
             </div>
 
             {#if selected}
-                <div class="flex items-start gap-2 p-3 rounded-xl border border-amber-500/20 bg-amber-500/5 text-amber-500/90" transition:fade>
+                <div class="flex items-start gap-2 p-3 rounded-sm border border-destructive/30 bg-destructive/5 text-destructive" transition:fade>
                     <AlertTriangle class="w-4 h-4 shrink-0 mt-0.5" />
                     <p class="text-xs font-medium leading-relaxed">
                         {i18n.t('content.merge_warning', { title: selected.title })}
@@ -197,12 +196,12 @@
         </div>
 
         <div class="p-4 border-t border-border/40 bg-card/50 flex justify-end gap-2">
-            <Button variant="ghost" class="rounded-sm font-bold text-xs px-6" onclick={() => open = false}>
+            <Button variant="ghost" class="rounded-sm font-semibold px-6" onclick={() => open = false}>
                 {i18n.t('content.cancel')}
             </Button>
             <Button
                     variant="destructive"
-                    class="rounded-sm font-bold text-xs px-6 gap-2"
+                    class="rounded-sm font-semibold px-6 gap-2"
                     disabled={!selected || isMerging}
                     onclick={handleConfirmMerge}
             >

@@ -164,7 +164,7 @@
             <div class="space-y-12">
                 {#each Array(3) as _, i (i)}
                     <div class="space-y-6">
-                        <Skeleton class="h-8 w-48 rounded-lg" />
+                        <Skeleton class="h-8 w-48 rounded-sm" />
                         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6 gap-4">
                             {#each Array(5) as __, j (j)}
                                 <Skeleton class="aspect-[2/3] w-full rounded-sm" />
@@ -175,14 +175,14 @@
             </div>
 
         {:else if scheduleStore.error}
-            <div class="flex flex-col items-center justify-center py-32 text-center space-y-5 border-2 border-dashed rounded-xl border-destructive/20 bg-destructive/5" in:fade>
+            <div class="flex flex-col items-center justify-center py-32 text-center space-y-5 border border-dashed rounded-sm border-destructive/30 bg-destructive/5" in:fade>
                 <div class="bg-destructive/10 text-destructive p-6 rounded-full shadow-sm border border-destructive/20">
                     <AlertCircle class="h-12 w-12" />
                 </div>
                 <div class="space-y-2 px-6">
                     <h3 class="text-2xl font-bold text-destructive">{i18n.t(scheduleStore.error.key)}</h3>
                     <button
-                            class="text-sm font-medium mt-6 px-4 py-2 border border-destructive/20 text-destructive rounded-md hover:bg-destructive/10 transition-colors"
+                            class="text-sm font-medium mt-6 px-4 py-2 border border-destructive/20 text-destructive rounded-sm hover:bg-destructive/10 transition-colors"
                             onclick={() => scheduleStore.load()}
                     >
                         {i18n.t("reader.retry")}
@@ -243,11 +243,11 @@
             {#each visibleGroups as group, gi (group.key)}
                 <div class="relative z-10" in:fade={{ duration: 400 }}>
                     <div class="flex items-center gap-4 mb-6 top-9 bg-background/95 backdrop-blur-md pt-10 px-14 z-20 lg:-ml-[5px]">
-                        <h2 class="text-2xl font-black tracking-tight {group.isToday ? 'text-primary' : 'text-foreground'}">
+                        <h2 class="text-2xl font-bold tracking-tight {group.isToday ? 'text-primary' : 'text-foreground'}">
                             {group.header}
                         </h2>
                         {#if group.isToday}
-                            <Badge variant="default" class="uppercase tracking-widest text-[10px] font-black">
+                            <Badge variant="default" class="uppercase tracking-widest text-[10px] font-bold">
                                 {i18n.t("schedule.airing_today")}
                             </Badge>
                         {/if}

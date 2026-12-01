@@ -101,14 +101,14 @@
                                     {/if}
 
                                     <div class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/80 via-black/40 to-transparent pointer-events-none flex items-end p-2">
-                                        <p class="text-[10px] text-white/90 font-black tracking-wide uppercase line-clamp-1">
+                                        <p class="text-[10px] text-white/90 font-bold tracking-wide uppercase line-clamp-1">
                                             {i18n.t('home.continue.chapters', { num: continueChapter(item) })}
                                         </p>
                                     </div>
                                 </div>
 
                                 <div class="flex flex-col gap-0.5 px-0.5">
-                                    <p class="font-black text-sm text-foreground line-clamp-1 group-hover:text-primary transition-colors duration-200">
+                                    <p class="font-semibold text-sm text-foreground line-clamp-1 group-hover:text-primary transition-colors duration-200">
                                         {title}
                                     </p>
                                     <span class="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-wider">
