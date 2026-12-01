@@ -77,20 +77,43 @@ function buildGroups(entries: AiringEntry[]): ScheduleGroup[] {
     });
 }
 
+function currentMonth() {
+    const d = new Date();
+    return { year: d.getFullYear(), month: d.getMonth() };
+}
+
+/** First and last instant of the weeks covering a month (`end` is exclusive). */
+export function monthGrid(year: number, month: number, weekStart: number): [Date, Date] {
+    const first = new Date(year, month, 1);
+    const start = new Date(year, month, 1 - ((first.getDay() - weekStart + 7) % 7));
+    const last  = new Date(year, month + 1, 0);
+    const end   = new Date(year, month + 1, 1 + ((weekStart + 6 - last.getDay() + 7) % 7));
+    return [start, end];
+}
+
 class ScheduleStore {
     entries   = $state<AiringEntry[]>([]);
     isLoading = $state(false);
     error     = $state<CoreError | null>(null);
     myListOnly = $state(false);
 
-    filteredEntries = $derived(
-        this.myListOnly
-            ? this.entries.filter(e => {
-                const entry = listStore.entries.find(le => le.cid === e.fullContent.content.cid);
-                return entry?.status === "CURRENT" || entry?.status === "PLANNING";
-            })
-            : this.entries
-    );
+    filteredEntries = $derived(this.applyFilter(this.entries));
+
+    /** Calendar view: the month on screen and the entries for its whole grid (outside days included). */
+    month        = $state(currentMonth());
+    monthEntries = $state<AiringEntry[]>([]);
+    monthLoading = $state(false);
+    monthError   = $state<CoreError | null>(null);
+    filteredMonthEntries = $derived(this.applyFilter(this.monthEntries));
+    private loadedMonth = "";
+
+    private applyFilter(entries: AiringEntry[]) {
+        if (!this.myListOnly) return entries;
+        return entries.filter(e => {
+            const entry = listStore.entries.find(le => le.cid === e.fullContent.content.cid);
+            return entry?.status === "CURRENT" || entry?.status === "PLANNING";
+        });
+    }
 
     upcoming = $derived(this.filteredEntries.filter(e => getMs(e.airingAt) > Date.now()));
     aired    = $derived(this.filteredEntries.filter(e => getMs(e.airingAt) <= Date.now()));
@@ -129,6 +152,45 @@ class ScheduleStore {
         } finally {
             this.isLoading = false;
         }
+    }
+
+    async loadMonth(force = false) {
+        const { year, month } = this.month;
+        const [start, end] = monthGrid(year, month, viewPrefs.data.weekStart);
+        const key = `${year}-${month}-${viewPrefs.data.weekStart}`;
+        if (!force && key === this.loadedMonth && !this.monthError) return;
+        this.loadedMonth = key;
+
+        // The window is relative to now, so past or future months give negative offsets.
+        const now = Date.now() / 1000;
+        const daysBack  = Math.ceil((now - start.getTime() / 1000) / 86_400);
+        const daysAhead = Math.ceil((end.getTime() / 1000 - now) / 86_400);
+
+        this.monthLoading = true;
+        this.monthError = null;
+        try {
+            const entries = await scheduleApi.get({ daysBack, daysAhead });
+            if (this.loadedMonth === key) this.monthEntries = entries;
+        } catch (err) {
+            console.error("Failed to load schedule month:", err);
+            if (this.loadedMonth === key) {
+                this.monthError = err as CoreError;
+                this.monthEntries = [];
+            }
+        } finally {
+            if (this.loadedMonth === key) this.monthLoading = false;
+        }
+    }
+
+    shiftMonth(delta: number) {
+        const d = new Date(this.month.year, this.month.month + delta, 1);
+        this.month = { year: d.getFullYear(), month: d.getMonth() };
+        this.loadMonth();
+    }
+
+    goToToday() {
+        this.month = currentMonth();
+        this.loadMonth();
     }
 
     toggleMyList() { this.myListOnly = !this.myListOnly; }
