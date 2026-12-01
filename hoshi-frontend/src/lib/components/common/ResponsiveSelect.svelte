@@ -6,6 +6,7 @@
     interface Item {
         value: string;
         label: string;
+        hint?: string;
     }
 
     interface Props {
@@ -69,6 +70,9 @@
             {#each items as item (item.value)}
                 <Select.Item value={item.value} label={item.label}>
                     {item.label}
+                    {#if item.hint}
+                        <span class="ml-auto pl-3 text-[11px] text-muted-foreground">{item.hint}</span>
+                    {/if}
                 </Select.Item>
             {/each}
         </Select.Content>
@@ -92,7 +96,7 @@
             {/if}
             {#each items as item (item.value)}
                 <option value={item.value}>
-                    {item.label}
+                    {item.hint ? `${item.label} · ${item.hint}` : item.label}
                 </option>
             {/each}
         </select>

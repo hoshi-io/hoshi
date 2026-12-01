@@ -17,6 +17,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { goto } from "$app/navigation";
 
 import type { Extension } from "@/api/extensions/types";
+import { canUnlink, defaultSource, sourceItems } from "@/utils/sources";
 import type { TorrentSearchResult } from "@/api/torrent/types";
 import type { PlayerConfig, SubtitleConfig } from "@/api/config/types.js";
 import { type as getOsType } from "@tauri-apps/plugin-os";
@@ -112,21 +113,8 @@ export class WatchState {
     selectedServer      = $state<string | null>(null);
     isDub               = $state(false);
 
-    extensionItems = $derived((() => {
-        const nameCounts = new Map<string, number>();
-        for (const ext of this.extensions) {
-            nameCounts.set(ext.name, (nameCounts.get(ext.name) ?? 0) + 1);
-        }
-
-        return this.extensions.map(ext => {
-            const isDuplicate = (nameCounts.get(ext.name) ?? 0) > 1;
-            const label = isDuplicate && ext.source
-                ? `${ext.name} (${ext.source})`
-                : ext.name;
-
-            return { value: ext.id, label };
-        });
-    })());
+    extensionItems = $derived(sourceItems(this.extensions, this.animeData));
+    canUnlinkSelected = $derived(canUnlink(this.animeData, this.selectedExtension));
 
     serverItems     = $derived(this.servers.map(srv => ({ value: srv, label: srv })));
 
@@ -475,6 +463,7 @@ export class WatchState {
                 timestampSeconds: Math.floor(currentTime),
                 episodeDurationSeconds: duration > 0 ? Math.floor(duration) : undefined,
                 completed: duration > 0 && currentTime / duration >= 0.9,
+                extension: this.selectedExtension ?? undefined,
             }).catch(() => {});
         }
 
@@ -641,19 +630,19 @@ export class WatchState {
                 this.animeData = contentRes;
                 this.updateEpisodeTitle(targetEp);
 
-                const globalExtensions = [
-                    ...extensionsStore.anime,
-                    ...extensionsStore.torrent
-                ];
-                const contentExtensions = contentRes.extensionSources?.map((e: any) => e.extensionName) || [];
-                this.extensions = globalExtensions;
+                const lastExtension = await progressApi.getContentProgress(targetCid)
+                    .then(r => r.lastExtension ?? null)
+                    .catch(() => null);
+                if (stale()) return;
+                this.extensions = [...extensionsStore.anime, ...extensionsStore.torrent];
                 this.currentLoadedCid = targetCid;
 
-                if (this.extensions.length > 0) {
-                    const initialExt =
-                        this.extensions.find(e => contentExtensions.includes(e.id)) ??
-                        this.extensions[0];
-                    await this.selectExtension(initialExt.id);
+                const initialExt = defaultSource(this.extensionItems, contentRes, lastExtension);
+                if (initialExt) {
+                    await this.selectExtension(initialExt);
+                } else {
+                    this.error = { key: "watch.no_matching_sources" };
+                    this.isLoadingPlay = false;
                 }
 
                 this.isLoadingMeta = false;
@@ -679,6 +668,21 @@ export class WatchState {
             : i18n.t("watch.episode_number", { num: ep });
     }
 
+    /// Drops the selected extension's link to this entry (e.g. a wrong match)
+    /// and moves to the next default source.
+    async unlinkSelectedExtension() {
+        const ext = this.selectedExtension;
+        if (!ext || !this.canUnlinkSelected) return;
+        try {
+            this.animeData = await contentApi.deleteExtensionMapping(this.cid, ext);
+        } catch (e: any) {
+            this.error = e.key ? e : { key: "error.system.unknown" };
+            return;
+        }
+        const next = defaultSource(this.extensionItems.filter(i => i.value !== ext), this.animeData, null) ?? ext;
+        await this.selectExtension(next);
+    }
+
     async selectExtension(ext: string) {
         this.forcedTorrent = null;
         this.selectedExtension = ext;
@@ -700,6 +704,19 @@ export class WatchState {
         }
 
         await this.loadPlay();
+        await this.refreshLinksAfterPlay(ext);
+    }
+
+    /// Playing through an unlinked extension links it in the core; refetch so
+    /// the source list marks it (and offers unlinking) without a reload.
+    private async refreshLinksAfterPlay(ext: string) {
+        if (this.isTorrent || !this.isStreamLoaded || this.selectedExtension !== ext) return;
+        if (this.animeData?.extensionSources?.some(s => s.extensionName === ext)) return;
+        const cid = this.cid;
+        try {
+            const fresh = await contentApi.get_by_cid(cid);
+            if (this.cid === cid) this.animeData = fresh;
+        } catch {}
     }
 
     private async resolveAnimeStream(): Promise<ResolvedStream> {

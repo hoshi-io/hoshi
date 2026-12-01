@@ -20,7 +20,9 @@ class ExtensionsStore {
         this.error = null;
 
         try {
-            this.installed = await extensionsApi.getAll();
+            // The core's registry is unordered; sort so "first" is stable.
+            this.installed = (await extensionsApi.getAll())
+                .sort((a, b) => a.name.localeCompare(b.name));
         } catch (err) {
             this.error = err as CoreError;
             this.installed = [];
@@ -37,7 +39,7 @@ class ExtensionsStore {
         try {
             const res = await extensionsApi.install(manifestUrl);
             if (res.ok && res.extension) {
-                this.installed = [...this.installed, res.extension];
+                this.installed = [...this.installed, res.extension].sort((a, b) => a.name.localeCompare(b.name));
             }
             return res;
         } catch (err) {

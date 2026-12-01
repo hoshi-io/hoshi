@@ -2,6 +2,7 @@
     import { fly, fade } from "svelte/transition";
     import { appConfig } from "@/stores/config.svelte.js";
     import PuzzleIcon from 'phosphor-svelte/lib/PuzzlePieceIcon';
+    import LinkBreak from 'phosphor-svelte/lib/LinkBreakIcon';
     import Server from 'phosphor-svelte/lib/HardDrivesIcon';
     import Mic2 from 'phosphor-svelte/lib/MicrophoneIcon';
     import AudioLines from 'phosphor-svelte/lib/WaveformIcon';
@@ -341,10 +342,20 @@
             <div class="flex flex-col {scrollClass}">
                 {#if activeSection === "source"}
                     <SettingsOptionList
-                            options={pageState.extensionItems.map(i => ({ id: i.value, label: i.label }))}
+                            options={pageState.extensionItems.map(i => ({ id: i.value, label: i.label, hint: i.hint }))}
                             activeId={pageState.selectedExtension}
                             onSelect={(id) => selectOption(() => pageState.selectExtension(id))}
                     />
+                    {#if pageState.canUnlinkSelected}
+                        <div class="h-px bg-border my-1 mx-2"></div>
+                        <button
+                                onclick={() => selectOption(() => pageState.unlinkSelectedExtension())}
+                                class="flex items-center gap-3 w-full min-h-11 px-3 py-1.5 rounded-sm text-left text-sm text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent"
+                        >
+                            <LinkBreak class="w-4 h-4 shrink-0" />
+                            <span class="flex-1 truncate">{i18n.t("content.unlink_source", { name: currentSource })}</span>
+                        </button>
+                    {/if}
 
                 {:else if activeSection === "server"}
                     <SettingsOptionList

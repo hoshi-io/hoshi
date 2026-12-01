@@ -10,6 +10,7 @@ export interface AnimeProgress {
     timestampSeconds: number;
     episodeDurationSeconds?: number | null;
     completed: boolean;
+    extension?: string | null;
     lastAccessed: number;
 }
 
@@ -19,6 +20,7 @@ export interface ChapterProgress {
     cid: string;
     chapter: number;
     completed: boolean;
+    extension?: string | null;
     lastAccessed: number;
 }
 
@@ -28,12 +30,14 @@ export interface UpdateAnimeProgressBody {
     timestampSeconds: number;
     episodeDurationSeconds?: number;
     completed?: boolean;
+    extension?: string;
 }
 
 export interface UpdateChapterProgressBody {
     cid: string;
     chapter: number;
     completed?: boolean;
+    extension?: string;
 }
 
 export interface ContinueItem {
@@ -48,6 +52,7 @@ export interface ContinueItem {
     episodeDurationSeconds?: number | null;
     chapter?: number | null;
     unit?: ContentUnit | null;
+    extension?: string | null;
     lastAccessed: number;
 }
 
@@ -63,4 +68,5 @@ export interface ContentProgressResponse {
     cid: string;
     animeProgress: AnimeProgress[];
     chapterProgress: ChapterProgress[];
+    lastExtension?: string | null;
 }

@@ -13,9 +13,10 @@ pub struct AnimeProgress {
     pub timestamp_seconds: i32,
     pub episode_duration_seconds: Option<i32>,
     pub completed: bool,
+    pub extension: Option<String>,
     pub last_accessed: i64,
 }
-impl_from_row!(AnimeProgress { id, user_id, cid, episode, timestamp_seconds, episode_duration_seconds, completed, last_accessed });
+impl_from_row!(AnimeProgress { id, user_id, cid, episode, timestamp_seconds, episode_duration_seconds, completed, extension, last_accessed });
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -25,9 +26,10 @@ pub struct ChapterProgress {
     pub cid: String,
     pub chapter: f64,
     pub completed: bool,
+    pub extension: Option<String>,
     pub last_accessed: i64,
 }
-impl_from_row!(ChapterProgress { id, user_id, cid, chapter, completed, last_accessed });
+impl_from_row!(ChapterProgress { id, user_id, cid, chapter, completed, extension, last_accessed });
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -37,6 +39,8 @@ pub struct UpdateAnimeProgressBody {
     pub timestamp_seconds: i32,
     pub episode_duration_seconds: Option<i32>,
     pub completed: Option<bool>,
+    #[serde(default)]
+    pub extension: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -45,6 +49,8 @@ pub struct UpdateChapterProgressBody {
     pub cid: String,
     pub chapter: f64,
     pub completed: Option<bool>,
+    #[serde(default)]
+    pub extension: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -62,6 +68,8 @@ pub struct ContinueItem {
     pub episode_duration_seconds: Option<i32>,
     pub chapter: Option<f64>,
     pub unit: Option<ContentUnit>,
+    /// Extension the item was last watched/read with; lets readers open directly.
+    pub extension: Option<String>,
     pub last_accessed: i64,
 }
 
@@ -83,4 +91,6 @@ pub struct ContentProgressResponse {
     pub cid: String,
     pub anime_progress: Vec<AnimeProgress>,
     pub chapter_progress: Vec<ChapterProgress>,
+    /// Extension of the most recently watched/read unit, if any was recorded.
+    pub last_extension: Option<String>,
 }

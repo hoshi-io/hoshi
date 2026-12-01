@@ -188,4 +188,23 @@ impl ExtensionRepository {
 
         Ok(row.0 > 0)
     }
+
+    /// Removes the link and the metadata row it brought in; returns how many
+    /// links were deleted.
+    pub async fn delete_source(pool: &SqlitePool, cid: &str, ext_name: &str) -> CoreResult<u64> {
+        let mut tx = pool.begin().await?;
+        let rows = sqlx::query("DELETE FROM extension_sources WHERE cid = ? AND extension_name = ?")
+            .bind(cid)
+            .bind(ext_name)
+            .execute(&mut *tx)
+            .await?
+            .rows_affected();
+        sqlx::query("DELETE FROM metadata WHERE cid = ? AND source_name = ?")
+            .bind(cid)
+            .bind(ext_name)
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+        Ok(rows)
+    }
 }

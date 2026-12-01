@@ -3,6 +3,7 @@ import { normalizeFullContent, normalizeTrackerMedia, normalizeExtensionResult }
 import type { NormalizedCard } from "@/utils/normalize";
 import { contentApi } from "@/api/content/content";
 import { extensions } from "@/stores/extensions.svelte.js";
+import { appConfig } from "@/stores/config.svelte.js";
 import type { CoreError } from "@/api/client";
 import type { DiscoverQuery } from "@/api/home/types";
 
@@ -20,7 +21,9 @@ class SearchState {
     searchMode = $state<"tracker" | "extension">("tracker");
 
     availableExtensions = $derived(
-        extensions.installed.filter(ext => ext.ext_type === this.contentType)
+        extensions.installed.filter(ext =>
+            ext.ext_type === this.contentType &&
+            (!ext.nsfw || !!appConfig.data?.general?.showAdultContent))
     );
 
     hasSearched = $state(false);

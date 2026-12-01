@@ -146,7 +146,7 @@ export class MangaReaderState extends BaseReaderState {
             }
 
             progressApi
-                .updateChapterProgress({ cid: currentCid, chapter: currentChapterNum, completed: false })
+                .updateChapterProgress({ cid: currentCid, chapter: currentChapterNum, completed: false, extension: currentExt })
                 .catch(e => console.error("History sync failed", e));
         } catch (e: any) {
             if (!stale()) this.error = e;

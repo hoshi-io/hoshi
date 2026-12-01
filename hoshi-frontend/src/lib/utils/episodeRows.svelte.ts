@@ -2,6 +2,7 @@ import type { ContinueItem } from '@/api/progress/types';
 import { scheduleStore, type RecentlyAiredItem } from '@/app/schedule.svelte.js';
 import { appConfig } from '@/stores/config.svelte.js';
 import { i18n } from '@/stores/i18n.svelte.js';
+import { extensions } from '@/stores/extensions.svelte.js';
 
 export function wideImage(url: string | null | undefined): string | null {
     if (!url) return null;
@@ -32,6 +33,13 @@ export function continueUrl(item: ContinueItem, base = ''): string {
         return item.timestampSeconds && item.timestampSeconds > 0
             ? `${url}?t=${item.timestampSeconds}`
             : url;
+    }
+    // TV (base set) has no readers; history from before extensions were
+    // recorded has none to open with.
+    const reader = item.contentType === 'manga' ? '/read' : item.contentType === 'novel' ? '/read-novel' : null;
+    const installed = !extensions.initialized || extensions.installed.some(e => e.id === item.extension);
+    if (reader && !base && item.extension && installed && item.chapter != null) {
+        return `${reader}/${item.cid}/${item.extension}/${item.chapter}`;
     }
     return `${base}/c/${item.cid}`;
 }

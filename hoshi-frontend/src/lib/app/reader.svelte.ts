@@ -149,7 +149,7 @@ export abstract class BaseReaderState {
         if (!this.hasMarkedCompleted && ratio >= 0.9) {
             this.hasMarkedCompleted = true;
             progressApi
-                .updateChapterProgress({ cid: this.cid, chapter: this.chapterNumber, completed: true })
+                .updateChapterProgress({ cid: this.cid, chapter: this.chapterNumber, completed: true, extension: this.extension })
                 .catch(e => console.error("History completion sync failed", e));
         }
 

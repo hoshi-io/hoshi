@@ -16,13 +16,14 @@ impl ProgressRepository {
         sqlx::query(
             r#"
             INSERT INTO AnimeProgress
-                (user_id, cid, episode, timestamp_seconds, episode_duration_seconds, completed, last_accessed)
+                (user_id, cid, episode, timestamp_seconds, episode_duration_seconds, completed, extension, last_accessed)
             VALUES
-                (?, ?, ?, ?, ?, ?, unixepoch())
+                (?, ?, ?, ?, ?, ?, ?, unixepoch())
             ON CONFLICT(user_id, cid, episode) DO UPDATE SET
                 timestamp_seconds        = excluded.timestamp_seconds,
                 episode_duration_seconds = excluded.episode_duration_seconds,
                 completed                = excluded.completed,
+                extension                = COALESCE(excluded.extension, extension),
                 last_accessed            = unixepoch()
             "#,
         )
@@ -32,6 +33,7 @@ impl ProgressRepository {
             .bind(body.timestamp_seconds)
             .bind(body.episode_duration_seconds)
             .bind(body.completed.unwrap_or(false))
+            .bind(&body.extension)
             .execute(pool)
             .await?;
 
@@ -46,11 +48,12 @@ impl ProgressRepository {
         sqlx::query(
             r#"
             INSERT INTO ChapterProgress
-                (user_id, cid, chapter, completed, last_accessed)
+                (user_id, cid, chapter, completed, extension, last_accessed)
             VALUES
-                (?, ?, ?, ?, unixepoch())
+                (?, ?, ?, ?, ?, unixepoch())
             ON CONFLICT(user_id, cid, chapter) DO UPDATE SET
                 completed     = excluded.completed,
+                extension     = COALESCE(excluded.extension, extension),
                 last_accessed = unixepoch()
             "#,
         )
@@ -58,6 +61,7 @@ impl ProgressRepository {
             .bind(&body.cid)
             .bind(body.chapter)
             .bind(body.completed.unwrap_or(false))
+            .bind(&body.extension)
             .execute(pool)
             .await?;
 
@@ -101,7 +105,7 @@ impl ProgressRepository {
         let rows = sqlx::query_as(
             r#"
             SELECT cp.id, cp.user_id, cp.cid, CAST(cp.chapter AS REAL) AS chapter,
-                   cp.completed, cp.last_accessed
+                   cp.completed, cp.extension, cp.last_accessed
             FROM ChapterProgress cp
             INNER JOIN (
                 SELECT cid, MAX(last_accessed) AS max_accessed
@@ -137,7 +141,7 @@ impl ProgressRepository {
             .await?;
 
         let chapters = sqlx::query_as(
-            "SELECT id, user_id, cid, CAST(chapter AS REAL) AS chapter, completed, last_accessed
+            "SELECT id, user_id, cid, CAST(chapter AS REAL) AS chapter, completed, extension, last_accessed
                FROM ChapterProgress WHERE user_id = ? AND cid = ? ORDER BY chapter ASC",
         )
             .bind(user_id)
@@ -146,5 +150,29 @@ impl ProgressRepository {
             .await?;
 
         Ok((anime, chapters))
+    }
+
+    pub async fn last_extension_for_cid(
+        pool: &SqlitePool,
+        user_id: i32,
+        cid: &str,
+    ) -> CoreResult<Option<String>> {
+        let row: Option<(String,)> = sqlx::query_as(
+            "SELECT extension FROM (
+                 SELECT extension, last_accessed FROM AnimeProgress
+                  WHERE user_id = ? AND cid = ? AND extension IS NOT NULL
+                 UNION ALL
+                 SELECT extension, last_accessed FROM ChapterProgress
+                  WHERE user_id = ? AND cid = ? AND extension IS NOT NULL
+             ) ORDER BY last_accessed DESC LIMIT 1",
+        )
+            .bind(user_id)
+            .bind(cid)
+            .bind(user_id)
+            .bind(cid)
+            .fetch_optional(pool)
+            .await?;
+
+        Ok(row.map(|(e,)| e))
     }
 }

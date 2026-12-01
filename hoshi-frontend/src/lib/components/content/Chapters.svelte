@@ -11,33 +11,36 @@
     import type { CoreError } from "@/api/client";
     import type { ChapterProgress } from "@/api/progress/types";
     import ResponsiveSelect from "@/components/common/ResponsiveSelect.svelte";
+    import LinkBreak from 'phosphor-svelte/lib/LinkBreakIcon';
+    import type { FullContent } from "@/api/content/types";
+    import { canUnlink, defaultSource, sourceItems } from "@/utils/sources";
     import type { ResumeTarget } from "@/app/content.svelte";
     import {
         ALL, chapterFacets, chapterHref, chapterNum, filterChapters, scanlatorLabel, type ChapterLike,
     } from "@/utils/chapterVariants";
 
     let {
-        cid,
-        contentType,
+        content,
         progress = [],
-        isDerived,
-        source,
+        lastExtension,
+        onContentChange,
         resume = $bindable(null)
     }: {
-        cid: string,
-        contentType: string,
+        content: FullContent,
         progress?: ChapterProgress[],
-        isDerived: boolean,
-        source: string,
+        /** `undefined` while progress is still loading, so the default waits for it. */
+        lastExtension: string | null | undefined,
+        onContentChange?: (content: FullContent) => void,
         resume?: ResumeTarget | null
     } = $props();
+
+    const cid = $derived(content.content.cid);
+    const contentType = $derived(content.content.contentType);
 
     const ARC_SIZE = 24;
     const basePath = $derived(contentType === "novel" ? "/read-novel" : "/read");
 
-    let selectedExtensionName = $derived(
-        isDerived ? source : ""
-    );
+    let selectedExtensionName = $state("");
     /** Every version the extension returned (several per number on multi-language/scanlator sources). */
     let rawChapters = $state<ChapterLike[]>([]);
     let language = $state(ALL);
@@ -141,24 +144,30 @@
             contentType === "novel" ? extensions.novel : []
     );
 
-    let extensionItems = $derived(
-        currentExtensions
-            .map(ext => {
-                const hasDuplicateName = currentExtensions.some(e => e.id !== ext.id && e.name === ext.name);
-                const label = hasDuplicateName && ext.source
-                    ? `${ext.name} (${ext.source})`
-                    : ext.name;
-
-                return { value: ext.id, label };
-            })
-            .sort((a, b) => a.label.localeCompare(b.label))
-    );
+    let extensionItems = $derived(sourceItems(currentExtensions, content));
+    let showUnlink = $derived(canUnlink(content, selectedExtensionName));
+    let unlinking = $state(false);
 
     $effect(() => {
-        if (!selectedExtensionName && extensionItems.length > 0) {
-            selectedExtensionName = extensionItems[0].value;
-        }
+        if (lastExtension === undefined) return;
+        if (selectedExtensionName && extensionItems.some(i => i.value === selectedExtensionName)) return;
+        selectedExtensionName = defaultSource(extensionItems, content, lastExtension) ?? "";
     });
+
+    async function unlinkSelected() {
+        const ext = selectedExtensionName;
+        unlinking = true;
+        try {
+            const fresh = await contentApi.deleteExtensionMapping(cid, ext);
+            onContentChange?.(fresh);
+            const rest = sourceItems(currentExtensions, fresh).filter(i => i.value !== ext);
+            selectedExtensionName = defaultSource(rest, fresh, null) ?? ext;
+        } catch (e: any) {
+            error = e.key ? e : { key: 'content.failed_load' };
+        } finally {
+            unlinking = false;
+        }
+    }
 
     $effect(() => {
         if (selectedExtensionName) loadChapters(selectedExtensionName);
@@ -201,7 +210,7 @@
             {/if}
         </h2>
 
-        {#if extensionItems.length > 1 || languageItems.length > 0 || scanlatorItems.length > 0 || (arcs && !loading && !error)}
+        {#if extensionItems.length > 1 || showUnlink || languageItems.length > 0 || scanlatorItems.length > 0 || (arcs && !loading && !error)}
             <div class="flex flex-wrap items-center gap-3">
                 {#if extensionItems.length > 1}
                     <div class="w-[180px] shrink-0">
@@ -212,6 +221,19 @@
                                 class="bg-muted/30 border-border/20 hover:bg-muted/50 transition-colors rounded-sm font-medium capitalize text-xs h-8"
                         />
                     </div>
+                {/if}
+
+                {#if showUnlink}
+                    {@const name = extensionItems.find(i => i.value === selectedExtensionName)?.label ?? selectedExtensionName}
+                    <button
+                            onclick={unlinkSelected}
+                            disabled={unlinking}
+                            title={i18n.t('content.unlink_source', { name })}
+                            aria-label={i18n.t('content.unlink_source', { name })}
+                            class="flex items-center justify-center size-8 shrink-0 rounded-sm bg-muted/30 border border-border/20 text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-colors disabled:opacity-50"
+                    >
+                        <LinkBreak class="size-4" />
+                    </button>
                 {/if}
 
                 {#if languageItems.length > 0 && !loading && !error}
@@ -246,11 +268,12 @@
 
     <!-- Content Area -->
     {#if extensionItems.length === 0}
+        {@const filteredOut = currentExtensions.length > 0}
         <div class="flex flex-col items-center justify-center gap-3 py-14 rounded-sm border border-border/20 bg-muted/5">
             <BookOpen class="w-8 h-8 text-muted-foreground/20" />
             <div class="text-center space-y-0.5">
-                <p class="text-sm font-semibold text-muted-foreground/60">{i18n.t('content.no_sources')}</p>
-                <p class="text-[11px] text-muted-foreground/40">{i18n.t('content.install_extension')}</p>
+                <p class="text-sm font-semibold text-muted-foreground/60">{i18n.t(filteredOut ? 'content.no_matching_sources' : 'content.no_sources')}</p>
+                <p class="text-[11px] text-muted-foreground/40">{i18n.t(filteredOut ? 'content.no_matching_sources_desc' : 'content.install_extension')}</p>
             </div>
         </div>
     {:else if loading}

@@ -31,6 +31,7 @@
 
     let animeProgress = $state<AnimeProgress[]>([]);
     let chapterProgress = $state<ChapterProgress[]>([]);
+    let lastExtension = $state<string | null | undefined>(undefined);
     let progressLoaded = $state(false);
     let resume = $state<ResumeTarget | null>(null);
 
@@ -48,8 +49,10 @@
         progressApi.getContentProgress(cid).then(res => {
             animeProgress = res.animeProgress ?? [];
             chapterProgress = res.chapterProgress ?? [];
+            lastExtension = res.lastExtension ?? null;
         }).catch(() => {
             // Progress failing is non-fatal — degrade silently
+            lastExtension = null;
         });
     });
 
@@ -141,11 +144,10 @@
                         />
                     {:else}
                         <Chapters
-                                cid={detail.fullContent.content.cid}
-                                contentType={detail.fullContent.content.contentType}
+                                content={detail.fullContent}
                                 progress={chapterProgress}
-                                isDerived={detail.isDerived}
-                                source={detail.source || detail.fullContent.metadata[0].sourceName}
+                                {lastExtension}
+                                onContentChange={(fresh) => detail.fullContent = fresh}
                                 bind:resume
                         />
                     {/if}

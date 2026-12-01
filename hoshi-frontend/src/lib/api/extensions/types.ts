@@ -54,6 +54,8 @@ export interface Extension {
     setting_definitions: SettingDefinition[];
     settings: Record<string, unknown>;
     source?: string | null;
+    dev: boolean;
+    exact_results: boolean;
 }
 
 export interface ExtensionSettingsResponse {

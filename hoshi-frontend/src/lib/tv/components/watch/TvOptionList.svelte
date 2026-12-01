@@ -6,7 +6,7 @@
         activeId,
         onselect
     }: {
-        options: { id: string; label: string }[];
+        options: { id: string; label: string; hint?: string }[];
         activeId: string | null;
         onselect: (id: string) => void;
     } = $props();
@@ -26,6 +26,7 @@
                        {selected ? 'bg-primary/25 text-white' : 'bg-white/5 text-white/90'}"
         >
             <span class="min-w-0 flex-1 truncate">{option.label}</span>
+            {#if option.hint}<span class="shrink-0 text-sm font-medium opacity-60">{option.hint}</span>{/if}
             {#if selected}<Check class="size-5 shrink-0" />{/if}
         </button>
     {/each}

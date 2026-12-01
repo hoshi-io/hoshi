@@ -77,7 +77,7 @@
     const qualityOptions = $derived(ps.videoTracks.map((t) => ({ id: String(t.id), label: qualityLabel(t) })));
     const qualityActive = $derived(String(ps.videoTracks.find((t) => t.selected)?.id ?? ''));
 
-    const sourceOptions = $derived(ps.extensionItems.map((i) => ({ id: i.value, label: i.label })));
+    const sourceOptions = $derived(ps.extensionItems.map((i) => ({ id: i.value, label: i.label, hint: i.hint })));
     const serverOptions = $derived(ps.serverItems.map((i) => ({ id: i.value, label: i.label })));
 
     function choose(action: () => unknown) {

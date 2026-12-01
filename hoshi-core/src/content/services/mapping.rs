@@ -70,6 +70,27 @@ impl MappingService {
         Ok(id)
     }
 
+    /// A derived entry (no tracker) must keep at least one extension source,
+    /// or nothing could load it again.
+    #[instrument(skip(state))]
+    pub async fn delete_extension_mapping(state: &Arc<AppState>, cid: &str, ext_name: &str) -> CoreResult<FullContent> {
+        let full = ContentRepository::get_full_content(&state.pool, cid).await?
+            .ok_or_else(|| CoreError::NotFound("error.content.not_found".into()))?;
+        let others = full.extension_sources.iter().filter(|s| s.extension_name != ext_name).count();
+        if full.tracker_mappings.is_empty() && others == 0 {
+            return Err(CoreError::BadRequest("error.content.last_source".into()));
+        }
+
+        if ExtensionRepository::delete_source(&state.pool, cid, ext_name).await? == 0 {
+            return Err(CoreError::NotFound("error.content.mapping_not_found".into()));
+        }
+        ExtensionService::invalidate_items(&state.pool, cid, ext_name).await;
+        info!(cid = %cid, ext = %ext_name, "Extension mapping deleted");
+
+        ContentRepository::get_full_content(&state.pool, cid).await?
+            .ok_or_else(|| CoreError::NotFound("error.content.not_found".into()))
+    }
+
     #[instrument(skip(state))]
     pub async fn update_extension_mapping(
         state: &Arc<AppState>,

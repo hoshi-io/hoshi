@@ -83,6 +83,7 @@ impl ProgressService {
                 episode_duration_seconds: if row.completed { None } else { row.episode_duration_seconds },
                 chapter: None,
                 unit,
+                extension: row.extension,
                 last_accessed: row.last_accessed,
             });
         }
@@ -107,6 +108,7 @@ impl ProgressService {
                 episode_duration_seconds: None,
                 chapter: Some(row.chapter),
                 unit,
+                extension: row.extension,
                 last_accessed: row.last_accessed,
             });
         }
@@ -142,11 +144,14 @@ impl ProgressService {
     ) -> CoreResult<ContentProgressResponse> {
         let (anime_progress, chapter_progress) =
             ProgressRepository::get_progress_for_cid(state.pool(), user_id, &cid).await?;
+        let last_extension =
+            ProgressRepository::last_extension_for_cid(state.pool(), user_id, &cid).await?;
 
         Ok(ContentProgressResponse {
             cid,
             anime_progress,
             chapter_progress,
+            last_extension,
         })
     }
 }

@@ -132,9 +132,12 @@ impl ContentResolverService {
 
         let title = meta.title;
         let ct = content.content_type;
+        let ext_nsfw = state.extension_manager.is_nsfw(ext_name);
 
-        const MIN_SIMILARITY: f64 = 0.8;
         const MAX_FALLBACK_QUERIES: usize = 2;
+        // An adult source wrongly linked to a safe entry is far worse than a
+        // missed match, so only an exact title links it automatically.
+        let min_similarity = if ext_nsfw && !content.nsfw { 1.0 } else { 0.8 };
 
         let mut all_titles: Vec<String> = Vec::with_capacity(meta.title_i18n.len() + 1);
         all_titles.push(title.clone());
@@ -142,7 +145,7 @@ impl ContentResolverService {
         let tracker_year = year_of(meta.release_date.as_deref());
 
         let mut results = Self::search_candidates(state, ext_name, &title).await?;
-        let mut best = Self::pick_candidate(&results, &all_titles, tracker_year, MIN_SIMILARITY, false);
+        let mut best = Self::pick_candidate(&results, &all_titles, tracker_year, min_similarity, false);
 
         // Pass 2 (rare, only on a miss): sites that disambiguate seasons with "(YYYY)" or
         // different subtitles. Search by plain title and let the year decide.
@@ -177,7 +180,7 @@ impl ContentResolverService {
                     }
                 }
                 info!(ext = %ext_name, year = ?tracker_year, candidates = ?results, "Fallback search candidates");
-                best = Self::pick_candidate(&results, &all_titles, tracker_year, MIN_SIMILARITY, true);
+                best = Self::pick_candidate(&results, &all_titles, tracker_year, min_similarity, true);
             }
         }
 
@@ -194,7 +197,6 @@ impl ContentResolverService {
 
         let candidate_id = best_candidate_id;
         let ext_meta = Self::fetch_ext_metadata(state, ext_name, &candidate_id).await?;
-        let ext_nsfw = state.extension_manager.is_nsfw(ext_name);
 
         Self::resolve_and_link(&state.pool, cid, ext_name, &candidate_id, &ext_meta, &ct, ext_nsfw).await?;
         ExtensionService::save_extension_metadata(state, cid, ext_name, &candidate_id).await;

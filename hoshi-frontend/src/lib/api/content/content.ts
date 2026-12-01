@@ -88,6 +88,12 @@ export const contentApi = {
         });
     },
 
+    deleteExtensionMapping(cid: string, extensionName: string) {
+        return call<FullContent>({
+            tauri: { cmd: "delete_extension_mapping", args: { cid, extension_name: extensionName } },
+        });
+    },
+
     updateExtensionMapping(cid: string, req: UpdateExtensionMappingRequest) {
         return call<FullContent>({
             tauri: { cmd: "update_extension_mapping", args: { cid, req } },

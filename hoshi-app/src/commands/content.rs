@@ -149,6 +149,15 @@ pub async fn update_extension_mapping(
 }
 
 #[tauri::command(rename_all = "snake_case")]
+pub async fn delete_extension_mapping(
+    state: State<'_, Arc<AppState>>,
+    cid: String,
+    extension_name: String,
+) -> Result<FullContent, CoreError> {
+    MappingService::delete_extension_mapping(state.inner(), &cid, &extension_name).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
 pub async fn update_tracker_mapping(
     state: State<'_, Arc<AppState>>,
     cid: String,
