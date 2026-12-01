@@ -772,7 +772,9 @@
     "show_less": "收合"
   },
   "discord": {
-    "browsing": "應用程式中"
+    "browsing": "應用程式中",
+    "page_details": "正在查看詳情",
+    "page_setup": "正在設定"
   },
   "settings": {
     "title": "設定",
@@ -804,7 +806,24 @@
       "show_title": "顯示標題",
       "show_title_desc": "在狀態中顯示動畫、漫畫或小說的具體名稱。",
       "hide_nsfw": "隱藏成人內容",
-      "hide_nsfw_desc": "觀看成人內容時隱藏標題與詳情以保護隱私。"
+      "hide_nsfw_desc": "觀看成人內容時隱藏標題與詳情以保護隱私。",
+      "show_watching": "分享觀看",
+      "show_watching_desc": "顯示你正在觀看的動畫。",
+      "show_reading": "分享閱讀",
+      "show_reading_desc": "顯示你正在閱讀的漫畫或小說。",
+      "show_browsing": "分享瀏覽",
+      "show_browsing_desc": "顯示你在應用程式中所在的頁面。",
+      "show_episode": "顯示集數或章節",
+      "show_episode_desc": "在標題下方顯示目前的集數或章節。",
+      "show_hover_text": "懸停顯示進度",
+      "show_hover_text_desc": "將游標停在封面上會顯示標題和進度，例如 7/24。",
+      "status_display": "成員列表狀態",
+      "status_display_desc": "在成員列表中顯示於你名字旁的內容。",
+      "status_display_app": "應用程式名稱",
+      "status_display_title": "標題",
+      "status_display_episode": "集數或章節",
+      "show_buttons": "顯示連結按鈕",
+      "show_buttons_desc": "新增連結到該作品在 AniList、MyAnimeList 或其來源頁面的按鈕。只有其他人看得到。"
     },
     "account_section": {
       "password_required": "需要密碼",

@@ -76,13 +76,13 @@
     }
 
     function getPageLabel(path: string) {
-        if (path.startsWith('/search')) return 'Search';
-        if (path.startsWith('/list')) return 'List';
-        if (path.startsWith('/schedule')) return 'Schedule';
-        if (path.startsWith('/settings')) return 'Settings';
-        if (path.startsWith('/setup')) return 'Setup';
-        if (path.startsWith('/c')) return 'Details';
-        return 'Home';
+        if (path.startsWith('/search')) return i18n.t('layout.search');
+        if (path.startsWith('/list')) return i18n.t('layout.list');
+        if (path.startsWith('/schedule')) return i18n.t('layout.schedule');
+        if (path.startsWith('/settings')) return i18n.t('layout.settings');
+        if (path.startsWith('/setup')) return i18n.t('discord.page_setup');
+        if (path.startsWith('/c')) return i18n.t('discord.page_details');
+        return i18n.t('layout.home');
     }
 
     $effect(() => {

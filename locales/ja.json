@@ -772,7 +772,9 @@
     "show_less": "表示を減らす"
   },
   "discord": {
-    "browsing": "アプリ内"
+    "browsing": "アプリ内",
+    "page_details": "詳細を表示中",
+    "page_setup": "セットアップ中"
   },
   "settings": {
     "title": "設定",
@@ -804,7 +806,24 @@
       "show_title": "タイトルを表示",
       "show_title_desc": "ステータスにアニメ、マンガ、または小説の具体的な名前を表示します。",
       "hide_nsfw": "NSFWコンテンツを隠す",
-      "hide_nsfw_desc": "プライバシー保護のため、成人向けコンテンツの表示中にタイトルや詳細を隠します。"
+      "hide_nsfw_desc": "プライバシー保護のため、成人向けコンテンツの表示中にタイトルや詳細を隠します。",
+      "show_watching": "視聴中を共有",
+      "show_watching_desc": "視聴中のアニメを表示します。",
+      "show_reading": "読書中を共有",
+      "show_reading_desc": "読んでいるマンガや小説を表示します。",
+      "show_browsing": "閲覧中を共有",
+      "show_browsing_desc": "アプリ内で開いているページを表示します。",
+      "show_episode": "話数・章を表示",
+      "show_episode_desc": "タイトルの下に現在の話数または章を表示します。",
+      "show_hover_text": "ホバー時に進捗を表示",
+      "show_hover_text_desc": "カバーにカーソルを合わせると、タイトルと進捗（例: 7/24）が表示されます。",
+      "status_display": "メンバーリストのステータス",
+      "status_display_desc": "メンバーリストで名前の横に表示される内容です。",
+      "status_display_app": "アプリ名",
+      "status_display_title": "タイトル",
+      "status_display_episode": "話数・章",
+      "show_buttons": "リンクボタンを表示",
+      "show_buttons_desc": "AniList、MyAnimeList、またはソースの作品ページへのボタンを追加します。ボタンは他の人にのみ表示されます。"
     },
     "account_section": {
       "password_required": "パスワードが必要です",

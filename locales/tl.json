@@ -772,7 +772,9 @@
     "show_less": "Ipakita nang mas kaunti"
   },
   "discord": {
-    "browsing": "Nasa App"
+    "browsing": "Nasa App",
+    "page_details": "Tinitingnan ang detalye",
+    "page_setup": "Nagse-setup"
   },
   "settings": {
     "title": "Mga Setting",
@@ -804,7 +806,24 @@
       "show_title": "Ipakita ang Pamagat",
       "show_title_desc": "Ipakita ang partikular na pangalan ng anime, manga, o nobela sa iyong status.",
       "hide_nsfw": "Itago ang NSFW na Nilalaman",
-      "hide_nsfw_desc": "Itago ang mga pamagat at detalye kapag tumitingin ng pang-matandang nilalaman para protektahan ang iyong privacy."
+      "hide_nsfw_desc": "Itago ang mga pamagat at detalye kapag tumitingin ng pang-matandang nilalaman para protektahan ang iyong privacy.",
+      "show_watching": "Ibahagi ang pinapanood",
+      "show_watching_desc": "Ipakita ang anime na pinapanood mo.",
+      "show_reading": "Ibahagi ang binabasa",
+      "show_reading_desc": "Ipakita ang manga o nobelang binabasa mo.",
+      "show_browsing": "Ibahagi ang pagba-browse",
+      "show_browsing_desc": "Ipakita ang page na kinaroroonan mo sa app.",
+      "show_episode": "Ipakita ang episode o kabanata",
+      "show_episode_desc": "Idagdag ang kasalukuyang episode o kabanata sa ilalim ng pamagat.",
+      "show_hover_text": "Ipakita ang progreso sa hover",
+      "show_hover_text_desc": "Ang pag-hover sa cover ay nagpapakita ng pamagat at progreso mo, gaya ng 7/24.",
+      "status_display": "Status sa listahan ng miyembro",
+      "status_display_desc": "Ang lumalabas sa tabi ng pangalan mo sa mga listahan ng miyembro.",
+      "status_display_app": "Pangalan ng app",
+      "status_display_title": "Pamagat",
+      "status_display_episode": "Episode o kabanata",
+      "show_buttons": "Ipakita ang mga link button",
+      "show_buttons_desc": "Magdagdag ng mga button na nagli-link sa pamagat sa AniList, MyAnimeList o sa source nito. Ibang tao lang ang makakakita nito."
     },
     "account_section": {
       "password_required": "Kailangan ng Password",

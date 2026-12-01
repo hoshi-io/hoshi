@@ -772,7 +772,9 @@
     "show_less": "收起"
   },
   "discord": {
-    "browsing": "应用中"
+    "browsing": "应用中",
+    "page_details": "正在查看详情",
+    "page_setup": "正在设置"
   },
   "settings": {
     "title": "设置",
@@ -804,7 +806,24 @@
       "show_title": "显示标题",
       "show_title_desc": "在您的状态信息中显示具体的动画、漫画或小说名称。",
       "hide_nsfw": "隐藏 NSFW 内容",
-      "hide_nsfw_desc": "查看成人内容时隐藏标题和详细信息，以保护个人隐私。"
+      "hide_nsfw_desc": "查看成人内容时隐藏标题和详细信息，以保护个人隐私。",
+      "show_watching": "分享观看",
+      "show_watching_desc": "显示你正在观看的动画。",
+      "show_reading": "分享阅读",
+      "show_reading_desc": "显示你正在阅读的漫画或小说。",
+      "show_browsing": "分享浏览",
+      "show_browsing_desc": "显示你在应用中所在的页面。",
+      "show_episode": "显示集数或章节",
+      "show_episode_desc": "在标题下方显示当前集数或章节。",
+      "show_hover_text": "悬停显示进度",
+      "show_hover_text_desc": "将鼠标悬停在封面上会显示标题和进度，例如 7/24。",
+      "status_display": "成员列表状态",
+      "status_display_desc": "在成员列表中显示在你名字旁边的内容。",
+      "status_display_app": "应用名称",
+      "status_display_title": "标题",
+      "status_display_episode": "集数或章节",
+      "show_buttons": "显示链接按钮",
+      "show_buttons_desc": "添加链接到该作品在 AniList、MyAnimeList 或其来源页面的按钮。只有其他人能看到。"
     },
     "account_section": {
       "password_required": "需要密码",

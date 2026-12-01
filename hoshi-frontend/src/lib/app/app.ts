@@ -72,9 +72,9 @@ export function handleDiscordActivity(enabled: boolean, text: string) {
     if (!enabled) return;
 
     discordApi.setActivity({
+        kind: "browsing",
         title: i18n.t('discord.browsing'),
         details: text,
-        isVideo: false,
         isNsfw: false
     }).catch(() => {});
 }

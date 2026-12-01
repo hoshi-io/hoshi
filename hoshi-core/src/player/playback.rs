@@ -429,6 +429,12 @@ impl PlaybackHandle {
     }
 
     #[instrument(skip(self))]
+    pub async fn speed(&self) -> CoreResult<f64> {
+        let mpv = self.require_mpv().await?;
+        self.run(move || mpv.get_property::<f64>("speed")).await
+    }
+
+    #[instrument(skip(self))]
     pub async fn set_speed(&self, speed: f64) -> CoreResult<()> {
         let mpv = self.require_mpv().await?;
         self.run(move || mpv.set_property("speed", speed)).await

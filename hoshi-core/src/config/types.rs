@@ -446,11 +446,28 @@ impl Default for NovelConfig {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", default)]
 pub struct DiscordConfig {
     pub enabled: bool,
     pub show_title: bool,
     pub hide_nsfw: bool,
+    pub show_buttons: bool,
+    pub show_watching: bool,
+    pub show_reading: bool,
+    pub show_browsing: bool,
+    pub show_episode: bool,
+    pub show_hover_text: bool,
+    pub status_display: DiscordStatusDisplay,
+}
+
+/// What Discord shows after "Watching"/"Playing" in the member list.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DiscordStatusDisplay {
+    #[default]
+    App,
+    Title,
+    Episode,
 }
 
 impl Default for DiscordConfig {
@@ -459,6 +476,13 @@ impl Default for DiscordConfig {
             enabled: true,
             show_title: true,
             hide_nsfw: true,
+            show_buttons: false,
+            show_watching: true,
+            show_reading: true,
+            show_browsing: true,
+            show_episode: true,
+            show_hover_text: true,
+            status_display: DiscordStatusDisplay::App,
         }
     }
 }

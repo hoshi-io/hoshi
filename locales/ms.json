@@ -772,7 +772,9 @@
     "show_less": "Tunjukkan kurang"
   },
   "discord": {
-    "browsing": "Dalam Aplikasi"
+    "browsing": "Dalam Aplikasi",
+    "page_details": "Melihat butiran",
+    "page_setup": "Menyediakan"
   },
   "settings": {
     "title": "Tetapan",
@@ -804,7 +806,24 @@
       "show_title": "Tunjukkan Tajuk",
       "show_title_desc": "Paparkan nama khusus anime, manga, atau novel dalam status anda.",
       "hide_nsfw": "Sembunyikan Kandungan NSFW",
-      "hide_nsfw_desc": "Sembunyikan tajuk dan butiran apabila melihat kandungan dewasa untuk melindungi privasi anda."
+      "hide_nsfw_desc": "Sembunyikan tajuk dan butiran apabila melihat kandungan dewasa untuk melindungi privasi anda.",
+      "show_watching": "Kongsi tontonan",
+      "show_watching_desc": "Tunjukkan anime yang sedang anda tonton.",
+      "show_reading": "Kongsi bacaan",
+      "show_reading_desc": "Tunjukkan manga atau novel yang sedang anda baca.",
+      "show_browsing": "Kongsi penyemakan imbas",
+      "show_browsing_desc": "Tunjukkan halaman yang anda buka dalam aplikasi.",
+      "show_episode": "Tunjukkan episod atau bab",
+      "show_episode_desc": "Tambah episod atau bab semasa di bawah tajuk.",
+      "show_hover_text": "Tunjukkan kemajuan semasa hover",
+      "show_hover_text_desc": "Menuding pada kulit menunjukkan tajuk dan kemajuan anda, seperti 7/24.",
+      "status_display": "Status senarai ahli",
+      "status_display_desc": "Apa yang dipaparkan di sebelah nama anda dalam senarai ahli.",
+      "status_display_app": "Nama aplikasi",
+      "status_display_title": "Tajuk",
+      "status_display_episode": "Episod atau bab",
+      "show_buttons": "Tunjukkan butang pautan",
+      "show_buttons_desc": "Tambah butang yang memaut ke tajuk di AniList, MyAnimeList atau sumbernya. Hanya orang lain boleh melihatnya."
     },
     "account_section": {
       "password_required": "Kata Laluan Diperlukan",

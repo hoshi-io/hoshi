@@ -772,7 +772,9 @@
     "show_less": "عرض أقل"
   },
   "discord": {
-    "browsing": "في التطبيق"
+    "browsing": "في التطبيق",
+    "page_details": "يعرض التفاصيل",
+    "page_setup": "يجري الإعداد"
   },
   "settings": {
     "title": "الإعدادات",
@@ -804,7 +806,24 @@
       "show_title": "إظهار العنوان",
       "show_title_desc": "عرض الاسم المحدد للأنمي أو المانجا أو الرواية في حالتك.",
       "hide_nsfw": "إخفاء محتوى البالغين (NSFW)",
-      "hide_nsfw_desc": "إخفاء العناوين والتفاصيل عند عرض محتوى للبالغين لحماية خصوصيتك."
+      "hide_nsfw_desc": "إخفاء العناوين والتفاصيل عند عرض محتوى للبالغين لحماية خصوصيتك.",
+      "show_watching": "مشاركة المشاهدة",
+      "show_watching_desc": "اعرض الأنمي الذي تشاهده.",
+      "show_reading": "مشاركة القراءة",
+      "show_reading_desc": "اعرض المانغا أو الرواية التي تقرأها.",
+      "show_browsing": "مشاركة التصفح",
+      "show_browsing_desc": "اعرض الصفحة التي أنت فيها داخل التطبيق.",
+      "show_episode": "إظهار الحلقة أو الفصل",
+      "show_episode_desc": "أضف الحلقة أو الفصل الحالي أسفل العنوان.",
+      "show_hover_text": "إظهار التقدم عند التمرير",
+      "show_hover_text_desc": "يؤدي تمرير المؤشر فوق الغلاف إلى إظهار العنوان ومدى تقدمك، مثل 7/24.",
+      "status_display": "الحالة في قائمة الأعضاء",
+      "status_display_desc": "ما يظهر بجانب اسمك في قوائم الأعضاء.",
+      "status_display_app": "اسم التطبيق",
+      "status_display_title": "العنوان",
+      "status_display_episode": "الحلقة أو الفصل",
+      "show_buttons": "إظهار أزرار الروابط",
+      "show_buttons_desc": "أضف أزرارًا ترتبط بالعمل على AniList أو MyAnimeList أو مصدره. يراها الآخرون فقط."
     },
     "account_section": {
       "password_required": "كلمة المرور مطلوبة",

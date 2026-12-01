@@ -772,7 +772,9 @@
     "show_less": "Thu gọn"
   },
   "discord": {
-    "browsing": "Trong ứng dụng"
+    "browsing": "Trong ứng dụng",
+    "page_details": "Đang xem chi tiết",
+    "page_setup": "Đang thiết lập"
   },
   "settings": {
     "title": "Cài đặt",
@@ -804,7 +806,24 @@
       "show_title": "Hiển thị tiêu đề",
       "show_title_desc": "Hiển thị tên cụ thể của Anime, Manga hoặc Tiểu thuyết trong trạng thái của bạn.",
       "hide_nsfw": "Ẩn nội dung NSFW",
-      "hide_nsfw_desc": "Ẩn tiêu đề và chi tiết khi xem nội dung người lớn để bảo vệ quyền riêng tư."
+      "hide_nsfw_desc": "Ẩn tiêu đề và chi tiết khi xem nội dung người lớn để bảo vệ quyền riêng tư.",
+      "show_watching": "Chia sẻ khi xem",
+      "show_watching_desc": "Hiển thị anime bạn đang xem.",
+      "show_reading": "Chia sẻ khi đọc",
+      "show_reading_desc": "Hiển thị manga hoặc tiểu thuyết bạn đang đọc.",
+      "show_browsing": "Chia sẻ khi duyệt",
+      "show_browsing_desc": "Hiển thị trang bạn đang mở trong ứng dụng.",
+      "show_episode": "Hiển thị tập hoặc chương",
+      "show_episode_desc": "Thêm tập hoặc chương hiện tại bên dưới tiêu đề.",
+      "show_hover_text": "Hiển thị tiến độ khi di chuột",
+      "show_hover_text_desc": "Di chuột lên ảnh bìa sẽ hiện tiêu đề và tiến độ của bạn, ví dụ 7/24.",
+      "status_display": "Trạng thái trong danh sách thành viên",
+      "status_display_desc": "Nội dung hiển thị cạnh tên bạn trong danh sách thành viên.",
+      "status_display_app": "Tên ứng dụng",
+      "status_display_title": "Tiêu đề",
+      "status_display_episode": "Tập hoặc chương",
+      "show_buttons": "Hiển thị nút liên kết",
+      "show_buttons_desc": "Thêm nút liên kết đến tiêu đề trên AniList, MyAnimeList hoặc nguồn của nó. Chỉ người khác mới thấy."
     },
     "account_section": {
       "password_required": "Yêu cầu mật khẩu",

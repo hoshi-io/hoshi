@@ -789,7 +789,9 @@
   },
 
   "discord": {
-    "browsing": "In App"
+    "browsing": "In App",
+    "page_details": "Viewing details",
+    "page_setup": "Setting up"
   },
 
   "settings": {
@@ -823,7 +825,24 @@
       "show_title": "Show Title",
       "show_title_desc": "Display the specific name of the anime, manga, or novel in your status.",
       "hide_nsfw": "Hide NSFW Content",
-      "hide_nsfw_desc": "Hide titles and details when viewing adult-rated content to protect your privacy."
+      "hide_nsfw_desc": "Hide titles and details when viewing adult-rated content to protect your privacy.",
+      "show_watching": "Share Watching",
+      "show_watching_desc": "Show the anime you are watching.",
+      "show_reading": "Share Reading",
+      "show_reading_desc": "Show the manga or novel you are reading.",
+      "show_browsing": "Share Browsing",
+      "show_browsing_desc": "Show the page you are on while browsing the app.",
+      "show_episode": "Show Episode or Chapter",
+      "show_episode_desc": "Add the current episode or chapter below the title.",
+      "show_hover_text": "Show Progress on Hover",
+      "show_hover_text_desc": "Hovering the cover shows the title and how far you are, like 7/24.",
+      "status_display": "Member List Status",
+      "status_display_desc": "What appears next to your name in member lists.",
+      "status_display_app": "App name",
+      "status_display_title": "Title",
+      "status_display_episode": "Episode or chapter",
+      "show_buttons": "Show Link Buttons",
+      "show_buttons_desc": "Add buttons linking to the title on AniList, MyAnimeList or its source. Only other people can see them."
     },
 
     "account_section": {

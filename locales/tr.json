@@ -772,7 +772,9 @@
     "show_less": "Daha az göster"
   },
   "discord": {
-    "browsing": "Uygulamada"
+    "browsing": "Uygulamada",
+    "page_details": "Ayrıntılara bakıyor",
+    "page_setup": "Kurulum yapıyor"
   },
   "settings": {
     "title": "Ayarlar",
@@ -804,7 +806,24 @@
       "show_title": "Başlığı Göster",
       "show_title_desc": "Durumunuzda anime, manga veya romanın özel adını görüntüleyin.",
       "hide_nsfw": "NSFW İçeriği Gizle",
-      "hide_nsfw_desc": "Gizliliğinizi korumak için yetişkinlere uygun içerikleri görüntülerken başlıkları ve ayrıntıları gizleyin."
+      "hide_nsfw_desc": "Gizliliğinizi korumak için yetişkinlere uygun içerikleri görüntülerken başlıkları ve ayrıntıları gizleyin.",
+      "show_watching": "İzlediklerini paylaş",
+      "show_watching_desc": "İzlediğin animeyi göster.",
+      "show_reading": "Okuduklarını paylaş",
+      "show_reading_desc": "Okuduğun manga veya romanı göster.",
+      "show_browsing": "Gezinmeyi paylaş",
+      "show_browsing_desc": "Uygulamada bulunduğun sayfayı göster.",
+      "show_episode": "Bölüm veya kısmı göster",
+      "show_episode_desc": "Mevcut bölümü veya kısmı başlığın altına ekle.",
+      "show_hover_text": "Üzerine gelince ilerlemeyi göster",
+      "show_hover_text_desc": "Kapağın üzerine gelince başlık ve ilerlemen gösterilir, örn. 7/24.",
+      "status_display": "Üye listesi durumu",
+      "status_display_desc": "Üye listelerinde adının yanında görünen şey.",
+      "status_display_app": "Uygulama adı",
+      "status_display_title": "Başlık",
+      "status_display_episode": "Bölüm veya kısım",
+      "show_buttons": "Bağlantı düğmelerini göster",
+      "show_buttons_desc": "Başlığa AniList, MyAnimeList veya kaynağında bağlantı veren düğmeler ekler. Yalnızca diğerleri görebilir."
     },
     "account_section": {
       "password_required": "Şifre Gerekli",

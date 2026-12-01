@@ -772,7 +772,9 @@
     "show_less": "간략히 보기"
   },
   "discord": {
-    "browsing": "앱 시청 중"
+    "browsing": "앱 시청 중",
+    "page_details": "상세 정보 보는 중",
+    "page_setup": "설정 중"
   },
   "settings": {
     "title": "설정",
@@ -804,7 +806,24 @@
       "show_title": "제목 표시",
       "show_title_desc": "상태 메시지에 애니메이션, 만화 또는 소설의 구체적인 제목을 표시합니다.",
       "hide_nsfw": "성인용 콘텐츠 숨기기",
-      "hide_nsfw_desc": "성인용 콘텐츠를 볼 때 사생활 보호를 위해 제목과 상세 정보를 숨깁니다."
+      "hide_nsfw_desc": "성인용 콘텐츠를 볼 때 사생활 보호를 위해 제목과 상세 정보를 숨깁니다.",
+      "show_watching": "시청 공유",
+      "show_watching_desc": "시청 중인 애니메이션을 표시합니다.",
+      "show_reading": "읽기 공유",
+      "show_reading_desc": "읽고 있는 만화나 소설을 표시합니다.",
+      "show_browsing": "탐색 공유",
+      "show_browsing_desc": "앱에서 보고 있는 페이지를 표시합니다.",
+      "show_episode": "에피소드 또는 챕터 표시",
+      "show_episode_desc": "제목 아래에 현재 에피소드나 챕터를 추가합니다.",
+      "show_hover_text": "마우스를 올리면 진행도 표시",
+      "show_hover_text_desc": "표지에 마우스를 올리면 제목과 진행도(예: 7/24)가 표시됩니다.",
+      "status_display": "멤버 목록 상태",
+      "status_display_desc": "멤버 목록에서 이름 옆에 표시되는 내용입니다.",
+      "status_display_app": "앱 이름",
+      "status_display_title": "제목",
+      "status_display_episode": "에피소드 또는 챕터",
+      "show_buttons": "링크 버튼 표시",
+      "show_buttons_desc": "AniList, MyAnimeList 또는 소스의 작품 페이지로 연결되는 버튼을 추가합니다. 다른 사람에게만 보입니다."
     },
     "account_section": {
       "password_required": "비밀번호 필요",

@@ -772,7 +772,9 @@
     "show_less": "Mostrar menos"
   },
   "discord": {
-    "browsing": "Na Aplicação"
+    "browsing": "Na Aplicação",
+    "page_details": "A ver detalhes",
+    "page_setup": "A configurar"
   },
   "settings": {
     "title": "Definições",
@@ -804,7 +806,24 @@
       "show_title": "Mostrar Título",
       "show_title_desc": "Exiba o nome específico do anime, manga ou novel no seu estado.",
       "hide_nsfw": "Ocultar Conteúdo NSFW",
-      "hide_nsfw_desc": "Oculte títulos e detalhes ao visualizar conteúdo para adultos para proteger a sua privacidade."
+      "hide_nsfw_desc": "Oculte títulos e detalhes ao visualizar conteúdo para adultos para proteger a sua privacidade.",
+      "show_watching": "Partilhar o que vê",
+      "show_watching_desc": "Mostre o anime que está a ver.",
+      "show_reading": "Partilhar o que lê",
+      "show_reading_desc": "Mostre o manga ou a novel que está a ler.",
+      "show_browsing": "Partilhar navegação",
+      "show_browsing_desc": "Mostre a página em que está enquanto navega na app.",
+      "show_episode": "Mostrar episódio ou capítulo",
+      "show_episode_desc": "Adicione o episódio ou capítulo atual abaixo do título.",
+      "show_hover_text": "Mostrar progresso ao passar o cursor",
+      "show_hover_text_desc": "Passar o cursor sobre a capa mostra o título e o seu progresso, como 7/24.",
+      "status_display": "Estado na lista de membros",
+      "status_display_desc": "O que aparece junto ao seu nome nas listas de membros.",
+      "status_display_app": "Nome da app",
+      "status_display_title": "Título",
+      "status_display_episode": "Episódio ou capítulo",
+      "show_buttons": "Mostrar botões de ligação",
+      "show_buttons_desc": "Adicione botões com ligação para o título no AniList, MyAnimeList ou na sua fonte. Só os outros os podem ver."
     },
     "account_section": {
       "password_required": "Palavra-passe Necessária",

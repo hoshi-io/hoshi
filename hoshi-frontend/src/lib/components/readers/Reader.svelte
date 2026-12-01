@@ -36,7 +36,7 @@
     import { discordApi } from "@/api/discord/discord";
     import type { BaseReaderState } from "@/app/reader.svelte.js";
     import {layoutState} from "@/stores/layout.svelte.js";
-    import { scanlatorLabel } from "@/utils/chapterVariants";
+    import { scanlatorLabel, chapterNum } from "@/utils/chapterVariants";
 
     let {
         readerState,
@@ -100,13 +100,17 @@
 
     $effect(() => {
         if (!readerState.isLoading && !readerState.error && readerState.title) {
+            const lastChapter = Math.max(0, ...readerState.allChapters.map(chapterNum).filter(Number.isFinite));
             discordApi.setActivity({
+                kind: "reading",
+                cid: readerState.cid,
                 title: readerState.title,
                 details: displayChapterText,
                 imageUrl: readerState.coverImage,
                 startTime: null,
                 endTime: null,
-                isVideo: false,
+                progress: readerState.chapterNumber || null,
+                total: lastChapter || null,
                 isNsfw: readerState.isNsfw,
             }).catch(() => {});
         }

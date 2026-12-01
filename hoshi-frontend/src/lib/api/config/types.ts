@@ -134,7 +134,16 @@ export interface DiscordConfig {
     enabled: boolean;
     showTitle: boolean;
     hideNsfw: boolean;
+    showButtons: boolean;
+    showWatching: boolean;
+    showReading: boolean;
+    showBrowsing: boolean;
+    showEpisode: boolean;
+    showHoverText: boolean;
+    statusDisplay: DiscordStatusDisplay;
 }
+
+export type DiscordStatusDisplay = "app" | "title" | "episode";
 
 export interface ListConfig {
     mergeStrategy: MergeStrategy;

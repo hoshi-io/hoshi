@@ -772,7 +772,9 @@
     "show_less": "Afficher moins"
   },
   "discord": {
-    "browsing": "Dans l'application"
+    "browsing": "Dans l'application",
+    "page_details": "Consulte les détails",
+    "page_setup": "Configuration"
   },
   "settings": {
     "title": "Paramètres",
@@ -804,7 +806,24 @@
       "show_title": "Afficher le titre",
       "show_title_desc": "Affichez le nom spécifique de l'anime, du manga ou du roman dans votre statut.",
       "hide_nsfw": "Masquer le contenu NSFW",
-      "hide_nsfw_desc": "Masquez les titres et les détails lors de la consultation de contenu pour adultes pour protéger votre vie privée."
+      "hide_nsfw_desc": "Masquez les titres et les détails lors de la consultation de contenu pour adultes pour protéger votre vie privée.",
+      "show_watching": "Partager le visionnage",
+      "show_watching_desc": "Affichez l'anime que vous regardez.",
+      "show_reading": "Partager la lecture",
+      "show_reading_desc": "Affichez le manga ou le roman que vous lisez.",
+      "show_browsing": "Partager la navigation",
+      "show_browsing_desc": "Affichez la page sur laquelle vous êtes dans l'application.",
+      "show_episode": "Afficher l'épisode ou le chapitre",
+      "show_episode_desc": "Ajoutez l'épisode ou le chapitre actuel sous le titre.",
+      "show_hover_text": "Afficher la progression au survol",
+      "show_hover_text_desc": "Le survol de la couverture affiche le titre et votre progression, par ex. 7/24.",
+      "status_display": "Statut dans la liste des membres",
+      "status_display_desc": "Ce qui apparaît à côté de votre nom dans les listes de membres.",
+      "status_display_app": "Nom de l'application",
+      "status_display_title": "Titre",
+      "status_display_episode": "Épisode ou chapitre",
+      "show_buttons": "Afficher les boutons de lien",
+      "show_buttons_desc": "Ajoutez des boutons menant au titre sur AniList, MyAnimeList ou sa source. Seuls les autres peuvent les voir."
     },
     "account_section": {
       "password_required": "Mot de passe requis",
