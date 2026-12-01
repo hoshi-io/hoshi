@@ -70,6 +70,8 @@ pub struct ContinueItem {
     pub unit: Option<ContentUnit>,
     /// Extension the item was last watched/read with; lets readers open directly.
     pub extension: Option<String>,
+    /// `chapter` was finished: continue with whichever chapter follows it.
+    pub next_chapter: bool,
     pub last_accessed: i64,
 }
 

@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use tracing::{debug, instrument};
-use crate::content::models::{ContentUnit, FullContent};
+use crate::content::models::{ContentUnit, EpisodeData, FullContent};
 use crate::content::repositories::content::{ContentRepository, FullContentParts};
 use crate::error::CoreResult;
 use crate::progress::repository::ProgressRepository;
@@ -84,6 +84,7 @@ impl ProgressService {
                 chapter: None,
                 unit,
                 extension: row.extension,
+                next_chapter: false,
                 last_accessed: row.last_accessed,
             });
         }
@@ -93,7 +94,19 @@ impl ProgressService {
                 continue;
             }
 
-            let (title, cover_image, title_i18n, nsfw, units, content_type) = Self::summary(contents.remove(&row.cid));
+            let full = contents.remove(&row.cid);
+            let total = full.as_ref()
+                .and_then(|f| f.primary_metadata())
+                .and_then(|m| match m.eps_or_chapters {
+                    EpisodeData::Count(n) if n > 0 => Some(n as f64),
+                    _ => None,
+                });
+            // Finished the last chapter: nothing left to continue.
+            if row.completed && total.is_some_and(|t| row.chapter >= t) {
+                continue;
+            }
+
+            let (title, cover_image, title_i18n, nsfw, units, content_type) = Self::summary(full);
             let unit = units.into_iter().find(|u| (u.unit_number - row.chapter).abs() < 1e-6);
 
             items.push(ContinueItem {
@@ -109,6 +122,7 @@ impl ProgressService {
                 chapter: Some(row.chapter),
                 unit,
                 extension: row.extension,
+                next_chapter: row.completed,
                 last_accessed: row.last_accessed,
             });
         }

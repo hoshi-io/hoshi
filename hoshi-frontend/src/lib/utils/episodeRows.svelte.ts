@@ -39,13 +39,20 @@ export function continueUrl(item: ContinueItem, base = ''): string {
     const reader = item.contentType === 'manga' ? '/read' : item.contentType === 'novel' ? '/read-novel' : null;
     const installed = !extensions.initialized || extensions.installed.some(e => e.id === item.extension);
     if (reader && !base && item.extension && installed && item.chapter != null) {
-        return `${reader}/${item.cid}/${item.extension}/${item.chapter}`;
+        const url = `${reader}/${item.cid}/${item.extension}/${item.chapter}`;
+        return item.nextChapter ? `${url}?next` : url;
     }
     return `${base}/c/${item.cid}`;
 }
 
 export function watchUrl(item: RecentlyAiredItem, base = ''): string {
     return `${base}/watch/${item.card.cid}/${item.episode}`;
+}
+
+/** The chapter a continue card points at: the one after a finished chapter is a guess (N+1) until the reader resolves it. */
+export function continueChapter(item: ContinueItem): number | string {
+    if (item.chapter == null) return "?";
+    return item.nextChapter ? Math.floor(item.chapter) + 1 : item.chapter;
 }
 
 /** 0-100 */

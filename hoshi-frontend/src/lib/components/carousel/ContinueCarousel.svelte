@@ -10,6 +10,7 @@
     import {
         continueProgress,
         continueUrl,
+        continueChapter,
         displayTitle,
         episodeLabel,
         shouldBlurNsfw,
@@ -101,7 +102,7 @@
 
                                     <div class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/80 via-black/40 to-transparent pointer-events-none flex items-end p-2">
                                         <p class="text-[10px] text-white/90 font-black tracking-wide uppercase line-clamp-1">
-                                            {i18n.t('home.continue.chapters', { num: item.chapter ?? "?" })}
+                                            {i18n.t('home.continue.chapters', { num: continueChapter(item) })}
                                         </p>
                                     </div>
                                 </div>

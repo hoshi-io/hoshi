@@ -110,11 +110,11 @@ impl ProgressRepository {
             INNER JOIN (
                 SELECT cid, MAX(last_accessed) AS max_accessed
                 FROM ChapterProgress
-                WHERE user_id = ? AND completed = 0
+                WHERE user_id = ?
                 GROUP BY cid
             ) latest ON cp.cid = latest.cid AND cp.last_accessed = latest.max_accessed
             WHERE cp.user_id = ?
-            ORDER BY cp.last_accessed DESC
+            ORDER BY cp.last_accessed DESC, cp.chapter DESC
             LIMIT ?
             "#,
         )

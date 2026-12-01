@@ -53,6 +53,8 @@ export interface ContinueItem {
     chapter?: number | null;
     unit?: ContentUnit | null;
     extension?: string | null;
+    /** `chapter` was finished: continue with the chapter after it. */
+    nextChapter?: boolean;
     lastAccessed: number;
 }
 

@@ -1,4 +1,5 @@
 import { page } from "$app/state";
+import { goto } from "$app/navigation";
 import { untrack } from "svelte";
 
 import { contentApi } from "@/api/content/content";
@@ -91,7 +92,33 @@ export abstract class BaseReaderState {
     private async load(currentId: string) {
         if (this.loadedId === currentId) return;
         this.loadedId = currentId;
+        if (page.url.searchParams.has("next") && await this.openNextChapter()) return;
         await this.loadChapter(this.cid, this.extension, this.chapterNumber);
+    }
+
+    /**
+     * `?next` (continue cards for a finished chapter): open whichever chapter
+     * follows this one in the source, so gaps and .5 chapters are handled.
+     * Returns false when caught up, so the finished chapter opens instead.
+     */
+    private async openNextChapter(): Promise<boolean> {
+        const from = this.chapterNumber;
+        try {
+            const res = await contentApi.getItems(this.cid, this.extension);
+            const items: ChapterLike[] = Array.isArray(res) ? res : (res as any)?.data ?? [];
+            const next = collapseByNumber(items)
+                .filter(c => chapterNum(c) > from)
+                .sort((a, b) => chapterNum(a) - chapterNum(b))[0];
+            if (next) {
+                await goto(chapterHref(this.baseRoute, this.cid, this.extension, next, items), { replaceState: true });
+                return true;
+            }
+        } catch {}
+
+        const url = new URL(page.url);
+        url.searchParams.delete("next");
+        await goto(url.pathname + url.search, { replaceState: true, noScroll: true, keepFocus: true });
+        return false;
     }
 
     /** `stale` lets the caller's newer load win: nothing is applied once it returns true. */
