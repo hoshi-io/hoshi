@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 
 use libmpv2::{Mpv, MpvInitializer};
 use serde::{Deserialize, Serialize};
-use tokio::sync::{broadcast, Notify, RwLock};
+use tokio::sync::{broadcast, watch, Notify, RwLock};
 use tracing::{error, info, instrument, warn};
 
 use crate::core_err;
@@ -121,6 +121,10 @@ pub struct PlaybackHandle {
     queued_now_playing: Arc<Mutex<HashMap<String, NowPlaying>>>,
     events: broadcast::Sender<PlaybackEvent>,
     protocol_hooks: Arc<Mutex<Vec<ProtocolHook>>>,
+    /// Whether the video surface should show mpv's output. Off after stop,
+    /// EOF and playback errors, so surfaces that keep their last buffer
+    /// (GtkGLArea) can clear it; back on when a file loads.
+    surface_visible: Arc<watch::Sender<bool>>,
 }
 
 impl PlaybackHandle {
@@ -135,6 +139,7 @@ impl PlaybackHandle {
             queued_now_playing: Arc::new(Mutex::new(HashMap::new())),
             events: broadcast::channel(64).0,
             protocol_hooks: Arc::new(Mutex::new(vec![])),
+            surface_visible: Arc::new(watch::channel(false).0),
         }
     }
 
@@ -148,6 +153,10 @@ impl PlaybackHandle {
 
     pub fn now_playing(&self) -> Option<NowPlaying> {
         self.now_playing.lock().unwrap().clone()
+    }
+
+    pub fn subscribe_surface(&self) -> watch::Receiver<bool> {
+        self.surface_visible.subscribe()
     }
 
     pub fn subscribe_shutdown(&self) -> Arc<Notify> {
@@ -194,6 +203,7 @@ impl PlaybackHandle {
         spawn_event_loop(
             mpv,
             self.events.clone(),
+            self.surface_visible.clone(),
             self.now_playing.clone(),
             self.queued_now_playing.clone(),
         );
@@ -209,6 +219,7 @@ impl PlaybackHandle {
         self.cleanup_chapters_files();
         *self.now_playing.lock().unwrap() = None;
         self.queued_now_playing.lock().unwrap().clear();
+        self.surface_visible.send_replace(false);
 
         self.run(move || -> libmpv2::Result<()> {
             mpv.command("stop", &[])?;
@@ -600,6 +611,7 @@ impl Default for PlaybackHandle {
 fn spawn_event_loop(
     mpv: Arc<Mpv>,
     events: broadcast::Sender<PlaybackEvent>,
+    surface_visible: Arc<watch::Sender<bool>>,
     now_playing: Arc<Mutex<Option<NowPlaying>>>,
     queued_now_playing: Arc<Mutex<HashMap<String, NowPlaying>>>,
 ) {
@@ -645,13 +657,18 @@ fn spawn_event_loop(
                 }
                 Some(Ok(libmpv2::events::Event::PropertyChange {
                             name: "eof-reached",
-                            change: libmpv2::events::PropertyData::Flag(true),
+                            change: libmpv2::events::PropertyData::Flag(eof),
                             ..
                         })) => {
-                    let _ = events.send(PlaybackEvent::Eof);
+                    // keep-open leaves the last frame up; seeking back un-sets eof.
+                    surface_visible.send_replace(!eof);
+                    if eof {
+                        let _ = events.send(PlaybackEvent::Eof);
+                    }
                 }
                 // A queued (appended) entry just started: it is now what's playing.
                 Some(Ok(libmpv2::events::Event::FileLoaded)) => {
+                    surface_visible.send_replace(true);
                     if let Ok(path) = mpv.get_property::<String>("path") {
                         if let Some(np) = queued_now_playing.lock().unwrap().remove(&path) {
                             *now_playing.lock().unwrap() = Some(np);
@@ -661,6 +678,7 @@ fn spawn_event_loop(
                 Some(Ok(libmpv2::events::Event::Shutdown)) => break,
                 Some(Err(e)) => {
                     warn!(?e, "mpv event error");
+                    surface_visible.send_replace(false);
                     let _ = events.send(PlaybackEvent::Error(format!("{e:?}")));
                 }
                 // Timeout (None) or an event we don't care about: keep polling.

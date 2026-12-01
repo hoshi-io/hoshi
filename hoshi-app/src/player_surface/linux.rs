@@ -78,12 +78,22 @@ pub fn attach(
         }
     });
 
+    let surface_visible = state.playback.subscribe_surface();
+    spawn_surface_watcher(gl_area.clone(), surface_visible.clone());
+
     gl_area.connect_render({
         let render_state = render_state.clone();
         let render_call_count = Rc::new(std::cell::Cell::new(0u32));
         move |area, _gl_ctx| {
             let call_count = render_call_count.get() + 1;
             render_call_count.set(call_count);
+
+            // Stopped, ended or failed: mpv won't draw again, so wipe the
+            // last frame instead of re-presenting it.
+            if !*surface_visible.borrow() {
+                clear_gl_area();
+                return glib::Propagation::Stop;
+            }
 
             let guard = render_state.borrow();
             let Some(rs) = guard.as_ref() else {
@@ -162,6 +172,18 @@ fn clear_gl_area() {
         gl_clear_color(0.0, 0.0, 0.0, 0.0);
         gl_clear(0x4000); // GL_COLOR_BUFFER_BIT
     }
+}
+
+/// Redraws the GLArea whenever core flips surface visibility, since a
+/// stopped mpv sends no update callback that would trigger the clear.
+fn spawn_surface_watcher(area: gtk::GLArea, mut visible: tokio::sync::watch::Receiver<bool>) {
+    let area_weak = area.downgrade();
+    glib::MainContext::default().spawn_local(async move {
+        while visible.changed().await.is_ok() {
+            let Some(area) = area_weak.upgrade() else { break };
+            area.queue_render();
+        }
+    });
 }
 
 /// Runs for the GLArea's lifetime: waits for a live mpv session, builds a
