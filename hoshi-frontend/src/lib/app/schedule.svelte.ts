@@ -135,22 +135,37 @@ class ScheduleStore {
     /** The fetched window, so changing "days ahead" refetches. */
     private loadedDaysAhead = 0;
 
-    async load(force = false) {
+    /** Startup has several callers at once; they share one request. */
+    private inflight: Promise<void> | null = null;
+
+    load(force = false): Promise<void> {
         const daysAhead = viewPrefs.data.scheduleDaysAhead;
-        if (!force && this.entries.length > 0 && daysAhead === this.loadedDaysAhead) return;
+        const same = daysAhead === this.loadedDaysAhead;
+        if (!force && same && this.inflight) return this.inflight;
+        if (!force && same && this.entries.length > 0) return Promise.resolve();
         this.loadedDaysAhead = daysAhead;
 
+        const run = this.fetch(daysAhead).finally(() => {
+            if (this.inflight === run) this.inflight = null;
+        });
+        this.inflight = run;
+        return run;
+    }
+
+    private async fetch(daysAhead: number) {
         this.isLoading = true;
         this.error = null;
 
         try {
-            this.entries = await scheduleApi.get({ daysBack: 2, daysAhead });
+            const entries = await scheduleApi.get({ daysBack: 2, daysAhead });
+            if (daysAhead === this.loadedDaysAhead) this.entries = entries;
         } catch (err) {
+            if (daysAhead !== this.loadedDaysAhead) return;
             console.error("Failed to load schedule:", err);
             this.error = err as CoreError;
             this.entries = [];
         } finally {
-            this.isLoading = false;
+            if (daysAhead === this.loadedDaysAhead) this.isLoading = false;
         }
     }
 
