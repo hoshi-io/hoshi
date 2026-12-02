@@ -111,6 +111,8 @@
         "group relative w-full flex items-center justify-between rounded-md md:rounded-sm px-3 py-3 md:py-2.5 " +
         "text-base md:text-[15px] font-semibold text-foreground/75 transition-colors duration-200 " +
         "hover:text-foreground data-[state=active]:md:text-foreground " +
+        "data-[state=active]:bg-transparent dark:data-[state=active]:bg-transparent " +
+        "data-[state=active]:shadow-none dark:data-[state=active]:border-transparent " +
         "data-[state=inactive]:md:hover:bg-muted/40 data-[state=inactive]:active:bg-muted/40 " +
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
 
