@@ -23,7 +23,6 @@
     import { primaryMetadata } from "@/api/content/types";
     import { toast } from "svelte-sonner";
     import { revealItemInDir } from "@tauri-apps/plugin-opener";
-    import { type as osType } from "@tauri-apps/plugin-os";
 
     const pageState = new WatchState();
 
@@ -139,9 +138,6 @@
         }
     }
 
-    const isMobileOs = (() => {
-        try { return ["android", "ios"].includes(osType()); } catch { return false; }
-    })();
     let screenshotBusy = false;
 
     async function takeScreenshot(withSubs = true) {
@@ -150,7 +146,7 @@
         try {
             const res = await pageState.takeScreenshot(withSubs);
             // Mobile already showed the share sheet.
-            if (!isMobileOs) {
+            if (!layoutState.isMobileOs) {
                 toast.success(i18n.t(res.copied ? 'watch.screenshot.copied' : 'watch.screenshot.saved'), {
                     action: { label: i18n.t('watch.screenshot.open_folder'), onClick: () => revealItemInDir(res.path) },
                 });

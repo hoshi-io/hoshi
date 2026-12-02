@@ -34,7 +34,7 @@
                             title={i18n.t('history.remove')}
                             class="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-sm p-1.5 text-muted-foreground outline-none transition
                                    hover:bg-muted/60 hover:text-foreground focus-visible:bg-muted/60 focus-visible:opacity-100
-                                   {compact ? 'opacity-0 group-hover:opacity-100' : ''}"
+                                   {compact ? 'pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100' : ''}"
                     >
                         <XIcon class="size-3.5" />
                     </button>

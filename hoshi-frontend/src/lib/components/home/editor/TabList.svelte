@@ -68,7 +68,7 @@
                             <span
                                     data-drag-handle
                                     aria-label={i18n.t('home.edit.drag')}
-                                    class="flex h-8 w-6 cursor-grab touch-none items-center justify-center text-muted-foreground/40 transition-colors hover:text-foreground active:cursor-grabbing md:opacity-0 md:group-hover:opacity-100"
+                                    class="flex h-8 w-6 cursor-grab touch-none items-center justify-center text-muted-foreground/40 transition-colors hover:text-foreground active:cursor-grabbing pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
                             >
                                 <GripVertical class="size-4" />
                             </span>

@@ -124,7 +124,7 @@
                             onclick={() => run(() => listStore.pushSelected())}
                     >
                         {#if busy}<Loader2 class="size-4 animate-spin" />{:else}<CloudUpload class="size-4" />{/if}
-                        {layoutState.isMobile
+                        {layoutState.isCompact
                             ? i18n.t("list.selection.push_short")
                             : i18n.t("list.selection.push", { tracker: trackerLabel(pushTarget) })}
                     </Button>
@@ -137,7 +137,7 @@
                         onclick={() => (confirmingDelete = true)}
                 >
                     <Trash2 class="size-4" />
-                    {#if !layoutState.isMobile}{i18n.t("list.selection.delete")}{/if}
+                    {#if !layoutState.isCompact}{i18n.t("list.selection.delete")}{/if}
                 </Button>
             </div>
         {/if}

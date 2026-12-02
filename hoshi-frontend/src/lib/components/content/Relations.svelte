@@ -3,7 +3,6 @@
     import { Skeleton } from "@/components/ui/skeleton";
     import { i18n } from "@/stores/i18n.svelte.js";
     import CardWrapper from "@/components/card/CardWrapper.svelte";
-    import { layoutState } from "@/stores/layout.svelte.js";
     import ShowMoreToggle from "@/components/common/ShowMoreToggle.svelte";
     import type {NormalizedRelation} from "@/utils/normalize";
 
@@ -14,7 +13,9 @@
 
     let showAll = $state(false);
     /** One row of the grid: 3 columns on mobile, 7 on desktop. */
-    const INITIAL_LIMIT = $derived(layoutState.isMobile ? 3 : 7);
+    // One full row of the grid below (3 / sm:4 / md:5 / lg:6 / xl:7 columns).
+    let innerWidth = $state(0);
+    const INITIAL_LIMIT = $derived(innerWidth >= 1280 ? 7 : innerWidth >= 1024 ? 6 : innerWidth >= 768 ? 5 : innerWidth >= 640 ? 4 : 3);
 
     const visibleRelations = $derived(showAll ? relations : relations.slice(0, INITIAL_LIMIT));
 
@@ -32,6 +33,8 @@
         return relation.targetCid ?? `${relation.targetTrackerName}:${relation.targetTrackerId}`;
     }
 </script>
+
+<svelte:window bind:innerWidth />
 
 <div class="space-y-6">
     <div class="flex items-center justify-between gap-3">

@@ -53,7 +53,11 @@
     } = $props();
 
     let innerWidth = $state(0);
-    let isMobile = $derived(innerWidth < 1024);
+    const isMobile = $derived(innerWidth < 1024);
+    // Wide touch screens (tablets) get the desktop chrome, toggled by tapping the page instead of mouse movement.
+    const touch = $derived(layoutState.isTouchDevice);
+    // No window titlebar on Android/iOS: clear the status bar instead.
+    const topPad = layoutState.isMobileOs ? "pt-[env(safe-area-inset-top)]" : "pt-8";
     let showChapters = $state(false);
 
     function toggleChapters() {
@@ -149,8 +153,21 @@
     }
 
     const ready = $derived(!readerState.isLoading && !readerState.error && !readerState.isEmpty);
-    const headerShown = $derived(!ready || nearTop || hoveringHeader);
-    const toolsShown = $derived(!idle || hoveringTools);
+    let touchUi = $state(true);
+    const touchShown = $derived(immersive ? !!(readerState as any).showOverlay : touchUi);
+    const headerShown = $derived(!ready || (touch ? touchShown : nearTop || hoveringHeader));
+    const toolsShown = $derived(touch ? touchShown : !idle || hoveringTools);
+
+    /** Touch, desktop chrome: a tap in the middle of the page shows/hides the bars (the sides turn pages).
+     *  Paged manga handles that tap itself and toggles its overlay. */
+    function onContentTap(e: MouseEvent) {
+        if (isMobile || !touch || immersive) return;
+        if ((e.target as HTMLElement).closest("a, button, input, [role=slider]")) return;
+        if (window.getSelection()?.toString()) return;
+        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width;
+        if (x > 0.3 && x < 0.7) touchUi = !touchUi;
+    }
 
     let rootEl = $state<HTMLDivElement>();
 
@@ -206,7 +223,7 @@
                 break;
             case "f":
             case "F":
-                if (!isMobile) toggleFullscreen();
+                if (!isMobile && !layoutState.isMobileOs) toggleFullscreen();
                 break;
             case "s":
             case "S":
@@ -347,7 +364,7 @@
     {/if}
 
     <div class="flex flex-1 min-h-0 relative">
-        <div class="relative flex min-w-0 flex-1 flex-col {!isMobile && !toolsShown && !headerShown ? 'cursor-none' : ''}">
+        <div class="relative flex min-w-0 flex-1 flex-col {!isMobile && !touch && !toolsShown && !headerShown ? 'cursor-none' : ''}">
             {#if readerState.isLoading}
                 <div transition:fade class="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 bg-background">
                     <Spinner class="w-10 h-10 text-primary" />
@@ -366,7 +383,8 @@
                     <Button variant="secondary" onclick={() => readerState.retry()}>{i18n.t('content.retry')}</Button>
                 </div>
             {:else}
-                <div class="flex-1 relative flex flex-col min-h-0 overflow-hidden">
+                <!-- svelte-ignore a11y_click_events_have_key_events -->
+                <div class="flex-1 relative flex flex-col min-h-0 overflow-hidden" role="presentation" onclick={onContentTap}>
                     {@render children()}
                 </div>
             {/if}
@@ -376,7 +394,7 @@
                 <div
                         role="toolbar"
                         tabindex="-1"
-                        class="absolute inset-x-0 top-0 z-40 border-b border-border/40 bg-background/90 pt-8 backdrop-blur-xl transition-all duration-300 ease-out
+                        class="absolute inset-x-0 top-0 z-40 border-b border-border/40 bg-background/90 {topPad} backdrop-blur-xl transition-all duration-300 ease-out
                                {headerShown ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-full opacity-0'}"
                         onmouseenter={() => (hoveringHeader = true)}
                         onmouseleave={() => (hoveringHeader = false)}
@@ -445,6 +463,7 @@
                         >
                             <Settings2 class="size-[18px]" />
                         </Button>
+                        {#if !layoutState.isMobileOs}
                         <Button
                                 variant="ghost"
                                 size="icon"
@@ -455,6 +474,7 @@
                         >
                             {#if fullscreen}<CornersIn class="size-[18px]" />{:else}<CornersOut class="size-[18px]" />{/if}
                         </Button>
+                        {/if}
                         <Button
                                 variant="ghost"
                                 size="icon"
@@ -508,7 +528,7 @@
 
         {#if !isMobile && (readerState.showSettings || (showChapters && !readerState.isLoading))}
             <aside
-                    class="z-40 flex w-[380px] shrink-0 flex-col overflow-hidden border-l border-border/50 bg-card pt-8"
+                    class="z-40 flex w-[380px] shrink-0 flex-col overflow-hidden border-l border-border/50 bg-card {topPad}"
                     transition:slide={{ axis: 'x', duration: 220 }}
             >
                 <div class="flex h-14 shrink-0 items-center justify-between border-b border-border/40 px-5">

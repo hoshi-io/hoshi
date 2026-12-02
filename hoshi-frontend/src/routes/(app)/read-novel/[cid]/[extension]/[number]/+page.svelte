@@ -33,6 +33,7 @@
     const PAD_TOP_DESKTOP = 88 + 24;
     const padBottom = $derived(innerWidth < 1024 ? PAD_BOTTOM_MOBILE : PAD_Y);
     const padTop = $derived(innerWidth < 1024 ? PAD_Y : PAD_TOP_DESKTOP);
+    // Same switch as the reader chrome (Reader.svelte).
     const desktop = $derived(innerWidth >= 1024);
     const runningTitle = $derived(chapterLabel(readerState.currentChapter, readerState.chapterNumber).title);
 

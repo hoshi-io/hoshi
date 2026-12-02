@@ -3,7 +3,6 @@
     import Mic2 from 'phosphor-svelte/lib/MicrophoneIcon';
     import User from 'phosphor-svelte/lib/UserIcon';
     import { i18n } from "@/stores/i18n.svelte.js";
-    import { layoutState } from "@/stores/layout.svelte.js";
     import ShowMoreToggle from "@/components/common/ShowMoreToggle.svelte";
 
     const formatRole = (role: string | undefined | null) => {
@@ -18,12 +17,16 @@
     let { characters, staff }: { characters: Character[], staff: StaffMember[] } = $props();
 
     /** One row of the grid: 3 columns on mobile, 8 on desktop. */
-    const CHAR_LIMIT = $derived(layoutState.isMobile ? 3 : 8);
+    // One full row of the grid below (3 / sm:4 / md:6 / lg:8 columns).
+    let innerWidth = $state(0);
+    const CHAR_LIMIT = $derived(innerWidth >= 1024 ? 8 : innerWidth >= 768 ? 6 : innerWidth >= 640 ? 4 : 3);
 
     let showAllChars = $state(false);
 
     const visibleCharacters = $derived(showAllChars ? characters : characters.slice(0, CHAR_LIMIT));
 </script>
+
+<svelte:window bind:innerWidth />
 
 <div class="space-y-8">
     {#if characters && characters.length > 0}

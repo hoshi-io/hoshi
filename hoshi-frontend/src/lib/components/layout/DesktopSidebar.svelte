@@ -149,6 +149,7 @@
                 </div>
             {/each}
 
+            {#if !layoutState.isMobileOs}
             <button
                     onclick={openIde}
                     title={layoutState.isTV ? undefined : 'Extension IDE'}
@@ -160,6 +161,7 @@
                     <span class={tvLabel}>Extension IDE</span>
                 {/if}
             </button>
+            {/if}
         </div>
 
         {#if auth.user}

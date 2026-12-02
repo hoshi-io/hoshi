@@ -82,7 +82,7 @@
         return () => observer.disconnect();
     });
 
-    type NavItem = { id: string; label: string; icon: typeof User; hover: string; desktopOnly?: boolean };
+    type NavItem = { id: string; label: string; icon: typeof User; hover: string; desktopOnly?: boolean; desktopOs?: boolean };
     type NavGroup = { title: string; desktopOnly?: boolean; items: NavItem[] };
 
     const navGroups: NavGroup[] = $derived([
@@ -114,7 +114,7 @@
                 { id: 'extensions', label: i18n.t('settings.extensions'), icon: Puzzle, hover: 'group-hover:rotate-12' },
                 { id: 'tracking', label: i18n.t('settings.tracking'), icon: Link2, hover: 'group-hover:rotate-45' },
                 { id: 'torrent', label: i18n.t('settings.torrent'), icon: Globe, hover: 'group-hover:rotate-45' },
-                { id: 'discord', label: i18n.t('settings.discord'), icon: MessageSquare, hover: 'group-hover:scale-105', desktopOnly: true }
+                { id: 'discord', label: i18n.t('settings.discord'), icon: MessageSquare, hover: 'group-hover:scale-105', desktopOnly: true, desktopOs: true }
             ]
         }
     ]);
@@ -126,7 +126,7 @@
             .map((g) => ({
                 ...g,
                 items: g.items
-                    .filter((i) => !i.desktopOnly || isDesktop)
+                    .filter((i) => (!i.desktopOnly || isDesktop) && (!i.desktopOs || !layoutState.isMobileOs))
                     .map((i) => ({ ...i, n: n++ }))
             }))
             .filter((g) => g.items.length > 0);
@@ -430,7 +430,7 @@
                                 {/if}
                             </Tabs.Content>
 
-                            {#if isDesktop}
+                            {#if isDesktop && !layoutState.isMobileOs}
                                 <Tabs.Content value="discord" class="focus-visible:outline-none mt-0 w-full">
                                     {#if activeTab === 'discord'}
                                         <div in:fly={{ y: 8, duration: 250, easing: cubicOut }}>
