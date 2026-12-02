@@ -51,6 +51,7 @@ pub async fn run_media_controls(
     let mut tick = tokio::time::interval(Duration::from_secs(2));
 
     let mut current: Option<(String, i64)> = None;
+    let mut duration: Option<Duration> = None;
     let mut paused = false;
     let mut last_sent_pos = f64::NEG_INFINITY;
     let mut last_pos = 0.0;
@@ -95,13 +96,18 @@ pub async fn run_media_controls(
                 // A new episode loaded or the player stopped: there's no event for either.
                 let now = handle.now_playing();
                 let key = now.as_ref().map(|np| (np.cid.clone(), np.episode));
-                if key == current {
+                // The episode is set before mpv opens the file, so its length may come later.
+                if key == current && !(current.is_some() && duration.is_none()) {
                     continue;
                 }
+                let changed = key != current;
                 current = key;
                 match now {
                     Some(np) => {
-                        let duration = handle.duration().await.ok().filter(|d| *d > 0.0).map(Duration::from_secs_f64);
+                        duration = handle.duration().await.ok().filter(|d| *d > 0.0).map(Duration::from_secs_f64);
+                        if !changed && duration.is_none() {
+                            continue;
+                        }
                         let title = if np.episode_title.is_empty() { format!("Episode {}", np.episode) } else { np.episode_title };
                         let _ = update_tx.send(Update::Metadata {
                             title,
