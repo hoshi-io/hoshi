@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { HoverPeek } from "@/components/card/hoverPeek.svelte.js";
     import { fade, fly } from "svelte/transition";
     import { i18n } from "@/stores/i18n.svelte.js";
     import { appConfig } from "@/stores/config.svelte";
@@ -96,7 +97,10 @@
 
     const score = $derived(meta?.rating ? formatScore(meta.rating) : null);
     const isAdultContent = $derived(fullContent.content.nsfw || meta?.genres?.some((g: string) => ['hentai', 'adult'].includes(g.toLowerCase())));
-    const shouldBlur = $derived(isAdultContent && (appConfig.data?.general?.blurAdultContent ?? true));
+    const peek = new HoverPeek();
+    $effect(() => () => peek.destroy());
+    // Hovering the cover shows it and the banner behind it.
+    const shouldBlur = $derived(isAdultContent && (appConfig.data?.general?.blurAdultContent ?? true) && !peek.active);
 
     const trackers = $derived(fullContent.trackerMappings ?? []);
     const visibleTrackers = $derived(trackersExpanded ? trackers : trackers.slice(0, TRACKERS_LIMIT));
@@ -181,7 +185,7 @@
     <div class="flex flex-col sm:flex-row gap-6 md:gap-10 items-center sm:items-start text-center sm:text-left">
 
         <div class="shrink-0 w-36 sm:w-40 md:w-48 lg:w-52" in:fly={{ y: 25, duration: 500, delay: 150 }}>
-            <div class="rounded-sm overflow-hidden shadow-[0_12px_50px_rgba(0,0,0,0.7)] bg-muted aspect-[2/3] ring-1 ring-white/10 group relative">
+            <div class="rounded-sm overflow-hidden shadow-[0_12px_50px_rgba(0,0,0,0.7)] bg-muted aspect-[2/3] ring-1 ring-white/10 group relative" role="presentation" onmouseenter={() => peek.enter()} onmouseleave={peek.leave}>
                 <SmartImage
                         src={meta?.coverImage}
                         alt={displayTitle}

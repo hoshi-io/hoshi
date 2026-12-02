@@ -2,6 +2,7 @@
     import CheckCircle2 from 'phosphor-svelte/lib/CheckCircleIcon';
     import Play from 'phosphor-svelte/lib/PlayIcon';
     import SmartImage from "@/components/common/SmartImage.svelte";
+    import { HoverPeek } from "@/components/card/hoverPeek.svelte.js";
 
     let {
         href,
@@ -53,22 +54,26 @@
         /** Plain <img> instead of SmartImage (used by the episode grid) */
         nativeImg?: boolean;
     } = $props();
+
+    const peek = new HoverPeek();
+    $effect(() => () => peek.destroy());
+    const blurred = $derived(blur && !peek.active);
 </script>
 
-<a {href} class="group flex flex-col focus-visible:outline-none {stacked ? 'gap-2.5' : 'anime-card gap-4'}">
+<a {href} onmouseenter={blur ? () => peek.enter() : undefined} onmouseleave={peek.leave} class="group flex flex-col focus-visible:outline-none {stacked ? 'gap-2.5' : 'anime-card gap-4'}">
     <div class="relative w-full aspect-video overflow-hidden bg-muted/20 border border-border/30 rounded-sm {highlight ? 'ring-1 ring-primary/60' : ''}">
         {#if image}
             {#if nativeImg}
                 <img
                         src={image}
                         {alt}
-                        class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03] {completed ? 'opacity-40' : ''} {blur ? 'blur-xl scale-110' : ''}"
+                        class="w-full h-full object-cover transition-[transform,filter] duration-500 group-hover:scale-[1.03] {completed ? 'opacity-40' : ''} {blurred ? 'blur-xl scale-110' : ''}"
                 />
             {:else}
                 <SmartImage
                         src={image}
                         {alt}
-                        shouldBlur={blur}
+                        shouldBlur={blurred}
                         class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03] {completed ? 'opacity-40' : ''}"
                 />
             {/if}

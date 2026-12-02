@@ -9,6 +9,7 @@
     import { scale, fade } from 'svelte/transition';
     import { cubicOut } from 'svelte/easing';
     import type { Snippet } from "svelte";
+    import { HoverPeek } from "@/components/card/hoverPeek.svelte.js";
 
     let {
         disablePreview = false,
@@ -20,34 +21,21 @@
     } = $props();
 
     let title      = $derived(getCardTitle(card));
-    let shouldBlur = $derived(getCardShouldBlur(card));
+    const peek = new HoverPeek();
+    // Hovering a blurred card shows it, together with its preview.
+    let shouldBlur = $derived(getCardShouldBlur(card) && !peek.active);
     let trailerUrl = $derived(getCardTrailerUrl(card));
     let isMobile   = $derived(layoutState.isMobile);
     let score      = $derived(getCardScore(card));
     let isStars    = $derived(getCardScoreIsStars(card));
-    let isHovering = $state(false);
     let previews   = $derived(!disablePreview && appConfig.data?.ui?.cardPreviews !== false && !themeManager.performance);
 
-    const HOVER_DELAY = 220;
-    let hoverTimer: ReturnType<typeof setTimeout> | undefined;
-
-    function onEnter() {
-        if (!previews || isMobile) return;
-        clearTimeout(hoverTimer);
-        hoverTimer = setTimeout(() => (isHovering = true), HOVER_DELAY);
-    }
-
-    function onLeave() {
-        clearTimeout(hoverTimer);
-        isHovering = false;
-    }
-
-    $effect(() => () => clearTimeout(hoverTimer));
+    $effect(() => () => peek.destroy());
 
     let contentTypeLabel = $derived(getCardContentTypeLabel(card));
 </script>
 
-<div class="card-ct group relative" class:no-preview={!previews} onmouseenter={onEnter} onmouseleave={onLeave}>
+<div class="card-ct group relative" class:no-preview={!previews} onmouseenter={() => peek.enter()} onmouseleave={peek.leave}>
     <a
             href={card.href}
             class="card-base block w-full outline-none cursor-pointer h-full overflow-hidden"
@@ -65,7 +53,7 @@
         />
     </a>
 
-    {#if previews && !isMobile && isHovering}
+    {#if previews && !isMobile && peek.active}
         <div
                 class="preview-anchor"
                 in:scale={{ start: 0.92, duration: 220, easing: cubicOut }}

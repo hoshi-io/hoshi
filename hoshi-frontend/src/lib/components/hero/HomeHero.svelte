@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { HoverPeek } from "@/components/card/hoverPeek.svelte.js";
     import { themeManager } from "@/stores/theme.svelte";
     import {getCardScore, type NormalizedCard} from '@/utils/normalize';
     import { getCardTitle, getCardShouldBlur, getCardTrailerUrl } from '@/utils/normalize';
@@ -25,7 +26,11 @@
 
     let title      = $derived(currentItem ? getCardTitle(currentItem) : "");
     let trailerUrl = $derived(currentItem ? getCardTrailerUrl(currentItem) : null);
-    let shouldBlur = $derived(currentItem ? getCardShouldBlur(currentItem) : false);
+    // The hero fills the screen, so only hovering its title and info block shows it.
+    const peek = new HoverPeek();
+    $effect(() => () => peek.destroy());
+    $effect(() => { currentItem?.href; peek.leave(); });
+    let shouldBlur = $derived(currentItem ? getCardShouldBlur(currentItem) && !peek.active : false);
     let score      = $derived(getCardScore(currentItem));
 
     function getYoutubeId(url: string | null | undefined): string | null {
@@ -114,12 +119,12 @@
                         <img
                                 src={thumbnailSrc}
                                 alt=""
-                                class="absolute inset-0 w-full h-full object-cover transition-opacity duration-700 {shouldBlur ? 'blur-2xl scale-110' : ''} {iframeReady ? 'opacity-0' : 'opacity-100'}"
+                                class="absolute inset-0 w-full h-full object-cover transition-[opacity,filter,transform] duration-700 {shouldBlur ? 'blur-2xl scale-110' : ''} {iframeReady ? 'opacity-0' : 'opacity-100'}"
                         />
                         <iframe
                                 src="https://www.youtube.com/embed/{trailerId}?autoplay=1&mute=1&controls=0&loop=1&playlist={trailerId}&enablejsapi=1&rel=0&modestbranding=1"
                                 title="Trailer"
-                                class="w-[115vw] h-[115vh] min-w-[1920px] min-h-[1080px] object-cover pointer-events-none {shouldBlur ? 'blur-2xl scale-110' : ''}"
+                                class="w-[115vw] h-[115vh] min-w-[1920px] min-h-[1080px] object-cover pointer-events-none transition-[filter,transform] duration-500 {shouldBlur ? 'blur-2xl scale-110' : ''}"
                                 frameborder="0"
                                 allow="autoplay; fullscreen; picture-in-picture"
                                 onload={onIframeLoad}
@@ -130,7 +135,7 @@
                         <img
                                 src={currentItem.bannerImage}
                                 alt={title}
-                                class="w-full h-full object-cover object-center opacity-75 {shouldBlur ? 'blur-2xl scale-110' : ''}"
+                                class="w-full h-full object-cover object-center opacity-75 transition-[filter,transform] duration-500 {shouldBlur ? 'blur-2xl scale-110' : ''}"
                         />
                     </div>
                 {:else if currentItem.cover}
@@ -146,7 +151,7 @@
                 <div class="absolute inset-0 z-10 ambient-overlay"></div>
 
                 <div class="absolute inset-0 z-20 w-full h-full max-w-[2000px] mx-auto px-6 md:px-16 lg:pl-32 flex flex-col justify-end pb-16 md:pb-24 pt-44 pointer-events-none">
-                    <div class="max-w-3xl flex flex-col items-start text-layout pointer-events-auto">
+                    <div class="max-w-3xl flex flex-col items-start text-layout pointer-events-auto" role="presentation" onmouseenter={() => peek.enter()} onmouseleave={peek.leave}>
 
                         <div class="flex flex-wrap items-center gap-2.5 text-xs font-bold text-foreground mb-4 item-stagger" style="--delay: 1">
                             {#if currentItem.contentTypeLabel}

@@ -3,6 +3,7 @@
     import SmartImage from '@/components/common/SmartImage.svelte';
     import { Skeleton } from '@/components/ui/skeleton';
     import type { Snippet } from 'svelte';
+    import { HoverPeek } from '@/components/card/hoverPeek.svelte.js';
     import { getCardContentTypeLabel, getCardScore, getCardShouldBlur, getCardTitle, type NormalizedCard } from '@/utils/normalize';
 
     const ROWS = 3;
@@ -33,6 +34,9 @@
         observer.observe(el);
         return () => observer.disconnect();
     });
+
+    const peek = new HoverPeek();
+    $effect(() => () => peek.destroy());
 </script>
 
 <section bind:this={el} class="space-y-2 md:space-y-3">
@@ -50,9 +54,9 @@
                             {#each col as card (card.key)}
                                 {@const score = getCardScore(card)}
                                 {@const label = getCardContentTypeLabel(card)}
-                                <a href={card.href} class="flex items-center gap-3 rounded-md p-1.5 hover:bg-muted/50 transition-colors">
+                                <a href={card.href} onmouseenter={() => peek.enter(card.key)} onmouseleave={peek.leave} class="flex items-center gap-3 rounded-md p-1.5 hover:bg-muted/50 transition-colors">
                                     <div class="w-12 shrink-0 aspect-[2/3] overflow-hidden rounded-sm bg-muted">
-                                        <SmartImage src={card.cover} alt={getCardTitle(card)} class="w-full h-full object-cover" shouldBlur={getCardShouldBlur(card)} imageHeaders={card.imageHeaders} />
+                                        <SmartImage src={card.cover} alt={getCardTitle(card)} class="w-full h-full object-cover" shouldBlur={getCardShouldBlur(card) && !peek.is(card.key)} imageHeaders={card.imageHeaders} />
                                     </div>
                                     <div class="min-w-0">
                                         <p class="truncate text-sm font-semibold text-foreground">{getCardTitle(card)}</p>
