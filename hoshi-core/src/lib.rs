@@ -57,8 +57,14 @@ pub fn build_http_client() -> CoreResult<Client> {
         .map_err(|e| core_err!(Internal, "error.system.http_client_failed", e))
 }
 
-#[instrument(skip(log_store, paths, headless))]
-pub async fn build(paths: AppPaths, headless: HeadlessHandle, log_store: logs::LogStore, ) -> CoreResult<Arc<AppState>> {
+#[instrument(skip_all)]
+/// `shell` lines (label, value) open the diagnostics block logged once the state is ready.
+pub async fn build(
+    paths: AppPaths,
+    headless: HeadlessHandle,
+    log_store: logs::LogStore,
+    shell: &[(&str, String)],
+) -> CoreResult<Arc<AppState>> {
     info!("Starting Hoshi Core initialization...");
     let _ = std::fs::remove_dir_all(&paths.thumbnails);
     paths.ensure_dirs().map_err(|e| core_err!(Internal, "error.system.setup_failed", e))?;
@@ -99,6 +105,8 @@ pub async fn build(paths: AppPaths, headless: HeadlessHandle, log_store: logs::L
         #[cfg(feature = "discord-rpc")]
         discord_rpc,
     });
+
+    diagnostics::log_startup(&state, shell);
 
     state.playback.add_protocol_hook({
         let torrent = state.torrent.clone();

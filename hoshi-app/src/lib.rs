@@ -153,13 +153,7 @@ pub fn run_inner() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             }
 
             async_runtime::block_on(async {
-                let state = hoshi_core::build(paths, headless, log_store).await
-                    .map_err(|e| {
-                        error!(error = ?e, "FATAL: Failed to build AppState during startup");
-                        e
-                    })?;
-
-                hoshi_core::diagnostics::log_startup(&state, &[
+                let shell = [
                     ("app", format!(
                         "Hoshi {} ({}, {}, {})",
                         app.package_info().version,
@@ -168,7 +162,12 @@ pub fn run_inner() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                         env!("HOSHI_APP_TARGET"),
                     )),
                     ("webview", tauri::webview_version().unwrap_or_else(|_| "unknown".into())),
-                ]);
+                ];
+                let state = hoshi_core::build(paths, headless, log_store, &shell).await
+                    .map_err(|e| {
+                        error!(error = ?e, "FATAL: Failed to build AppState during startup");
+                        e
+                    })?;
 
                 app.manage(state);
                 app.manage(TauriSession::default());

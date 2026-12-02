@@ -63,3 +63,6 @@ libmpv2-sys = { version = "4.0.1", features = ["use-bindgen"] }
 # OS media controls; Android has no backend for it.
 [target.'cfg(not(target_os = "android"))'.dependencies]
 souvlaki = { version = "0.9.3", default-features = false, features = ["use_zbus"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Graphics_Dxgi"] }

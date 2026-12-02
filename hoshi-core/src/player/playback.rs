@@ -609,6 +609,7 @@ fn spawn_event_loop(
             warn!(?e, "failed to observe eof-reached, eof events disabled");
         }
 
+        let mut last_video = None;
         loop {
             match mpv.wait_event(1.0) {
                 Some(Ok(libmpv2::events::Event::PropertyChange {
@@ -652,6 +653,15 @@ fn spawn_event_loop(
                         if let Some(np) = queued_now_playing.lock().unwrap().remove(&path) {
                             *now_playing.lock().unwrap() = Some(np);
                         }
+                    }
+                }
+                Some(Ok(libmpv2::events::Event::VideoReconfig)) => {
+                    let get = |p: &str| mpv.get_property::<String>(p).unwrap_or_else(|_| "unknown".into());
+                    let video = (get("video-codec"), get("hwdec-current"), get("width"), get("height"));
+                    if last_video.as_ref() != Some(&video) {
+                        let (codec, hwdec, w, h) = &video;
+                        info!(%codec, resolution = %format!("{w}x{h}"), %hwdec, "Video decoding");
+                        last_video = Some(video);
                     }
                 }
                 Some(Ok(libmpv2::events::Event::Shutdown)) => break,
