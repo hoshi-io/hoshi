@@ -497,17 +497,6 @@ impl ContentRepository {
             .execute(&mut *tx)
             .await?;
 
-        sqlx::query("DELETE FROM content WHERE cid = ?")
-            .bind(loser_cid)
-            .execute(&mut *tx)
-            .await?;
-
-        sqlx::query("UPDATE content SET updated_at = ? WHERE cid = ?")
-            .bind(Utc::now().timestamp())
-            .bind(survivor_cid)
-            .execute(&mut *tx)
-            .await?;
-
         sqlx::query(
             r#"
     UPDATE ListEntry SET cid = ?
@@ -549,6 +538,18 @@ impl ContentRepository {
         )
             .bind(survivor_cid)
             .bind(loser_cid)
+            .bind(survivor_cid)
+            .execute(&mut *tx)
+            .await?;
+
+        // Last: list entries and progress cascade on delete, so they must move first.
+        sqlx::query("DELETE FROM content WHERE cid = ?")
+            .bind(loser_cid)
+            .execute(&mut *tx)
+            .await?;
+
+        sqlx::query("UPDATE content SET updated_at = ? WHERE cid = ?")
+            .bind(Utc::now().timestamp())
             .bind(survivor_cid)
             .execute(&mut *tx)
             .await?;

@@ -31,15 +31,7 @@ impl MappingService {
         tracker_name: &str,
         tracker_id: &str,
     ) -> CoreResult<()> {
-        let now = chrono::Utc::now().timestamp();
-        TrackerRepository::add_mapping(&state.pool, &TrackerMapping {
-            cid:          cid.to_string(),
-            tracker_name: tracker_name.to_string(),
-            tracker_id:   tracker_id.to_string(),
-            tracker_url:  None,
-            created_at:   now,
-            updated_at:   now,
-        }).await?;
+        TrackerRepository::set_mapping(&state.pool, cid, tracker_name, tracker_id).await?;
 
         info!(cid = %cid, tracker = %tracker_name, "Tracker mapping updated");
         Ok(())

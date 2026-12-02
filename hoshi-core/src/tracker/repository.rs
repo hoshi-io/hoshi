@@ -196,6 +196,30 @@ impl TrackerRepository {
         Ok(())
     }
 
+    /// Like `add_mapping`, but replaces the entry's current ID for this tracker.
+    /// Fails if another entry already holds the ID.
+    pub async fn set_mapping(pool: &SqlitePool, cid: &str, tracker_name: &str, tracker_id: &str) -> CoreResult<()> {
+        let now = Utc::now().timestamp();
+        sqlx::query(
+            r#"
+            INSERT INTO tracker_mappings (cid, tracker_name, tracker_id, tracker_url, created_at, updated_at)
+            VALUES (?, ?, ?, NULL, ?, ?)
+            ON CONFLICT(cid, tracker_name) DO UPDATE SET
+                tracker_id = excluded.tracker_id,
+                tracker_url = NULL,
+                updated_at = excluded.updated_at
+            "#,
+        )
+            .bind(cid)
+            .bind(tracker_name)
+            .bind(tracker_id)
+            .bind(now)
+            .bind(now)
+            .execute(pool)
+            .await?;
+        Ok(())
+    }
+
     pub async fn delete_mapping(
         pool: &SqlitePool,
         cid: &str,

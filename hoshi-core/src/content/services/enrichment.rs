@@ -20,7 +20,11 @@ use crate::tracker::types::TrackerMapping;
 /// merges S3..S8 into whichever season was opened first.
 /// It may still be stored as a mapping; it must never be used to match an existing CID.
 /// (`simkl`, `kitsu`, `mal`, `anidb`, ... are per-season and stay valid identity keys.)
-const SHOW_LEVEL_KEYS: &[&str] = &["trakt"];
+/// Shared by every season of a show, so they never identify one entry.
+const SHOW_LEVEL_KEYS: &[&str] = &["trakt", "tmdb", "imdb", "tvdb"];
+
+/// Per-entry ids worth taking from a tracker's own response.
+const ENTRY_LEVEL_KEYS: &[&str] = &["anilist", "mal", "kitsu", "simkl", "anidb", "shikimori"];
 
 pub struct EnrichmentService;
 
@@ -50,7 +54,7 @@ impl EnrichmentService {
 
         // Enrichment failure must not fail the import; backfill-on-open can retry later.
         let cross_ids = match resolved {
-            Ok(ids) => Self::normalize_prefixed_ids(ids, prefix),
+            Ok(ids) => Self::prefer_own_ids(Self::normalize_prefixed_ids(ids, prefix), media, tracker, id),
             Err(e) => {
                 warn!(error = ?e, tracker = %tracker, id = %id, "Cross-ID resolution failed, importing without mappings");
                 HashMap::new()
@@ -134,7 +138,11 @@ impl EnrichmentService {
         for (cross_tracker, result) in futures::future::join_all(lookups).await {
             if let Ok(Some(cid)) = result {
                 debug!(cid = %cid, via = %cross_tracker, "Found existing CID via cross-ID, linking");
-                return Self::link_tracker_and_load(state, &cid, tracker, id).await;
+                // The tracker's own record names this entry, so its ID beats one an ID database gave it.
+                if let Err(e) = TrackerRepository::set_mapping(&state.pool, &cid, tracker, id).await {
+                    warn!(error = ?e, cid = %cid, tracker = %tracker, "Failed to persist tracker mapping");
+                }
+                return ContentRepository::get_full_content(&state.pool, &cid).await;
             }
         }
 
@@ -204,9 +212,64 @@ impl EnrichmentService {
             Err(e) => warn!(error = ?e, "Anime ID index unavailable, falling back to API"),
         }
 
-        let url = Self::anime_cross_id_endpoint(tracker, id)?;
-        let data = Self::fetch_cross_ids_json(state, &url).await?;
-        Ok(Self::extract_anime_cross_ids(&data))
+        let from_api = match Self::anime_cross_id_endpoint(tracker, id) {
+            Ok(url) => Self::fetch_cross_ids_json(state, &url).await
+                .map(|data| Self::extract_anime_cross_ids(&data)),
+            Err(e) => Err(e),
+        };
+        match from_api {
+            Ok(ids) if !ids.is_empty() => return Ok(ids),
+            Ok(_) => {}
+            Err(e) => debug!(tracker = %tracker, id = %id, error = ?e, "Cross-ID API has no entry, asking the tracker"),
+        }
+
+        // New entries reach the tracker before the ID databases.
+        let ids = Self::cross_ids_from_tracker(state, tracker, id).await?;
+        if ids.is_empty() {
+            return Err(CoreError::NotFound("error.enrichment.no_cross_ids".into()));
+        }
+        Ok(ids)
+    }
+
+    /// ID databases sometimes file an ID under the wrong season. If the tracker's own record
+    /// disagrees with them on AniList or MAL, trust the tracker.
+    fn prefer_own_ids(
+        resolved: HashMap<String, String>,
+        media: &TrackerMedia,
+        tracker: &str,
+        id: &str,
+    ) -> HashMap<String, String> {
+        let mut own: HashMap<String, String> = Self::normalize_prefixed_ids(
+            media.cross_ids.clone(), Self::id_prefix(&media.content_type),
+        )
+            .into_iter()
+            .filter(|(k, v)| ENTRY_LEVEL_KEYS.contains(&k.as_str()) && !v.is_empty())
+            .collect();
+        let conflict = ["anilist", "mal"].iter().any(|k| {
+            matches!((own.get(*k), resolved.get(*k)), (Some(a), Some(b)) if a != b)
+        });
+        if !conflict {
+            return resolved;
+        }
+        warn!(tracker = %tracker, id = %id, ?resolved, ?own, "ID database disagrees with the tracker, using the tracker's IDs");
+        own.insert(tracker.to_string(), id.to_string());
+        own
+    }
+
+    async fn cross_ids_from_tracker(
+        state: &Arc<AppState>,
+        tracker: &str,
+        id: &str,
+    ) -> CoreResult<HashMap<String, String>> {
+        let provider = state.tracker_registry.get(tracker)
+            .ok_or_else(|| CoreError::NotFound(format!("error.tracker.not_registered: {tracker}")))?;
+        let Some(media) = provider.get_by_id(id).await? else { return Ok(HashMap::new()) };
+
+        let mut ids: HashMap<String, String> = media.cross_ids.into_iter()
+            .filter(|(k, v)| ENTRY_LEVEL_KEYS.contains(&k.as_str()) && !v.is_empty())
+            .collect();
+        ids.insert(tracker.to_string(), id.to_string());
+        Ok(ids)
     }
 
     pub async fn resolve_manga_cross_ids(

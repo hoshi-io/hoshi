@@ -323,10 +323,12 @@ impl ContentResolverService {
 
         if let Some(cid) = maybe_cid {
             let full = Self::load_full_content(state, &cid).await?;
+            // After the cross-ID backfill: it may add the preferred tracker's mapping or merge the cid.
+            let full = Self::refresh_derived_data(state, full, tracker, tracker_id).await?;
             tokio::spawn(Self::backfill_after_tracker_link(
-                state.clone(), cid, tracker.to_string(), tracker_id.to_string(),
+                state.clone(), full.content.cid.clone(), tracker.to_string(), tracker_id.to_string(),
             ));
-            return Self::refresh_derived_data(state, full, tracker, tracker_id).await;
+            return Ok(full);
         }
 
         let media = Self::fetch_tracker_media(state, tracker, tracker_id).await?;
@@ -334,7 +336,16 @@ impl ContentResolverService {
             state, &media.content_type, &media, tracker_id, tracker, None,
         ).await?;
 
-        Self::refresh_derived_data(state, full, tracker, tracker_id).await
+        let full = Self::refresh_derived_data(state, full, tracker, tracker_id).await?;
+        // A new entry has only the opened tracker's metadata; fetch the preferred one before the first view.
+        let cid = full.content.cid.clone();
+        match Self::backfill_preferred_metadata(state, &cid, &full, tracker, tracker_id).await {
+            Ok(()) => Self::load_full_content(state, &cid).await,
+            Err(e) => {
+                warn!(cid = %cid, error = ?e, "Preferred metadata backfill failed");
+                Ok(full)
+            }
+        }
     }
     
     async fn refresh_derived_data(
@@ -343,14 +354,21 @@ impl ContentResolverService {
         tracker: &str,
         tracker_id: &str,
     ) -> CoreResult<FullContent> {
-        let cid = full.content.cid.clone();
+        let mut cid = full.content.cid.clone();
 
-        let mut changed = Self::backfill_cross_ids(state, &cid, &full, tracker, tracker_id)
-            .await
-            .unwrap_or_else(|e| {
+        let mut changed = match Self::backfill_cross_ids(state, &cid, &full, tracker, tracker_id).await {
+            Ok(CrossIdBackfill::Unchanged) => false,
+            Ok(CrossIdBackfill::Added) => true,
+            Ok(CrossIdBackfill::MergedInto(survivor)) => {
+                cid = survivor;
+                true
+            }
+            Err(e) => {
                 warn!(cid = %cid, error = ?e, "Cross-ID backfill failed");
                 false
-            });
+            }
+        };
+        let full = if cid != full.content.cid { Self::load_full_content(state, &cid).await? } else { full };
 
         changed |= SimklUnitsService::sync_units_if_needed(state, &full)
             .await
@@ -824,7 +842,7 @@ impl ContentResolverService {
         full: &FullContent,
         tracker: &str,
         tracker_id: &str,
-    ) -> CoreResult<bool> {
+    ) -> CoreResult<CrossIdBackfill> {
         let known_trackers: HashSet<&str> = full.tracker_mappings
             .iter()
             .map(|m| m.tracker_name.as_str())
@@ -841,7 +859,7 @@ impl ContentResolverService {
             .collect();
 
         if missing.is_empty() {
-            return Ok(false);
+            return Ok(CrossIdBackfill::Unchanged);
         }
 
         info!(cid = %cid, missing = ?missing, "Backfilling missing cross-ID mappings");
@@ -859,7 +877,45 @@ impl ContentResolverService {
 
         if cross_ids.is_empty() {
             warn!(cid = %cid, "No cross IDs returned during lazy backfill");
-            return Ok(false);
+            return Ok(CrossIdBackfill::Unchanged);
+        }
+
+        // ID databases sometimes file an ID under the wrong season: if this row contradicts
+        // what the entry already has, it describes another entry.
+        let contradicts = full.tracker_mappings.iter().any(|m| {
+            matches!(m.tracker_name.as_str(), "anilist" | "mal")
+                && cross_ids.get(&m.tracker_name).is_some_and(|id| id != &m.tracker_id)
+        });
+        if contradicts {
+            warn!(cid = %cid, tracker = %tracker, id = %tracker_id, ?cross_ids, "Cross IDs contradict known mappings, skipping backfill");
+            return Ok(CrossIdBackfill::Unchanged);
+        }
+
+        // Another entry already owns one of these IDs: this one is a duplicate of it
+        // (e.g. opened from a tracker the ID databases didn't know yet), so fold it in.
+        // Not simkl: it sometimes files several seasons under one ID.
+        for t_name in missing.iter().copied().filter(|t| matches!(*t, "anilist" | "mal" | "kitsu")) {
+            let Some(t_id) = cross_ids.get(t_name) else { continue };
+            let Some(other) = TrackerRepository::find_cid_by_tracker_of_kind(
+                &state.pool, t_name, t_id, &full.content.content_type,
+            ).await? else { continue };
+            if other == cid { continue; }
+
+            info!(cid = %cid, into = %other, via = %t_name, "Duplicate content found by cross-ID, merging");
+            ContentRepository::merge(&state.pool, &other, cid).await?;
+            // merge skips trackers the survivor already has, but this ID must keep resolving.
+            let opened = (tracker.to_string(), tracker_id.to_string());
+            for (t_name, t_id) in cross_ids.iter().chain(std::iter::once((&opened.0, &opened.1))) {
+                let _ = MappingService::add_tracker_mapping(&state.pool, TrackerMapping {
+                    cid: other.clone(),
+                    tracker_name: t_name.clone(),
+                    tracker_id: t_id.clone(),
+                    tracker_url: None,
+                    created_at: 0,
+                    updated_at: 0,
+                }).await;
+            }
+            return Ok(CrossIdBackfill::MergedInto(other));
         }
 
         let now = Utc::now().timestamp();
@@ -886,6 +942,12 @@ impl ContentResolverService {
             }
         }
 
-        Ok(saved_any)
+        Ok(if saved_any { CrossIdBackfill::Added } else { CrossIdBackfill::Unchanged })
     }
+}
+
+enum CrossIdBackfill {
+    Unchanged,
+    Added,
+    MergedInto(String),
 }
