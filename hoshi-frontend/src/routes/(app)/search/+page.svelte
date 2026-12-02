@@ -91,17 +91,7 @@
     // A type turned off in settings can't stay selected.
     $effect(() => {
         if (!enabledTypes.includes(searchState.contentType)) {
-            untrack(() => (searchState.contentType = enabledTypes[0]));
-        }
-    });
-
-    // MangaBaka and MangaUpdates have no anime, so fall back to AniList when the type switches to anime.
-    $effect(() => {
-        if (searchState.contentType === "anime" && (searchState.tracker === "mangabaka" || searchState.tracker === "mangaupdates")) {
-            untrack(() => {
-                searchState.tags = [];
-                searchState.tracker = "anilist";
-            });
+            untrack(() => searchState.setContentType(enabledTypes[0]));
         }
     });
 

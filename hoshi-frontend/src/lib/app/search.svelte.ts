@@ -14,6 +14,12 @@ const STATUS_BY_TRACKER: Record<string, Record<string, string>> = {
     mangaupdates: { completed: "completed" },
 };
 
+/** Trackers that only cover some content types; the rest cover all of them. */
+const TRACKER_TYPES: Record<string, ContentType[]> = {
+    simkl: ["anime"],
+    mangabaka: ["manga", "novel"],
+    mangaupdates: ["manga", "novel"],
+};
 
 class SearchState {
     query = $state("");
@@ -98,6 +104,7 @@ class SearchState {
      */
     setContentType(type: ContentType) {
         this.contentType = type;
+        this.fallbackTracker();
         if (this.searchMode !== "extension") return;
         const exts = this.availableExtensions;
         if (exts.some(e => e.id === this.selectedExtension)) return;
@@ -115,8 +122,17 @@ class SearchState {
         this.selectedExtension = extId;
     }
 
+    /** A tracker without this content type falls back to AniList. */
+    private fallbackTracker() {
+        if (TRACKER_TYPES[this.tracker]?.includes(this.contentType) === false) {
+            this.tags = []; // tags belong to one tracker
+            this.tracker = "anilist";
+        }
+    }
+
     updateContentType(type: ContentType) {
         this.contentType = type;
+        this.fallbackTracker();
         this.results = [];
         this.page = 1;
         this.format = "";
