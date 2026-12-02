@@ -44,7 +44,7 @@
         fitted = true;
     });
 
-    let dragging = false;
+    let dragging = $state(false);
     let didDrag = false;
     let lastX = 0;
     let lastY = 0;
