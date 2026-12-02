@@ -135,9 +135,10 @@
     {/if}
 {/snippet}
 
-{#if !layoutState.isMobile && activeTab && !homeEditor.editing && !isSkeletonVisible}
-    <!-- Desktop home tabs: fixed top-right like the mobile header, so they stay reachable while scrolling. -->
-    <div class="fixed top-12 right-6 xl:right-10 z-40 flex items-center gap-2" in:fade={{ duration: 200 }}>
+{#if activeTab && !homeEditor.editing && !isSkeletonVisible}
+    <!-- Desktop home tabs: fixed top-right like the mobile header, so they stay reachable while scrolling.
+         Shown wherever the desktop shell is (lg), touch included: tablets have no mobile header there. -->
+    <div class="fixed top-12 right-6 xl:right-10 z-40 hidden lg:flex items-center gap-2" in:fade={{ duration: 200 }}>
         <div class="flex items-center gap-1 rounded-lg border border-border/40 bg-background/70 p-1 shadow-md backdrop-blur-md">
             {#each homeState.visibleTabs as tab (tab.id)}
                 {@const Icon = tabIcon(tab.icon)}

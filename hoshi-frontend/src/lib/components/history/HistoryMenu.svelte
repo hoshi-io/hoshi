@@ -18,7 +18,7 @@
     );
 </script>
 
-{#if layoutState.isMobile}
+{#if layoutState.isCompact}
     <Drawer.Root bind:open>
         <Drawer.Trigger class={triggerClass} aria-label={i18n.t('history.title')}>
             <ClockCounterClockwiseIcon class="size-5" />

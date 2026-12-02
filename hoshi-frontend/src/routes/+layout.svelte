@@ -9,7 +9,7 @@
 
     import { initApp, handleNavigation, openStartPage } from '@/app/app';
     import { setupImportListener } from '@/stores/importStatus.svelte';
-    import { layoutState } from '@/stores/layout.svelte';
+    import { layoutState, COMPACT_QUERY } from '@/stores/layout.svelte';
     import { Toaster } from '@/components/ui/sonner';
     import ImportStatus from '@/components/layout/ImportStatus.svelte';
     import SwitchProfile from '@/components/layout/SwitchProfile.svelte';
@@ -88,6 +88,14 @@
             window.open(anchor.href, '_blank');
         }
     }
+
+    $effect(() => {
+        const mq = window.matchMedia(COMPACT_QUERY);
+        const update = () => (layoutState.isCompact = mq.matches);
+        update();
+        mq.addEventListener("change", update);
+        return () => mq.removeEventListener("change", update);
+    });
 </script>
 
 <svelte:document onclickcapture={handleGlobalLinks} />

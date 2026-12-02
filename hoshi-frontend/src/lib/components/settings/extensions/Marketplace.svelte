@@ -149,7 +149,7 @@
     </div>
 {/snippet}
 
-{#if layoutState.isMobile}
+{#if layoutState.isCompact}
     <Drawer.Root bind:open={managing}>
         <Drawer.Content class="max-h-[90dvh]">
             <Drawer.Header class="text-left">

@@ -9,7 +9,7 @@
     let { open = $bindable(false), tab, onadded }: { open: boolean; tab: HomeTab; onadded?: (id: string) => void } = $props();
 </script>
 
-{#if layoutState.isMobile}
+{#if layoutState.isCompact}
     <Drawer.Root bind:open>
         <Drawer.Content class="h-[85dvh]">
             <Drawer.Header class="text-left">

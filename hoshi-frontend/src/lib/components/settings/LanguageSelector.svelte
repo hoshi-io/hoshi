@@ -23,7 +23,7 @@
     } = $props();
 
     let open = $state(false);
-    let isDesktop = $state(true);
+    const isDesktop = $derived(!layoutState.isCompact);
 
     let flagsReady = $state(false);
     $effect(() => {
@@ -63,17 +63,6 @@
         }
     }
 
-    $effect(() => {
-        const mediaQuery = window.matchMedia("(min-width: 768px)");
-        isDesktop = mediaQuery.matches;
-
-        const handleMediaChange = (e: MediaQueryListEvent) => {
-            isDesktop = e.matches;
-        };
-
-        mediaQuery.addEventListener("change", handleMediaChange);
-        return () => mediaQuery.removeEventListener("change", handleMediaChange);
-    });
 
     function changeLanguage(code: Language) {
         i18n.setLocale(code);

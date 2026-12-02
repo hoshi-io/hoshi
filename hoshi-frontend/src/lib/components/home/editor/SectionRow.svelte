@@ -162,7 +162,7 @@
         <Trash2 class="size-4" />
     </button>
 
-    {#if layoutState.isMobile}
+    {#if layoutState.isCompact}
         <button type="button" aria-label={i18n.t('home.edit.more')} onclick={() => (menuOpen = true)}
                 class="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
             <MoreHorizontal class="size-4" />

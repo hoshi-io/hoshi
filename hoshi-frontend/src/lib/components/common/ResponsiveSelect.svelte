@@ -2,6 +2,7 @@
     import { untrack } from "svelte";
     import * as Select from "@/components/ui/select";
     import { cn } from "@/utils/cn";
+    import { layoutState } from "@/stores/layout.svelte.js";
 
     interface Item {
         value: string;
@@ -30,20 +31,9 @@
     // Unique per instance: several selects can live on one page
     const uid = `rs-${Math.random().toString(36).slice(2, 8)}`;
 
-    let isDesktop = $state(true);
+    const isDesktop = $derived(!layoutState.isCompact);
     let prevValue: T | undefined = untrack(() => value);
 
-    $effect(() => {
-        const mediaQuery = window.matchMedia("(min-width: 768px)");
-        isDesktop = mediaQuery.matches;
-
-        const handler = (e: MediaQueryListEvent) => {
-            isDesktop = e.matches;
-        };
-
-        mediaQuery.addEventListener("change", handler);
-        return () => mediaQuery.removeEventListener("change", handler);
-    });
 
     let selectedLabel = $derived(
         items.find((i) => i.value === value)?.label || placeholder
