@@ -144,7 +144,10 @@ impl ProgressService {
                 let cover_image = primary.and_then(|m| m.cover_image.clone());
                 let title_i18n = primary.map(|m| m.title_i18n.clone()).unwrap_or_default();
                 let content_type = f.content.content_type.as_str().to_string();
-                (title, cover_image, title_i18n, f.content.nsfw, f.content_units, content_type)
+                let nsfw = f.content.nsfw || primary.is_some_and(|m| {
+                    m.genres.iter().any(|g| g.eq_ignore_ascii_case("hentai") || g.eq_ignore_ascii_case("adult"))
+                });
+                (title, cover_image, title_i18n, nsfw, f.content_units, content_type)
             }
             None => ("Unknown".into(), None, HashMap::new(), false, vec![], "unknown".into()),
         }

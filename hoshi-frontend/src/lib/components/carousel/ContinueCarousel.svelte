@@ -7,6 +7,7 @@
     import * as Carousel from "@/components/ui/carousel";
     import SmartImage from "@/components/common/SmartImage.svelte";
     import EpisodeCard from "@/components/card/EpisodeCard.svelte";
+    import { HoverPeek } from "@/components/card/hoverPeek.svelte.js";
     import {
         continueProgress,
         continueUrl,
@@ -27,6 +28,8 @@
     } = $props();
 
     const rows = useContinueItems(() => items);
+    const peek = new HoverPeek();
+    $effect(() => () => peek.destroy());
 </script>
 
 {#if rows.items.length > 0}
@@ -64,6 +67,8 @@
 
                             <!-- Portrait cards -->
                             <a href={continueUrl(item)}
+                               onmouseenter={() => peek.enter(item.cid)}
+                               onmouseleave={peek.leave}
                                class="reader-card group flex flex-col gap-3 w-full focus-visible:outline-none"
                             >
                                 <div class="relative w-full aspect-[2/3] overflow-hidden bg-muted/15 border border-border/30 rounded-sm shadow-sm">
@@ -71,7 +76,7 @@
                                         <SmartImage
                                                 src={coverImg}
                                                 alt={title}
-                                                shouldBlur={shouldBlurNsfw(item.nsfw)}
+                                                shouldBlur={shouldBlurNsfw(item.nsfw) && !peek.is(item.cid)}
                                                 class="w-full h-full object-cover transition-all duration-500 group-hover:scale-[1.04] group-hover:brightness-110"
                                         />
                                     {:else}
@@ -83,16 +88,6 @@
                                             {/if}
                                         </div>
                                     {/if}
-
-                                    <div class="absolute top-2 left-2 bg-background/80 backdrop-blur-md text-muted-foreground font-mono text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm border border-border/20 flex items-center gap-1">
-                                        {#if mode === 'novel'}
-                                            <FileText class="size-2.5 text-primary" />
-                                            <span>LN</span>
-                                        {:else}
-                                            <BookOpen class="size-2.5 text-primary" />
-                                            <span>MANGA</span>
-                                        {/if}
-                                    </div>
 
                                     {#if item.nsfw}
                                         <div class="absolute top-2 right-2 bg-destructive text-white text-[9px] font-black uppercase px-1.5 py-0.5 rounded-sm tracking-wider">
