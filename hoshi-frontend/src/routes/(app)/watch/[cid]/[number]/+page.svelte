@@ -515,10 +515,13 @@
         <!-- Mobile Drawer Settings -->
         <Drawer.Root bind:open={showSettings}>
             <Drawer.Content
-                    class="bg-popover border-border text-popover-foreground z-[100] mx-auto w-full max-w-md"
+                    class="bg-popover border-border text-popover-foreground z-[100] mx-auto w-full {layoutState.isCompact ? 'max-w-md' : 'max-w-2xl'}"
             >
-                <div class="px-4 pb-8 overflow-y-auto max-h-[60vh]" data-vaul-no-drag>
-                    <SettingsMenu {pageState} isMobile={true} />
+                <div class="px-4 pb-8 overflow-y-auto {layoutState.isCompact ? 'max-h-[60vh]' : 'max-h-[80vh]'}" data-vaul-no-drag>
+                    <!-- Tablets: the same menu, scaled up to match the bigger screen. -->
+                    <div style:zoom={layoutState.isCompact ? undefined : 1.5}>
+                        <SettingsMenu {pageState} isMobile={true} />
+                    </div>
                 </div>
             </Drawer.Content>
         </Drawer.Root>
