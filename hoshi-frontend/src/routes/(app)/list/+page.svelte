@@ -522,8 +522,6 @@
                             {@render face(item)}
                         {:else}
                             <ResponsiveMenu
-                                    title={item.original.titleI18n?.[appConfig.data?.ui?.titleLanguage || 'romaji'] || item.original.title}
-                                    status={item.original.status}
                                     onDetails={() => goto(`/c/${item.original.cid}`)}
                                     onIncrement={() => listStore.incrementProgress(item.original)}
                                     onDelete={() => listStore.removeEntry(item.original.cid)}
