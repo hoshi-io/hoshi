@@ -1,7 +1,7 @@
 <script lang="ts">
     import { afterNavigate } from '$app/navigation';
     import { page } from '$app/state';
-    import { slide, fade } from 'svelte/transition';
+    import { slide, fade, type SlideParams } from 'svelte/transition';
     import HouseIcon from 'phosphor-svelte/lib/HouseIcon';
     import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
     import BookmarksSimpleIcon from 'phosphor-svelte/lib/BookmarksSimpleIcon';
@@ -89,6 +89,10 @@
         if (!auth.initialized || !auth.user) return;
         handleDiscordActivity(!isViewer, getPageLabel(pathname));
     });
+
+    function sidebarSlide(node: HTMLElement, params: SlideParams) {
+        return getComputedStyle(node).display === 'none' ? { duration: 0 } : slide(node, params);
+    }
 </script>
 
 <svelte:window bind:innerWidth />
@@ -101,7 +105,7 @@
 
     <div class="flex flex-1 overflow-hidden relative">
         {#if showNav}
-            <div transition:slide={{ axis: 'x', duration: 300 }} class="absolute top-0 left-0 h-full z-50 hidden lg:block">
+            <div transition:sidebarSlide={{ axis: 'x', duration: 300 }} class="absolute top-0 left-0 h-full z-50 hidden lg:block">
                 <DesktopSidebar {mainRoutes} {profileRoutes} bind:showSwitchProfileModal={layoutState.switchProfileOpen} />
             </div>
         {/if}
