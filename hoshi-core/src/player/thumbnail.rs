@@ -93,8 +93,6 @@ impl ThumbnailService {
         tx
     }
 
-    /// Call from the same place as `playback.load`. Returns false if thumbs
-    /// are disabled / unsupported for this source.
     pub async fn open(&self, spec: LoadSpec, cfg: &PlayerConfig) -> bool {
         let kind = SourceKind::detect(&spec.url);
         let Some(cfg) = ThumbSettings::from_config(cfg, kind) else {

@@ -290,7 +290,6 @@ impl TrackerRepository {
         Ok(map)
     }
 
-    /// tracker_id -> cid for every id of one tracker that is already imported.
     pub async fn find_cids_by_tracker_ids(
         pool: &SqlitePool,
         tracker_name: &str,

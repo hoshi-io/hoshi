@@ -193,7 +193,6 @@ impl MangaUpdatesProvider {
         }
     }
 
-    /// List types -> the MAL-style vocabulary the app already knows.
     fn list_type_to_generic(t: &str) -> &'static str {
         match t {
             "read" => "reading",
@@ -204,7 +203,6 @@ impl MangaUpdatesProvider {
         }
     }
 
-    /// Accepts the MAL-, AniList- and MangaUpdates-style vocabularies.
     fn list_type_from_generic(s: &str) -> CoreResult<&'static str> {
         match Self::snake(s).as_str() {
             "reading" | "current" | "rereading" | "repeating" | "read" => Ok("read"),
@@ -247,7 +245,6 @@ impl MangaUpdatesProvider {
         }
     }
 
-    /// Works for both the full series model and the leaner search/list one.
     fn series_to_tracker_media(s: &MuSeries) -> TrackerMedia {
         let genres: Vec<String> = s.genres.iter().map(|g| g.genre.clone()).collect();
         let nsfw = genres.iter().any(|g| ADULT_GENRES.contains(&g.as_str()));
@@ -604,7 +601,6 @@ impl TrackerProvider for MangaUpdatesProvider {
         if let Some(score) = params.score {
             let url = format!("{API}/series/{id}/rating");
             let req = if score > 0.0 {
-                // Ratings are 1-10 with one decimal; the app uses 0-10.
                 let rating = (score.clamp(1.0, 10.0) * 10.0).round() / 10.0;
                 self.client.put(url).bearer_auth(access_token).json(&json!({ "rating": rating }))
             } else {

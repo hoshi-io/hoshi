@@ -12,9 +12,8 @@ use crate::extensions::types::{
 };
 use crate::state::AppState;
 
-/// Extension ids become directory names under the extensions folder (and are
-/// later passed to `remove_dir_all` on uninstall), and they come from remote
-/// manifests / marketplace JSON. Only allow a plain, single path component.
+/// Ids come from remote manifests and become folder names (and `remove_dir_all` targets),
+/// so only a single plain path component is allowed.
 pub(crate) fn validate_extension_id(id: &str) -> CoreResult<()> {
     let ok = !id.is_empty()
         && id.len() <= 128
@@ -28,7 +27,6 @@ pub(crate) fn validate_extension_id(id: &str) -> CoreResult<()> {
     }
 }
 
-/// The script file name inside the extension folder: one path component ending in `.js`.
 pub(crate) fn validate_script_file(name: &str) -> CoreResult<()> {
     let ok = name.ends_with(".js")
         && !name.starts_with('.')
@@ -409,7 +407,6 @@ impl ExtensionManager {
             .map(|e| e.settings)
             .unwrap_or_default();
 
-        // Same id is enforced, so the install writes into this extension's own folder.
         let mut extension = self.install_extension_checked(state, manifest_url, Some(id)).await?;
 
         for (key, value) in preserved_settings {

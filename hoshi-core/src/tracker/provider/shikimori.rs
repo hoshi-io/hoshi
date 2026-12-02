@@ -361,12 +361,10 @@ impl ShikimoriProvider {
             "anons" => Status::Planned,
             "paused" => Status::Hiatus,
             "discontinued" => Status::Cancelled,
-            // ongoing, unknown
             _ => Status::Ongoing,
         }
     }
 
-    /// Shikimori list status -> the app's AniList-style vocabulary.
     fn status_to_app(s: &str) -> &'static str {
         match s {
             "watching" => "CURRENT",
@@ -374,12 +372,10 @@ impl ShikimoriProvider {
             "on_hold" => "PAUSED",
             "dropped" => "DROPPED",
             "rewatching" => "REPEATING",
-            // planned
             _ => "PLANNING",
         }
     }
 
-    /// Accepts the app's vocabulary plus MAL-style aliases.
     fn status_to_shiki(s: &str) -> Option<&'static str> {
         match Self::snake(s).as_str() {
             "current" | "watching" | "reading" => Some("watching"),
@@ -427,8 +423,6 @@ impl ShikimoriProvider {
         }
     }
 
-    /// Works for the light (list/search) and the detailed (get_by_id) selections,
-    /// and for the small stubs inside `related`.
     fn media_to_tracker_media(data: &Value, is_manga: bool) -> Option<TrackerMedia> {
         let id = data.get("id").and_then(id_str)?;
         let kind = str_of(data, "kind");
@@ -715,7 +709,6 @@ impl ShikimoriProvider {
                 break;
             }
             page += 1;
-            // 5 rps / 90 rpm limit.
             tokio::time::sleep(Duration::from_millis(700)).await;
         }
         Ok(out)
@@ -985,7 +978,6 @@ impl TrackerProvider for ShikimoriProvider {
         if let Some(n) = params.notes {
             attrs.insert("text".into(), json!(n));
         }
-        // Shikimori has no start/finish dates or private flag on user rates.
 
         match self.find_user_rate_id(access_token, is_manga, &target_id).await? {
             Some(rate_id) => {
@@ -1016,7 +1008,6 @@ impl TrackerProvider for ShikimoriProvider {
         let target_id = Self::numeric(raw);
 
         let Some(rate_id) = self.find_user_rate_id(access_token, is_manga, target_id).await? else {
-            // Nothing to delete: already gone remotely.
             return Ok(false);
         };
 
@@ -1027,7 +1018,7 @@ impl TrackerProvider for ShikimoriProvider {
         );
         let res = Self::send(req).await?;
         if res.status() == StatusCode::NOT_FOUND {
-            return Ok(false); // already gone
+            return Ok(false);
         }
         Self::ensure_ok(res)?;
         Ok(true)

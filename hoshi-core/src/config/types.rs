@@ -30,7 +30,6 @@ pub struct UserConfig {
     pub views: ViewsConfig,
 }
 
-/// Per-profile layout choices for the schedule and list pages.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ViewsConfig {
@@ -563,7 +562,7 @@ impl Default for TorrentConfig {
             download_rate_limit_kbps: None,
             upload_rate_limit_kbps: None,
             stop_seeding_on_playback_end: true,
-            min_free_disk_space_bytes: 2 * 1024 * 1024 * 1024, // 2 GiB
+            min_free_disk_space_bytes: 2 * 1024 * 1024 * 1024,
         }
     }
 }

@@ -14,7 +14,6 @@ use tracing::{error, info, instrument, warn};
 use crate::core_err;
 use crate::error::CoreResult;
 
-/// How mpv should present video, chosen per platform.
 #[derive(Debug)]
 pub enum RenderTarget {
     RenderApi,
@@ -59,7 +58,6 @@ impl LoadMode {
     }
 }
 
-/// Everything needed to start (or queue) a file in mpv in one shot.
 #[derive(Debug, Clone, Default)]
 pub struct LoadSpec {
     pub url: String,
@@ -93,7 +91,6 @@ pub struct NowPlaying {
     pub cover_image: Option<String>,
     pub nsfw: bool,
     pub total_episodes: i64,
-    /// The user this session belongs to
     pub user_id: i32,
 }
 
@@ -114,7 +111,6 @@ pub struct PlaybackHandle {
     inner: Arc<RwLock<Option<Arc<Mpv>>>>,
     session: Arc<AtomicU64>,
     shutdown_notify: Arc<Notify>,
-    /// Every chapters file still referenced by a queued or playing entry.
     chapters_files: Arc<Mutex<Vec<PathBuf>>>,
     load_counter: Arc<AtomicU64>,
     now_playing: Arc<Mutex<Option<NowPlaying>>>,
@@ -169,12 +165,8 @@ impl PlaybackHandle {
 
     /// Initializes the mpv core. Idempotent.
     ///
-    /// `embed_wid` is `Some(hwnd_or_xid)` on platforms where mpv should draw
-    /// directly into a native window handle (Windows) rather than via the
-    /// render-API (Linux, where the caller instead builds a `RenderContext`
-    /// against an already-running mpv core). It must be set *before*
-    /// `mpv_initialize()` runs, since `wid` only takes effect if it's known
-    /// before the video output is created.
+    /// `embed_wid`: native window handle mpv draws into (Windows); `None` uses the render API.
+    /// It must be known before `mpv_initialize()`, since `wid` only applies to a new video output.
     #[instrument(skip(self))]
     pub async fn initialize(&self, target: RenderTarget) -> CoreResult<()> {
         let mut guard = self.inner.write().await;
@@ -253,9 +245,6 @@ impl PlaybackHandle {
         Ok(())
     }
 
-    /// Loads a file/URL into mpv along with its headers, external subtitles,
-    /// chapter markers and an optional start position, all in one `loadfile`
-    /// call.
     #[instrument(skip(self, spec))]
     pub async fn load(&self, spec: LoadSpec, mode: LoadMode) -> CoreResult<()> {
         let mpv = self.require_mpv().await?;
@@ -345,7 +334,6 @@ impl PlaybackHandle {
         result
     }
 
-    /// Back-compat alias for a bare URL load with no headers/subs/chapters.
     pub async fn load_stream(&self, url: String) -> CoreResult<()> {
         self.load(LoadSpec { url, ..Default::default() }, LoadMode::Replace).await
     }
@@ -392,8 +380,6 @@ impl PlaybackHandle {
         self.run(move || mpv.set_property("pause", paused)).await
     }
 
-    // ---- volume / mute -------------------------------------------------
-
     #[instrument(skip(self))]
     pub async fn set_volume(&self, volume: f64) -> CoreResult<()> {
         let mpv = self.require_mpv().await?;
@@ -418,7 +404,6 @@ impl PlaybackHandle {
         self.run(move || mpv.get_property::<bool>("mute")).await
     }
 
-    // ---- seek / position / speed ----------------------------------------
     #[instrument(skip(self))]
     pub async fn seek(&self, target: f64, relative: bool) -> CoreResult<()> {
         let mpv = self.require_mpv().await?;
@@ -451,8 +436,6 @@ impl PlaybackHandle {
         self.run(move || mpv.set_property("speed", speed)).await
     }
 
-    // ---- chapters ---------------------------------------------------------
-
     #[instrument(skip(self))]
     pub async fn chapters(&self) -> CoreResult<Vec<Chapter>> {
         let mpv = self.require_mpv().await?;
@@ -472,14 +455,11 @@ impl PlaybackHandle {
             .await
     }
 
-    /// Jumps to a chapter by index (as returned by `chapters()`).
     #[instrument(skip(self))]
     pub async fn set_chapter(&self, index: i64) -> CoreResult<()> {
         let mpv = self.require_mpv().await?;
         self.run(move || mpv.set_property("chapter", index)).await
     }
-
-    // ---- tracks (audio / video / subtitle) ---------------------------------
 
     #[instrument(skip(self))]
     pub async fn tracks(&self) -> CoreResult<Vec<Track>> {
@@ -505,7 +485,7 @@ impl PlaybackHandle {
             .await
     }
 
-    /// Selects an audio track by mpv track id (see `tracks()`). `None` disables audio.
+    /// `None` disables audio.
     pub async fn set_audio_track(&self, id: Option<i64>) -> CoreResult<()> {
         self.set_track_property("aid", id).await
     }
@@ -526,8 +506,6 @@ impl PlaybackHandle {
         })
             .await
     }
-
-    // ---- internals ----------------------------------------------------
 
     pub async fn mpv_handle(&self) -> CoreResult<Arc<Mpv>> {
         self.require_mpv().await
@@ -560,8 +538,6 @@ impl PlaybackHandle {
         }
     }
 
-    /// Runs a blocking mpv call on a blocking thread and flattens both
-    /// error layers into `CoreResult`.
     async fn run<F, T, E>(&self, f: F) -> CoreResult<T>
     where
         F: FnOnce() -> Result<T, E> + Send + 'static,
@@ -611,8 +587,6 @@ impl Default for PlaybackHandle {
     }
 }
 
-/// Observes mpv's own event loop for the properties/events we care about
-/// and rebroadcasts them as [`PlaybackEvent`]s.
 fn spawn_event_loop(
     mpv: Arc<Mpv>,
     events: broadcast::Sender<PlaybackEvent>,
@@ -686,7 +660,6 @@ fn spawn_event_loop(
                     surface_visible.send_replace(false);
                     let _ = events.send(PlaybackEvent::Error(format!("{e:?}")));
                 }
-                // Timeout (None) or an event we don't care about: keep polling.
                 _ => continue,
             }
         }
@@ -756,7 +729,6 @@ fn write_chapters_file(chapters: &[EpisodeChapter], path: &Path) -> std::io::Res
     Ok(())
 }
 
-/// FFMETADATA values need `=`, `;`, `#`, `\` and newlines backslash-escaped.
 fn escape_ffmetadata(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for ch in s.chars() {

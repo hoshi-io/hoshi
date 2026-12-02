@@ -66,7 +66,6 @@ impl KitsuProvider {
             .ok_or_else(|| CoreError::AuthError("error.tracker.invalid_credentials".into()))
     }
 
-    /// The user's library entry id for a media, if it is on their list.
     async fn find_library_entry(
         &self, access_token: &str, user_id: &str, media_type: &str, raw_id: &str,
     ) -> CoreResult<Option<String>> {
@@ -792,7 +791,7 @@ impl TrackerProvider for KitsuProvider {
         let user_id = self.current_user_id(access_token).await?;
         let (media_type, raw_id) = Self::split_media_id(media_id);
         let Some(entry_id) = self.find_library_entry(access_token, &user_id, media_type, raw_id).await? else {
-            return Ok(false); // not on the user's list
+            return Ok(false);
         };
         match self.mutate(reqwest::Method::DELETE, &format!("/library-entries/{}", entry_id), access_token, None).await {
             Ok(_)                        => Ok(true),

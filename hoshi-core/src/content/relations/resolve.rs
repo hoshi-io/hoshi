@@ -16,7 +16,6 @@ impl ResolveBudget {
         Self(AtomicUsize::new(max))
     }
 
-    /// Returns true and consumes one unit if any are left.
     pub fn try_take(&self) -> bool {
         self.0
             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |v| v.checked_sub(1))

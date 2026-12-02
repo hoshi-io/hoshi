@@ -153,7 +153,6 @@ pub fn parse_release_title(input: &str) -> ParsedRelease {
     let had_spaces = raw.contains(' ');
     let mut s = raw;
 
-    // --- group ---
     let grp = GROUP
         .captures(&s)
         .map(|c| (c[1].trim().to_string(), c.get(0).unwrap().end()));
@@ -172,14 +171,12 @@ pub fn parse_release_title(input: &str) -> ParsedRelease {
         }
     }
 
-    // --- separators ---
     if had_spaces {
         s = s.replace('_', " ");
     } else {
         s = s.replace(['.', '_'], " ");
     }
 
-    // --- flags & tech tags ---
     p.dual_audio = DUAL.is_match(&s);
     p.is_extra = EXTRA.is_match(&s);
     let batch_kw = BATCH_KW.is_match(&s);
@@ -196,7 +193,6 @@ pub fn parse_release_title(input: &str) -> ParsedRelease {
         s = re.replace_all(&s, " ").into_owned();
     }
 
-    // --- episode ---
     let mut ep_start: Option<usize> = None;
     let mut title_src: Option<String> = None; // used when positions refer to a different string
 

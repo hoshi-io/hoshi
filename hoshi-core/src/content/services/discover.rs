@@ -131,7 +131,6 @@ impl DiscoverService {
             .collect())
     }
 
-    /// How fast a query's results change.
     pub fn ttl_for(query: &DiscoverQuery) -> i64 {
         const HOUR: i64 = 3600;
         match query {

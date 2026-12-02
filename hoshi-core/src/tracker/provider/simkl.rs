@@ -120,12 +120,9 @@ struct SimklMediaObject {
     status: Option<String>,
     #[serde(default, deserialize_with = "lenient_runtime")]
     runtime: Option<i32>,
-    // "Originating TV station / streamer" per SIMKL's docs — NOT the
-    // production studio. Kept only as a fallback for content types (e.g.
-    // plain TV shows) that don't populate `studios`.
+    // The broadcaster, not the studio: only a fallback when `studios` is empty.
     #[serde(default)]
     network: Option<String>,
-    // Actual production studios (e.g. "MAPPA", "Sunrise") live here.
     #[serde(default)]
     studios: Option<Vec<SimklStudio>>,
     #[serde(default)]
@@ -143,7 +140,7 @@ struct SimklMediaObject {
     #[serde(default)]
     release_date: Option<String>,
     #[serde(default)]
-    #[allow(dead_code)] // part of the API shape, not used yet
+    #[allow(dead_code)]
     ended: Option<bool>,
     #[serde(default)]
     year: Option<i32>,
@@ -217,7 +214,6 @@ fn season_markers(title: &str) -> (Option<&str>, Option<&str>) {
     (caps.get(1).map(|m| m.as_str()), caps.get(2).map(|m| m.as_str()))
 }
 
-/// Copies the English title's season/part markers onto `title` where it lacks them.
 fn with_season_markers(title: &str, en_title: Option<&str>) -> String {
     let Some(en) = en_title else { return title.to_string() };
     let (en_season, en_part) = season_markers(en);
@@ -269,8 +265,7 @@ struct SimklListItem {
     anime_type: Option<String>,
     #[serde(default)]
     private: Option<bool>,
-    // The media object for anime[] entries is nested under "show" per SIMKL's
-    // docs (the same key used for TV shows) — NOT under "anime".
+    // anime[] entries nest the media under "show", not "anime".
     show: Option<SimklMediaObject>,
 }
 
@@ -358,22 +353,14 @@ struct SimklRemoveRequest {
     anime: Vec<SimklIdRef>,
 }
 
-/// Normalizes the app's generic `Status` enum — serialized lowercase as
-/// `planned | ongoing | completed | cancelled | hiatus` — into the exact
-/// watchlist status strings SIMKL's API accepts:
-/// `watching | plantowatch | hold | completed | dropped`.
-/// Sending anything else makes `/sync/history` (and `/sync/add-to-list`)
-/// return `400 wrong_parameter`.
+/// SIMKL only accepts `watching | plantowatch | hold | completed | dropped`; anything else is a 400.
 fn normalize_simkl_status(status: &str) -> String {
     match status.to_ascii_lowercase().replace([' ', '-'], "_").as_str() {
-        // App's generic Status enum (Planned/Ongoing/Completed/Cancelled/Hiatus)
         "planned" => "plantowatch",
         "ongoing" => "watching",
         "completed" => "completed",
         "cancelled" => "dropped",
         "hiatus" => "hold",
-        // Defensive aliases in case a Simkl-native or other-tracker string
-        // ever flows through directly.
         "watching" | "current" => "watching",
         "finished" => "completed",
         "plantowatch" | "plan_to_watch" | "planning" => "plantowatch",
@@ -681,12 +668,8 @@ impl TrackerProvider for SimklProvider {
     }
 
     async fn update_entry(&self, access_token: &str, params: UpdateEntryParams) -> CoreResult<()> {
-        // SIMKL's docs are explicit: don't chain /sync/add-to-list after
-        // /sync/history — history already moves the item to the right
-        // watchlist status (and may downgrade e.g. "completed" -> "watching"
-        // for a still-airing show), so a follow-up add-to-list call can
-        // clobber that decision. Send status + rating + progress together
-        // in one /sync/history call instead.
+        // Per SIMKL's docs, don't follow /sync/history with /sync/add-to-list: history already sets
+        // the watchlist status and a second call can clobber it. Send everything in one call.
         let status = params.status.as_deref().map(normalize_simkl_status);
 
         let episodes = params.progress.map(|progress| {
@@ -770,7 +753,7 @@ impl TrackerProvider for SimklProvider {
             cid: cid.to_string(),
             source_name: self.name().to_string(),
             source_id: Some(media.tracker_id.clone()),
-            subtype: media.format.clone(), // anime_type: tv/movie/ova/ona/special/music video
+            subtype: media.format.clone(),
             title: media.title.clone(),
             alt_titles: media.alt_titles.clone(),
             title_i18n: media.title_i18n.clone(),

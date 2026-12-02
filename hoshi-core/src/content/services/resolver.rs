@@ -384,7 +384,6 @@ impl ContentResolverService {
         }
     }
 
-    /// Same as `refresh_derived_data`, seeded from the content's first mapping.
     pub async fn refresh_derived_data_by_mappings(
         state: &Arc<AppState>,
         full: FullContent,
@@ -717,7 +716,7 @@ impl ContentResolverService {
             .unwrap_or(ContentType::Anime)
     }
 
-    /// Tracker name of the preferred metadata provider. Older configs saved MAL as "myanimelist".
+    /// Older configs saved MAL as "myanimelist".
     fn preferred_provider(configured: &str) -> String {
         match configured {
             "myanimelist" => "mal".to_string(),
@@ -923,7 +922,7 @@ impl ContentResolverService {
 
         for (t_name, t_id) in &cross_ids {
             if known_trackers.contains(t_name.as_str()) {
-                continue; // don't overwrite what we already have
+                continue;
             }
             let mapping = TrackerMapping {
                 cid: cid.to_string(),

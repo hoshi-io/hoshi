@@ -37,7 +37,6 @@ use crate::tracker::sync::StartupSyncService;
 use crate::home::service::HomeLayoutService;
 use crate::content::repositories::cache::CacheRepository;
 
-/// The client shared by extensions, trackers and the proxy.
 pub fn build_http_client() -> CoreResult<Client> {
     let http_client = Client::builder()
         .read_timeout(Duration::from_secs(45))

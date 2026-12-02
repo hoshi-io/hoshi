@@ -157,7 +157,6 @@ impl AnimeIdIndex {
             return Err(CoreError::Internal("error.enrichment.bad_id_dump".into()));
         }
 
-        // write to a temp file, then rename, so a crash never leaves a half file
         let tmp = path.with_extension("tsv.tmp");
         tokio::fs::write(&tmp, &bytes).await.map_err(CoreError::Io)?;
         tokio::fs::rename(&tmp, path).await.map_err(CoreError::Io)?;

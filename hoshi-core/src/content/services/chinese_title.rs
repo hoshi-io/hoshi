@@ -29,7 +29,6 @@ fn cache() -> &'static RwLock<Option<ChineseTitleMap>> {
 pub struct ChineseTitleService;
 
 impl ChineseTitleService {
-    /// Ensure the map is loaded. Cheap after the first call (read-lock, Some → return).
     pub async fn ensure_loaded() {
         if cache().read().await.is_some() {
             return;

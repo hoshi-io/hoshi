@@ -30,7 +30,6 @@ pub enum CoreError {
     #[error("Network error: {0}")]
     Network(String),
 
-    /// The remote asked us to slow down (HTTP 429).
     #[error("Rate limited: {0}")]
     RateLimited(String),
 

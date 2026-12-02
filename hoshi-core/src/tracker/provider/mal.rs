@@ -13,9 +13,9 @@ use serde::Deserialize;
 use serde_json::json;
 use std::collections::{HashMap, HashSet};
 
-/// Official MAL API: only used for things that need the user's OAuth token
+/// Official MAL API: only for calls that need the user's OAuth token.
 const MAL_API_BASE_URL: &str = "https://api.myanimelist.net/v2";
-/// Tenrai (Jikan v4-compatible mirror): used for all public, unauthenticated
+/// Tenrai (Jikan v4-compatible mirror): everything public.
 const TENRAI_API_BASE_URL: &str = "https://api.tenrai.org/v1";
 const MAL_CLIENT_ID: &str = "f3dbcf33c69b584ced3f4ee8c12d9df5";
 
@@ -136,9 +136,6 @@ impl MalProvider {
         })
     }
 
-    /// Builds a TrackerMedia from a raw MAL media node. Shared by list-import
-    /// (`mal_node_to_entry`) and single-entry lookup (`get_by_id`), since MAL's
-    /// official API returns the same node shape in both places.
     fn mal_media_to_tracker_media(media: &MalMediaNode, content_type: ContentType) -> TrackerMedia {
         let alt_titles = Self::build_alt_titles(media.alternative_titles.as_ref());
         let title_i18n = Self::build_title_i18n(&media.title, media.alternative_titles.as_ref());
@@ -224,7 +221,6 @@ impl MalProvider {
     }
 
     /// Tenrai: "Finished Airing" -> "finished_airing", "Publishing" -> "currently_publishing".
-    /// Keeps `TrackerMedia.status` in the same snake_case form the official API produced.
     fn tenrai_status(s: &str) -> String {
         match Self::snake(s).as_str() {
             "publishing" => "currently_publishing".to_string(),
@@ -737,7 +733,7 @@ impl TrackerProvider for MalProvider {
 
         match res.status() {
             s if s.is_success() => Ok(true),
-            reqwest::StatusCode::NOT_FOUND => Ok(false), // already gone
+            reqwest::StatusCode::NOT_FOUND => Ok(false),
             s => {
                 let body = res.text().await.unwrap_or_default();
                 Err(http_status_error("mal", s, &body))
@@ -884,7 +880,6 @@ struct MalPicture {
     medium: String,
     large:  Option<String>,
 }
-// ───────────────────────── Tenrai (Jikan v4 shape) ─────────────────────────
 
 #[derive(Debug, Deserialize)]
 struct TenraiSingle {

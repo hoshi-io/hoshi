@@ -27,9 +27,6 @@ pub struct TorrentStreamCookie {
 
 impl std::panic::RefUnwindSafe for TorrentStreamCookie {}
 
-/// Registers the `torrent://` protocol on this mpv instance. Registering
-/// the same name twice returns an InvalidParameter error rather than
-/// panicking, so a double call fails loudly but safely.
 pub fn register(mpv: &Mpv, torrent: TorrentHandle) -> libmpv2::Result<()> {
     let protocol = unsafe {
         Protocol::new(mpv, "torrent".into(), torrent, open, close, read, Some(seek), Some(size))

@@ -63,7 +63,6 @@ impl MergeService {
         }
     }
 
-    /// Single source of truth for status normalization (anime, manga and novels).
     pub fn normalize_tracker_status(status: &str) -> String {
         let key = status.trim().to_lowercase().replace([' ', '-'], "_");
         match key.as_str() {
@@ -170,7 +169,6 @@ impl MergeService {
                 entry.start_date.clone(), entry.end_date.clone(),
                 entry.notes.clone(), entry.repeat_count,
             ),
-            // Any *First strategy where this tracker isn't the preferred one
             MergeStrategy::AnilistFirst | MergeStrategy::MalFirst
             | MergeStrategy::KitsuFirst | MergeStrategy::SimklFirst | MergeStrategy::MangabakaFirst | MergeStrategy::ShikimoriFirst
             | MergeStrategy::MangaupdatesFirst => (
@@ -193,7 +191,6 @@ impl MergeService {
         )
     }
 
-    /// What we store per tracker after each sync.
     fn remote_snapshot(entry: &UserListEntry) -> serde_json::Value {
         serde_json::json!({
             "status": entry.status,
@@ -237,7 +234,6 @@ impl MergeService {
         }))
     }
 
-    /// One snapshot field in a format-independent form.
     fn comparable(key: &str, v: &serde_json::Value) -> serde_json::Value {
         use serde_json::Value;
         match key {

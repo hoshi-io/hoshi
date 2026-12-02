@@ -15,7 +15,6 @@ impl ListRepository {
         Self::get_entry_conn(&mut conn, user_id, cid).await
     }
 
-    /// Same as `get_entry` but on an existing connection/transaction (used by batch writes).
     pub async fn get_entry_conn(conn: &mut SqliteConnection, user_id: i32, cid: &str) -> CoreResult<Option<ListEntry>> {
         let row = sqlx::query_as::<_, ListEntry>(
             "SELECT * FROM ListEntry WHERE user_id = ? AND cid = ?",
@@ -473,7 +472,6 @@ impl ListRepository {
         Ok(rows)
     }
 
-    /// FAILED → PENDING (one batch, or all when `batch_id` is None)
     pub async fn requeue_failed_sync_jobs(
         pool: &SqlitePool,
         user_id: i32,
@@ -494,7 +492,6 @@ impl ListRepository {
         Ok(n)
     }
 
-    /// Delete the PENDING jobs of a batch. Running/finished jobs are untouched.
     pub async fn cancel_pending_sync_batch(
         pool: &SqlitePool,
         user_id: i32,
@@ -547,7 +544,6 @@ impl ListRepository {
         Ok(row)
     }
 
-    /// Earliest `next_run_at` among a tracker's PENDING jobs, if any.
     pub async fn next_pending_sync_run_at(pool: &SqlitePool, tracker: &str) -> CoreResult<Option<i64>> {
         let next: Option<i64> = sqlx::query_scalar(
             "SELECT MIN(next_run_at) FROM TrackerSyncJob WHERE tracker_name = ? AND status = 'PENDING'",

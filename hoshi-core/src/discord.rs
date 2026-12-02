@@ -333,13 +333,7 @@ fn tracker_url(name: &str, id: &str, media: &str) -> Option<String> {
     Some(url)
 }
 
-/// Runs the Discord-RPC bridge loop, subscribing to `state.playback`'s mpv
-/// event stream and driving Discord entirely from here — no frontend round
-/// trip needed, since this has everything `set_activity` requires
-/// (`AppState` for config lookup, `NowPlaying` for metadata,
-/// `playback.duration()` for the timestamp math) without the frontend
-/// resending anything per tick.
-///
+/// Drives Discord from mpv's event stream, with no frontend round trip.
 /// Timestamps are re-sent only when playback drifts from the last anchor
 /// (seek, speed change, new episode), throttled for Discord's rate limit.
 #[cfg(feature = "discord-rpc")]

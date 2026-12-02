@@ -12,7 +12,6 @@ const VIDEO_EXT: &[&str] = &[
 pub struct TorrentFile {
     /// Index in the torrent's file list (what `torrent.stream()` takes).
     pub index: usize,
-    /// Relative path inside the torrent, '/'-separated.
     pub path: String,
     pub len: u64,
 }
@@ -55,7 +54,6 @@ fn parse_file(path: &str) -> (ParsedRelease, Option<u32>) {
         parse_release_title(name)
     };
 
-    // closest folder with a season marker wins
     let dir_season = dirs.rsplit('/').find_map(season_from_title);
     (parsed, dir_season)
 }
@@ -93,15 +91,6 @@ fn natural_cmp(a: &str, b: &str) -> Ordering {
     }
 }
 
-/// Returns the `index` of the file to play.
-///
-/// * no target, or a single-video torrent, or a movie: the largest video file
-///   (what happened before batches were supported)
-/// * otherwise the file whose parsed episode matches the target
-/// * if no file name carries an episode number at all: position in natural
-///   order, but only when the file count equals the entry's episode count
-///
-/// `None` means "this torrent does not contain that episode".
 /// More than one video: a batch/season pack rather than a single release.
 pub fn is_pack(files: &[TorrentFile]) -> bool {
     files.iter().filter(|f| is_video(&f.path)).count() >= 2
@@ -116,6 +105,9 @@ pub fn select_file_in_pack(files: &[TorrentFile], target: &TargetDescriptor) -> 
     select_file(files, Some(target))
 }
 
+/// The largest video for a single-video torrent, a movie or no target; otherwise the file whose
+/// episode matches. With no episode numbers in any name, falls back to position in natural order
+/// when the file count equals the episode count. `None`: the torrent doesn't contain that episode.
 pub fn select_file(files: &[TorrentFile], target: Option<&TargetDescriptor>) -> Option<usize> {
     let videos: Vec<&TorrentFile> = files.iter().filter(|f| is_video(&f.path)).collect();
     if videos.is_empty() {

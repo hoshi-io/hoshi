@@ -82,7 +82,6 @@ impl ExtensionRepository {
         Ok(row.map(|(cid,)| cid))
     }
 
-    /// extension_id -> cid for every id of one extension that is already linked.
     pub async fn find_cids_by_extension_ids(
         pool: &SqlitePool,
         extension_name: &str,
@@ -189,8 +188,6 @@ impl ExtensionRepository {
         Ok(row.0 > 0)
     }
 
-    /// Removes the link and the metadata row it brought in; returns how many
-    /// links were deleted.
     pub async fn delete_source(pool: &SqlitePool, cid: &str, ext_name: &str) -> CoreResult<u64> {
         let mut tx = pool.begin().await?;
         let rows = sqlx::query("DELETE FROM extension_sources WHERE cid = ? AND extension_name = ?")

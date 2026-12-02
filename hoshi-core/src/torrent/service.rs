@@ -35,8 +35,7 @@ fn is_continuation(m: &Metadata) -> bool {
     collect_aliases(m).iter().any(|a| is_continuation_title(a))
 }
 
-
-/// first: romaji, english, main title, synonyms, native last.
+/// Titles in priority order: romaji, english, main title, synonyms, native last.
 fn collect_aliases(m: &Metadata) -> Vec<String> {
     let mut out = Vec::new();
     for key in ["romaji", "english"] {

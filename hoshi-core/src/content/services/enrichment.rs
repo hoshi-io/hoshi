@@ -14,13 +14,8 @@ use crate::tracker::provider::TrackerMedia;
 use crate::tracker::repository::TrackerRepository;
 use crate::tracker::types::TrackerMapping;
 
-/// Cross-ids that identify a whole *show*, not one season/entry. In the animeApi dump every season
-/// of a show carries the same `trakt` value (e.g. Boku no Hero Academia S1..S8 are all 104311, only
-/// `trakt_season` differs), so using it to decide "this is the same content as an existing CID"
-/// merges S3..S8 into whichever season was opened first.
-/// It may still be stored as a mapping; it must never be used to match an existing CID.
-/// (`simkl`, `kitsu`, `mal`, `anidb`, ... are per-season and stay valid identity keys.)
-/// Shared by every season of a show, so they never identify one entry.
+/// Shared by every season of a show (the animeApi dump gives all of them one `trakt` id),
+/// so they may be stored but must never be used to match an existing cid.
 const SHOW_LEVEL_KEYS: &[&str] = &["trakt", "tmdb", "imdb", "tvdb"];
 
 /// Per-entry ids worth taking from a tracker's own response.

@@ -13,7 +13,6 @@ use crate::tracker::provider::{TrackerProvider};
 use crate::tracker::repository::TrackerRepository;
 use crate::tracker::types::{AddIntegrationRequest, ImportEvent, IntegrationsResponse, SuccessResponse, TrackerInfoResponse, TrackerIntegration};
 
-/// Standard OAuth2 token endpoint response (code exchange, password and refresh grants).
 #[derive(serde::Deserialize)]
 struct TokenResponse {
     access_token: String,
@@ -21,7 +20,6 @@ struct TokenResponse {
     expires_in: Option<i64>,
 }
 
-/// Refresh this many seconds before the access token actually expires.
 const REFRESH_SKEW_SECS: i64 = 300;
 
 /// One lock per (user, tracker). Providers that rotate refresh tokens (MangaBaka)
@@ -379,7 +377,6 @@ async fn import_from_tracker(
             }
         };
 
-        // Enrichment resolves cross IDs first (local TSV for anime, throttled API for manga),
         let cid = match EnrichmentService::create_enriched_content(
             state,
             &tracker_media.content_type,

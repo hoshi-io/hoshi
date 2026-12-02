@@ -98,7 +98,6 @@ impl TargetDescriptor {
         if sim < TITLE_THRESHOLD {
             return reject("title mismatch");
         }
-        // The release uses a title unique to this entry
         let entry_specific =
             best_similarity(&normalize(&p.title_raw), &self.entry_keys) >= ENTRY_THRESHOLD;
 
@@ -120,7 +119,6 @@ impl TargetDescriptor {
                 return reject("batch range misses episode");
             }
         } else if let Some(pe) = p.episode {
-            // ---- single episode ----
             match p.season {
                 Some(s) if s != self.season => return reject("season mismatch"),
                 Some(_) => {
@@ -152,7 +150,6 @@ impl TargetDescriptor {
                 None => return reject("batch of unknown season"),
             }
         } else if self.total_episodes == Some(1) {
-            // ---- movie-like entry ----
             (0.75, "single-episode entry, title match")
         } else {
             return reject("no episode number");
@@ -161,7 +158,7 @@ impl TargetDescriptor {
         MatchResult { confidence: base * (0.7 + 0.3 * sim), reason }
     }
 
-    /// Scores a single file inside a torrent that was already chosen for this
+    /// Scores a single file inside a torrent already chosen for this entry.
     pub fn evaluate_file(&self, p: &ParsedRelease, dir_season: Option<u32>) -> Option<f32> {
         if p.is_extra && !self.allow_extras {
             return None;

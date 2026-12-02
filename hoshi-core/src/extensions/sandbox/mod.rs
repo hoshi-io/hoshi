@@ -26,10 +26,7 @@ const MAX_SLEEP_MS: u64 = 30_000;
 const FETCH_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
 const REPLY_GRACE: std::time::Duration = std::time::Duration::from_secs(2);
 
-/// Lets the (synchronous) native JS functions run network work on the app's
-/// tokio runtime. Previously every extension call spun up two OS threads, each
-/// with its own multi-thread runtime, and served fetches one at a time; a timed
-/// out fetch kept that single worker busy and stalled every fetch behind it.
+/// Lets the synchronous native JS functions run network work on the app's tokio runtime.
 #[derive(Clone)]
 pub(crate) struct NativeBridge {
     rt: tokio::runtime::Handle,
@@ -62,7 +59,7 @@ impl NativeBridge {
         match rx.recv_timeout(wait) {
             Ok(v) => v,
             Err(_) => {
-                task.abort(); // nobody is waiting for it anymore
+                task.abort();
                 warn!("{what} timed out");
                 error_json(format!("{what} timeout"))
             }
@@ -141,7 +138,6 @@ impl NativeBridge {
         })
     }
 
-    /// Sleep, but never past the deadline.
     pub(crate) fn sleep(&self, ms: u64) {
         let cap = std::time::Duration::from_millis(ms.min(MAX_SLEEP_MS));
         if let Some(d) = self.budget(cap) {
@@ -228,8 +224,7 @@ pub(crate) async fn execute_in_quickjs(
             CoreError::Internal("error.sandbox.thread_panicked".into())
         })??;
 
-    // Write back only what this call changed. Replacing the whole map made
-    // concurrent calls of the same extension overwrite each other's state.
+    // Write back only what this call changed, so concurrent calls don't overwrite each other's state.
     if let Ok(new_state) =
         serde_json::from_str::<HashMap<String, Value>>(&updated_state_json)
     {

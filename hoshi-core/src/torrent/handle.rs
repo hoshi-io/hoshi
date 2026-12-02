@@ -104,7 +104,6 @@ impl TorrentHandle {
     }
 
     fn apply_limits(session: &librqbit::Session, config: &TorrentConfig) {
-        // librqbit wants bytes/sec; 0 or None means unlimited.
         let to_bps = |kib: Option<u32>| kib.and_then(|k| NonZeroU32::new(k.saturating_mul(1024)));
         session.ratelimits.set_download_bps(to_bps(config.download_rate_limit_kbps));
         session.ratelimits.set_upload_bps(to_bps(config.upload_rate_limit_kbps));
@@ -132,8 +131,6 @@ impl TorrentHandle {
         }).await
     }
 
-    // ---------------------------------------------------------------- add
-
     pub async fn add_magnet(
         &self,
         magnet: &str,
@@ -143,7 +140,6 @@ impl TorrentHandle {
         let dir = magnet_key(magnet)
             .ok_or_else(|| core_err!(BadRequest, "error.torrent.invalid_magnet"))?;
 
-        // Serialises adds and keeps the reaper away from what we're about to use.
         let _gate = self.0.gate.lock().await;
 
         let config = self.0.config.read().await.clone();
@@ -155,7 +151,6 @@ impl TorrentHandle {
             return Err(core_err!(BadRequest, "error.torrent.concurrency_limit_reached"));
         }
 
-        // Make room before checking free space.
         self.reap_inner(Some(&dir)).await;
 
         let free_space = fs2::available_space(&self.0.data_dir)
@@ -191,7 +186,6 @@ impl TorrentHandle {
             _ => return Err(core_err!(Internal, "error.torrent.add_failed_no_handle")),
         };
 
-        // Active again, so no longer a reaper candidate.
         self.0.lingering.remove(&torrent_id);
 
         let (file_index, file_len, pack) = match self
@@ -200,8 +194,6 @@ impl TorrentHandle {
         {
             Ok(v) => v,
             Err(e) => {
-                // Don't leak a torrent nobody will stream, unless a live
-                // session shares it.
                 if !self.in_use(torrent_id) {
                     self.release_torrent(torrent_id, true).await;
                 }
@@ -261,9 +253,7 @@ impl TorrentHandle {
         Ok((file_index, file_len, is_pack(&files)))
     }
 
-    /// Fetches the start and end of `target`'s file in this session's torrent, so the
-    /// next episode opens without waiting. Streams get piece priority even for files
-    /// that aren't selected, so nothing else of that file is downloaded.
+    /// Fetches the start and end of `target`'s file so the next episode opens without waiting.
     /// Returns false when the torrent isn't a pack containing that episode.
     pub fn prefetch_episode(&self, session_id: &str, target: &TargetDescriptor) -> CoreResult<bool> {
         let Some((torrent, current)) = self.0.streams.get(session_id).map(|s| (s.torrent.clone(), s.file_index)) else {
@@ -286,7 +276,6 @@ impl TorrentHandle {
         Ok(true)
     }
 
-    /// File indices that live sessions of this torrent are reading.
     fn selected_files(&self, torrent_id: usize) -> HashSet<usize> {
         self.0
             .streams
@@ -314,8 +303,7 @@ impl TorrentHandle {
         self.0.streams.iter().any(|s| s.torrent_id == torrent_id)
     }
 
-    /// Removes the torrent from the librqbit session. `delete_files = false`
-    /// keeps the data on disk as a cache for rewatches.
+    /// `delete_files = false` keeps the data on disk as a cache for rewatches.
     async fn release_torrent(&self, torrent_id: usize, delete_files: bool) {
         self.0.lingering.remove(&torrent_id);
         let Some(session) = self.0.session.get() else { return };
@@ -346,7 +334,6 @@ impl TorrentHandle {
         }
 
         let config = self.0.config.read().await.clone();
-        // A TTL of 0 means "don't cache": wipe the files with the torrent.
         let delete_files = config.finished_file_ttl_seconds == 0;
 
         if !delete_files {
@@ -366,9 +353,6 @@ impl TorrentHandle {
         Ok(())
     }
 
-    // -------------------------------------------------------------- reaper
-
-    /// Spawn once, at startup. Stops on `shutdown()`.
     pub fn spawn_reaper(&self) {
         let this = self.clone();
         self.0.rt.spawn(async move {
@@ -385,7 +369,6 @@ impl TorrentHandle {
     }
 
     async fn reap_once(&self) {
-        // An add in progress owns the cache right now; try again next tick.
         let Ok(_gate) = self.0.gate.try_lock() else { return };
         self.reap_inner(None).await;
     }
@@ -398,7 +381,6 @@ impl TorrentHandle {
         let config = self.0.config.read().await.clone();
         let ttl = Duration::from_secs(config.finished_file_ttl_seconds);
 
-        // Stop lingering torrents that outlived the TTL.
         let expired: Vec<usize> = self.0.lingering.iter()
             .filter(|l| l.value().since.elapsed() >= ttl)
             .map(|l| *l.key())
@@ -409,7 +391,6 @@ impl TorrentHandle {
             }
         }
 
-        // Evict cached data on disk.
         let mut protected = self.active_dirs();
         protected.extend(self.lingering_dirs());
         protected.extend(extra_protected.map(str::to_owned));
@@ -506,7 +487,6 @@ impl TorrentHandle {
             .collect())
     }
 
-    /// Returns the number of bytes freed.
     pub async fn delete_cache_entry(&self, key: &str) -> CoreResult<u64> {
         // `key` becomes a path component, so it must be a bare info-hash.
         let key = key.to_ascii_lowercase();
@@ -514,7 +494,6 @@ impl TorrentHandle {
             return Err(core_err!(BadRequest, "error.torrent.invalid_cache_key"));
         }
 
-        // Same gate as add_magnet/the reaper: no delete racing a re-add.
         let _gate = self.0.gate.lock().await;
 
         if self.active_dirs().contains(&key) {
@@ -551,7 +530,6 @@ impl TorrentHandle {
         Ok(size)
     }
 
-    /// Deletes every entry that isn't being streamed. Seeding torrents are stopped first.
     pub async fn clear_cache(&self) -> CoreResult<TorrentCacheClearResult> {
         let _gate = self.0.gate.lock().await;
 
@@ -593,9 +571,7 @@ impl TorrentHandle {
 }
 
 
-/// Extracts the btih from a magnet URI, lowercased. Used as the torrent's
-/// folder name, so it's restricted to [a-z0-9] (no path traversal possible).
-/// The info-hash of a magnet, lowercased: also the torrent's cache folder name.
+/// The info-hash of a magnet, lowercased and [a-z0-9] only: also the torrent's cache folder name.
 pub fn magnet_key(magnet: &str) -> Option<String> {
     let query = magnet.strip_prefix("magnet:?")?;
     query
@@ -608,7 +584,6 @@ pub fn magnet_key(magnet: &str) -> Option<String> {
         .filter(|h| is_cache_dir_name(h))
 }
 
-/// 40-char hex or 32-char base32 info-hash.
 fn is_cache_dir_name(name: &str) -> bool {
     (name.len() == 40 || name.len() == 32) && name.bytes().all(|b| b.is_ascii_alphanumeric())
 }
@@ -638,7 +613,7 @@ fn evict_cache(root: &Path, protected: &HashSet<String>, ttl: Duration, cap: u64
         .collect();
 
     let mut total: u64 = entries.iter().map(|e| e.size).sum();
-    entries.sort_by_key(|e| e.last_used); // oldest first
+    entries.sort_by_key(|e| e.last_used);
     let now = SystemTime::now();
 
     for e in entries {
@@ -695,7 +670,6 @@ struct ScannedEntry {
     files: Vec<TorrentCacheFile>,
 }
 
-/// Blocking. Same directory rules as `evict_cache`: only info-hash-named folders.
 fn scan_cache(root: &Path, with_files: bool) -> Vec<ScannedEntry> {
     let Ok(read_dir) = std::fs::read_dir(root) else { return Vec::new() };
     read_dir
@@ -713,7 +687,6 @@ fn scan_cache(root: &Path, with_files: bool) -> Vec<ScannedEntry> {
         .collect()
 }
 
-/// Regular files under `root`, relative and `/`-separated. Skips the last-played marker.
 fn dir_files(root: &Path) -> Vec<TorrentCacheFile> {
     let mut out = Vec::new();
     let mut stack = vec![root.to_path_buf()];
@@ -728,7 +701,7 @@ fn dir_files(root: &Path) -> Vec<TorrentCacheFile> {
                 continue;
             }
             if !meta.is_file() {
-                continue; // symlinks etc.
+                continue;
             }
             let Ok(rel) = path.strip_prefix(root) else { continue };
             if rel == Path::new(LAST_PLAYED_MARKER) {

@@ -130,8 +130,6 @@ impl MangaBakaProvider {
         ids
     }
 
-    // ───────────────────────────── Mapping ──────────────────────────────────
-
     fn snake(s: &str) -> String {
         s.trim().to_lowercase().replace(['-', ' '], "_")
     }
@@ -181,7 +179,6 @@ impl MangaBakaProvider {
         }
     }
 
-    /// MangaBaka states -> the MAL-style vocabulary the app already knows.
     fn state_to_generic(state: &str) -> &'static str {
         match state {
             "reading" | "rereading" => "reading",
@@ -192,7 +189,6 @@ impl MangaBakaProvider {
         }
     }
 
-    /// Accepts both the MAL-style and MangaBaka-native vocabularies.
     fn state_from_generic(s: &str) -> CoreResult<&'static str> {
         match Self::snake(s).as_str() {
             "reading" | "current" => Ok("reading"),
@@ -212,7 +208,6 @@ impl MangaBakaProvider {
             "upcoming" => Status::Planned,
             // Cancelled: no more releases, closest to "done".
             "cancelled" => Status::Completed,
-            // releasing, hiatus, unknown (same default as the MAL provider).
             _ => Status::Ongoing,
         }
     }
@@ -256,7 +251,6 @@ impl MangaBakaProvider {
         None
     }
 
-    /// Works for both the lean and the `schema=full` series shapes.
     fn series_to_tracker_media(s: &MbSeries) -> TrackerMedia {
         let titles = s.titles.as_deref().unwrap_or(&[]);
         let orig = s
@@ -700,7 +694,6 @@ impl TrackerProvider for MangaBakaProvider {
             entry.insert("progress_chapter".into(), json!(p.clamp(0, 10_000)));
         }
         if let Some(sc) = params.score {
-            // App uses 0-10; tracker expects 0-100.
             entry.insert(
                 "rating".into(),
                 json!((sc * RATING_DIVISOR).round().clamp(0.0, 100.0) as i64),
@@ -747,7 +740,6 @@ impl TrackerProvider for MangaBakaProvider {
             .bearer_auth(access_token);
         let res = self.send(req).await?;
 
-        // Already gone: nothing to delete.
         if res.status() == StatusCode::NOT_FOUND {
             return Ok(false);
         }

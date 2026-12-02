@@ -97,7 +97,6 @@ pub struct SyncQueue;
 impl SyncQueue {
 
     /// Call once at app startup (after AppState is built).
-    /// Re-queues interrupted jobs, purges old finished ones, spawns one lane per tracker.
     pub async fn start(state: Arc<AppState>) {
         if let Err(e) = Self::recover(&state.pool).await {
             error!(error = ?e, "Sync queue recovery failed");
@@ -112,13 +111,11 @@ impl SyncQueue {
         info!("Sync queue workers started");
     }
 
-    /// Subscribe to queue activity (the Tauri layer forwards this to the frontend, throttled).
     pub fn subscribe() -> broadcast::Receiver<SyncEvent> {
         events().subscribe()
     }
 
     /// Call after the user reconnects / re-authenticates a tracker so its lane resumes immediately.
-    /// Clears the lane pause and this user's auth pause, and makes their auth-deferred jobs due now.
     pub async fn resume_lane(pool: &SqlitePool, tracker: &str, user_id: i32) {
         pauses().lock().unwrap().remove(tracker);
         user_pauses().lock().unwrap().remove(&(tracker.to_string(), user_id));
@@ -138,14 +135,8 @@ impl SyncQueue {
         format!("batch-{}-{}", user_id, Utc::now().timestamp_micros())
     }
 
-    /// Enqueue an UPSERT for each cid to each sync-enabled tracker.
-    ///
-    /// * `only_tracker = None`  → normal edits: only trackers where the entry has a mapping
-    ///   (no mapping = nothing to push, same as the old silent skip).
-    /// * `only_tracker = Some`  → explicit push ("on X but not Y"): enqueued even without a
-    ///   mapping so the job ends as SKIPPED("no_mapping") and the user sees why.
-    ///
-    /// Returns the number of jobs written (after coalescing they may overlap existing ones).
+    /// With `only_tracker`, jobs are enqueued even without a mapping, so they end as
+    /// SKIPPED("no_mapping") and the user sees why.
     pub async fn enqueue_entries(
         pool: &SqlitePool,
         user_id: i32,
@@ -210,8 +201,7 @@ impl SyncQueue {
         Ok(jobs.len())
     }
 
-    /// Read mappings for entries that are about to be deleted locally.
-    /// Must run BEFORE the local delete.
+    /// Must run before the local delete.
     pub async fn capture_delete_targets(
         pool: &SqlitePool,
         user_id: i32,
@@ -259,8 +249,7 @@ impl SyncQueue {
         Ok(targets)
     }
 
-    /// Enqueue DELETE jobs (call AFTER the local delete succeeded).
-    /// A pending UPSERT for the same (cid, tracker) is superseded by the DELETE.
+    /// Call after the local delete. Supersedes a pending UPSERT for the same (cid, tracker).
     pub async fn enqueue_deletes(
         pool: &SqlitePool,
         user_id: i32,
@@ -291,7 +280,6 @@ impl SyncQueue {
         Ok(targets.len())
     }
 
-    /// "On X but not Y" push button: UPSERT these cids to one specific tracker.
     pub async fn push_to_tracker(
         pool: &SqlitePool,
         user_id: i32,
@@ -396,7 +384,6 @@ impl SyncQueue {
         Ok(SyncStatus { trackers })
     }
 
-    /// Re-queue FAILED jobs (of one batch, or all of them when `batch_id` is None).
     pub async fn retry_failed(pool: &SqlitePool, user_id: i32, batch_id: Option<&str>) -> CoreResult<usize> {
         let n = ListRepository::requeue_failed_sync_jobs(pool, user_id, batch_id).await?;
 
@@ -409,7 +396,6 @@ impl SyncQueue {
         Ok(n)
     }
 
-    /// Drop PENDING jobs of a batch. Already-running/finished jobs are untouched.
     pub async fn cancel_batch(pool: &SqlitePool, user_id: i32, batch_id: &str) -> CoreResult<usize> {
         ListRepository::cancel_pending_sync_batch(pool, user_id, batch_id).await
     }
@@ -649,7 +635,6 @@ impl SyncQueue {
                 None => return Ok(Outcome::Skipped("no_remote_id")),
             };
             // Ok(false) = it wasn't on the remote list; the goal state is reached either way.
-            // Failures come back as Err and are retried / classified.
             if !provider.delete_entry(&access_token, remote_id).await? {
                 info!(tracker = %job.tracker, cid = %job.cid, remote_id, "Remote entry was already gone");
             }

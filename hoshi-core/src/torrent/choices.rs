@@ -77,7 +77,6 @@ impl TorrentChoiceRepository {
 }
 
 impl TorrentChoiceRepository {
-    /// `(info_hash, cid, episode)` for every saved choice of this user.
     pub async fn usages(pool: &SqlitePool, user_id: i32) -> CoreResult<Vec<(String, String, u32)>> {
         let rows = sqlx::query_as::<_, (String, String, u32)>(
             "SELECT info_hash, cid, episode FROM torrent_choices WHERE user_id = ? ORDER BY episode",

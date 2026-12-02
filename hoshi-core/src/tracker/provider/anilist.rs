@@ -784,7 +784,7 @@ impl TrackerProvider for AniListProvider {
             "variables": { "mediaId": mid, "userId": user_id }
         })).await {
             Ok(v) => v,
-            Err(CoreError::NotFound(_)) => return Ok(false), // not on the user's list
+            Err(CoreError::NotFound(_)) => return Ok(false),
             Err(e) => return Err(e),
         };
 
@@ -911,10 +911,10 @@ impl TrackerProvider for AniListProvider {
 fn normalize_score(score: f64, format: &str) -> f64 {
     match format {
         "POINT_100"         => score / 10.0,
-        "POINT_10_DECIMAL"  => score,           // already 0–10
-        "POINT_10"          => score,           // already 0–10
-        "POINT_5"           => score * 2.0,     // 0–5 → 0–10
-        "POINT_3"           => score * (10.0 / 3.0), // 0–3 → 0–10
+        "POINT_10_DECIMAL"  => score,
+        "POINT_10"          => score,
+        "POINT_5"           => score * 2.0,
+        "POINT_3"           => score * (10.0 / 3.0),
         _                   => score,
     }
 }
@@ -922,7 +922,7 @@ fn normalize_score(score: f64, format: &str) -> f64 {
 fn denormalize_score(score: f64, format: &str) -> f64 {
     match format {
         "POINT_100"         => (score * 10.0).round(),
-        "POINT_10_DECIMAL"  => (score * 10.0).round() / 10.0, // 1 decimal
+        "POINT_10_DECIMAL"  => (score * 10.0).round() / 10.0,
         "POINT_10"          => score.round(),
         "POINT_5"           => (score / 2.0).round(),
         "POINT_3"           => (score / (10.0 / 3.0)).round(),

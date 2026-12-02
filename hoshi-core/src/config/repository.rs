@@ -72,13 +72,9 @@ impl ConfigRepository {
     }
 }
 
-/// Parses a stored config without ever discarding the whole thing.
-///
-/// A plain `from_str(..).unwrap_or_default()` resets *every* setting to default
-/// if a single field fails to parse (e.g. a type change between versions), and
-/// the next save then writes those defaults back for good. Instead, fall back to
-/// applying the stored values one leaf at a time on top of the defaults, keeping
-/// each value that still deserializes and dropping only the broken ones.
+/// Parses a stored config without discarding all of it when one field breaks (e.g. a type change
+/// between versions): stored values are applied leaf by leaf on top of the defaults, dropping
+/// only those that no longer deserialize.
 fn parse_config_lenient(raw: &str, user_id: i32) -> UserConfig {
     let stored: Value = match serde_json::from_str(raw) {
         Ok(v) => v,
@@ -102,8 +98,6 @@ fn parse_config_lenient(raw: &str, user_id: i32) -> UserConfig {
     serde_json::from_value(acc).unwrap_or_default()
 }
 
-/// Walks `stored` and copies each leaf into `acc`, keeping it only if the whole
-/// config still deserializes afterwards.
 fn apply_leaves(acc: &mut Value, stored: &Value, path: &mut Vec<String>, dropped: &mut Vec<String>) {
     match stored {
         Value::Object(map) if !map.is_empty() => {

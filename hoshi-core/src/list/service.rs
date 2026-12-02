@@ -99,7 +99,6 @@ impl ListService {
         FinalFields { status: final_status, progress: new_progress, start_date: final_start_date, end_date: final_end_date }
     }
 
-    /// Validates that the content exists and returns its total episodes/chapters.
     async fn resolve_total_units(pool: &SqlitePool, cid: &str) -> CoreResult<Option<i32>> {
         ContentRepository::get_content_by_cid(pool, cid).await?
             .ok_or_else(|| {
@@ -320,7 +319,6 @@ impl ListService {
         Ok(BatchWriteResponse { batch_id, applied: deleted.len(), enqueued, errors })
     }
 
-    /// Batched: a fixed handful of queries for the whole list, not ~7 per entry.
     async fn enrich_entries(
         pool: &SqlitePool,
         entries: Vec<ListEntry>,
