@@ -58,6 +58,10 @@
         return parts.join(' · ');
     });
 
+    // The layout switch only fits on a wide row; otherwise it lives in the row's menu.
+    let rowWidth = $state(0);
+    const inlineLayout = $derived(rowWidth >= 576);
+
     let menuOpen = $state(false);
     let renaming = $state(false);
     let name = $state('');
@@ -91,7 +95,7 @@
         'flex h-12 w-full items-center gap-3 rounded-md px-3 text-left text-base font-medium transition-colors active:bg-muted disabled:opacity-40';
 </script>
 
-<div class="section-row flex items-center gap-3 border-b border-border/40 bg-background py-4 last:border-b-0">
+<div bind:clientWidth={rowWidth} class="section-row flex items-center gap-3 border-b border-border/40 bg-background py-4 last:border-b-0">
     <button
             type="button"
             data-drag-handle
@@ -117,8 +121,8 @@
         <p class="mt-0.5 truncate text-sm text-muted-foreground">{meta}</p>
     </div>
 
-    {#if !fixedLayout}
-        <div class="hidden md:block">
+    {#if !fixedLayout && inlineLayout}
+        <div>
             <SegmentedControl
                     value={section.layout}
                     options={layoutOptions}
@@ -222,8 +226,8 @@
             <DropdownMenu.DropdownMenuItem onclick={startRename}>
                 <Pencil />{i18n.t('home.edit.rename')}
             </DropdownMenu.DropdownMenuItem>
-            {#if !fixedLayout}
-                <div class="md:hidden">
+            {#if !fixedLayout && !inlineLayout}
+                <div>
                     <DropdownMenu.DropdownMenuSeparator />
                     <DropdownMenu.DropdownMenuLabel class="text-xs font-normal text-muted-foreground">{i18n.t('home.edit.layout')}</DropdownMenu.DropdownMenuLabel>
                     <DropdownMenu.DropdownMenuRadioGroup

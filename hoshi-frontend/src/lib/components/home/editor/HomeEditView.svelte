@@ -75,7 +75,7 @@
     </header>
 
     <div class="flex w-full flex-col items-start gap-8 md:flex-row lg:gap-12">
-        <aside class="w-full shrink-0 md:sticky md:top-32 md:w-64 lg:w-72">
+        <aside class="w-full shrink-0 md:sticky md:top-32 md:w-56 lg:w-64">
             <TabList bind:activeTabId />
         </aside>
 
@@ -104,7 +104,7 @@
                             <p class="py-8 text-sm text-muted-foreground">{i18n.t('home.edit.empty_tab')}</p>
                         {/if}
 
-                        <div class="pt-5 xl:hidden">
+                        <div class="pt-5 2xl:hidden">
                             <Button variant="outline" class="w-full sm:w-auto" onclick={() => addOpen = true} disabled={tab.sections.length >= MAX_SECTIONS}>
                                 <Plus class="size-4" />{i18n.t('home.edit.add_section')}
                             </Button>
@@ -114,7 +114,7 @@
             {/key}
 
             <!-- Stretches to the editor column's height (at least one screen); the catalog only scrolls when it is longer than that. -->
-            <aside class="hidden w-80 shrink-0 flex-col self-stretch xl:flex 2xl:w-96">
+            <aside class="hidden w-96 shrink-0 flex-col self-stretch 2xl:flex">
                 <div class="relative min-h-[calc(100dvh-10rem)] flex-1">
                 <div class="absolute inset-0 flex flex-col">
                     <SettingsSection title={i18n.t('home.edit.add_section')} variant="bare" class="flex min-h-0 flex-1 flex-col [&>div]:min-h-0 [&>div]:flex-1">

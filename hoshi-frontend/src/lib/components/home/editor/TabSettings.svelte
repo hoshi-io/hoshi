@@ -49,7 +49,7 @@
 
 <div>
     <SettingRow label={i18n.t('home.edit.tab_name')}>
-        <div class="flex w-full items-center gap-2 sm:w-72">
+        <div class="flex w-full items-center gap-2 sm:w-64">
             <Popover.Root bind:open={iconOpen}>
                 <Popover.Trigger>
                     {#snippet child({ props })}
@@ -92,7 +92,7 @@
                 items={heroItems}
                 label={i18n.t('home.edit.hero_title')}
                 onValueChange={(v) => homeEditor.setHero(tab.id, v === NO_HERO ? null : v)}
-                class="h-10 rounded-md sm:w-72"
+                class="h-10 rounded-md sm:w-64"
         />
     </SettingRow>
 
