@@ -91,6 +91,30 @@ class SearchState {
         }
     }
 
+    /**
+     * Switches type and, in extension mode, the extension with it, before any
+     * search runs: an effect would fix the extension only after the search had
+     * already gone out to the previous type's extension.
+     */
+    setContentType(type: ContentType) {
+        this.contentType = type;
+        if (this.searchMode !== "extension") return;
+        const exts = this.availableExtensions;
+        if (exts.some(e => e.id === this.selectedExtension)) return;
+        if (exts.length > 0) {
+            this.selectExtension(exts[0].id);
+        } else {
+            this.selectExtension("");
+            this.searchMode = "tracker";
+        }
+    }
+
+    /** Filter values belong to one extension, so they're dropped on a switch. */
+    selectExtension(extId: string) {
+        if (this.selectedExtension !== extId) this.extFilterValues = {};
+        this.selectedExtension = extId;
+    }
+
     updateContentType(type: ContentType) {
         this.contentType = type;
         this.results = [];
@@ -244,24 +268,23 @@ class SearchState {
                 })
             );
 
-            const res = await contentApi.searchExtension(
-                this.selectedExtension,
-                this.query,
-                cleanedFilters,
-                this.page
-            );
+            // Read before the await: the selection may change while the request runs.
+            const extId = this.selectedExtension;
+            const type = this.contentType;
+            const page = this.page;
+            const res = await contentApi.searchExtension(extId, this.query, cleanedFilters, page);
+
+            if (token !== this.searchToken) return; // a newer search has since started, drop this
 
             if (!res || res.length === 0) {
                 this.hasMore = false;
             }
 
-            if (token !== this.searchToken) return; // a newer search has since started, drop this
-
-            const normalized = res.map(item =>
-                normalizeExtensionResult(item, this.selectedExtension, this.contentType)
+            const normalized = (res ?? []).map(item =>
+                normalizeExtensionResult(item, extId, type)
             );
 
-            if (this.page === 1) {
+            if (page === 1) {
                 this.results = normalized;
             } else {
                 const existingIds = new Set(this.results.map(i => i.key));

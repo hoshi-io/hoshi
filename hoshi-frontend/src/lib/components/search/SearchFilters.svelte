@@ -58,9 +58,9 @@
         format = newFormat;
 
         if (MANGA_FORMATS.includes(newFormat) && searchState.contentType !== "manga") {
-            searchState.contentType = "manga";
+            searchState.setContentType("manga");
         } else if (ANIME_FORMATS.includes(newFormat) && searchState.contentType !== "anime") {
-            searchState.contentType = "anime";
+            searchState.setContentType("anime");
         }
 
         handleFilterChange();

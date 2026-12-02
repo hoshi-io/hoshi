@@ -51,9 +51,9 @@
         untrack(() => {
             if (searchState.searchMode === "extension" && (!searchState.selectedExtension || !currentExts.find(e => e.id === searchState.selectedExtension))) {
                 if (currentExts.length > 0) {
-                    searchState.selectedExtension = currentExts[0].id;
+                    searchState.selectExtension(currentExts[0].id);
                 } else {
-                    searchState.selectedExtension = "";
+                    searchState.selectExtension("");
                     searchState.searchMode = "tracker";
                 }
             }
@@ -65,9 +65,12 @@
     });
 
     $effect(() => {
-        if (searchState.searchMode === "extension" && searchState.selectedExtension) {
-            extensionsApi.getFilters(searchState.selectedExtension)
+        const extId = searchState.searchMode === "extension" ? searchState.selectedExtension : "";
+        if (extId) {
+            extensionsApi.getFilters(extId)
                 .then(res => {
+                    // Switched again while this was loading.
+                    if (searchState.selectedExtension !== extId) return;
                     extFiltersSchema = res.filters || {};
 
                     Object.entries(extFiltersSchema).forEach(([key, filterDef]) => {
@@ -76,7 +79,7 @@
                         }
                     });
                 })
-                .catch(() => { extFiltersSchema = {}; });
+                .catch(() => { if (searchState.selectedExtension === extId) extFiltersSchema = {}; });
         } else {
             extFiltersSchema = {};
         }
@@ -119,7 +122,7 @@
 
     const selectSource = (mode: "tracker" | "extension", extId: string = "", tracker: "anilist" | "mal" | "kitsu" | "simkl" | "shikimori" | "mangabaka" | "mangaupdates" = "anilist", isMobile = false) => {
         searchState.searchMode = mode;
-        if (mode === "extension") searchState.selectedExtension = extId;
+        if (mode === "extension") searchState.selectExtension(extId);
         else {
             // tags belong to one tracker, so drop them before the search runs on the new one
             if (searchState.tracker !== tracker) searchState.tags = [];
@@ -195,7 +198,7 @@
                                         label={i18n.t('search.type')}
                                         value={searchState.contentType}
                                         options={enabledTypes.map(t => ({ value: t, label: i18n.t(`search.${t}`) }))}
-                                        onValueChange={(v) => { searchState.contentType = v as ContentType; handleSearch(); }}
+                                        onValueChange={(v) => { searchState.setContentType(v as ContentType); handleSearch(); }}
                                 />
                             </div>
 
@@ -266,7 +269,7 @@
                 <div class="flex flex-col gap-0.5">
                     {#if typeEnabled('anime')}
                     <button
-                            onclick={() => { searchState.contentType = 'anime'; handleSearch(); }}
+                            onclick={() => { searchState.setContentType('anime'); handleSearch(); }}
                             class="flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-all w-full {searchState.contentType === 'anime' ? 'bg-muted/30 text-primary font-semibold shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/20'}"
                     >
                         <Tv class="w-4 h-4" />
@@ -275,7 +278,7 @@
                     {/if}
                     {#if typeEnabled('manga')}
                     <button
-                            onclick={() => { searchState.contentType = 'manga'; handleSearch(); }}
+                            onclick={() => { searchState.setContentType('manga'); handleSearch(); }}
                             class="flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-all w-full {searchState.contentType === 'manga' ? 'bg-muted/30 text-primary font-semibold shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/20'}"
                     >
                         <Book class="w-4 h-4" />
@@ -284,7 +287,7 @@
                     {/if}
                     {#if typeEnabled('novel')}
                     <button
-                            onclick={() => { searchState.contentType = 'novel'; handleSearch(); }}
+                            onclick={() => { searchState.setContentType('novel'); handleSearch(); }}
                             class="flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-all w-full {searchState.contentType === 'novel' ? 'bg-muted/30 text-primary font-semibold shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/20'}"
                     >
                         <BookOpen class="w-4 h-4" />
