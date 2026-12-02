@@ -1,7 +1,7 @@
 <script lang="ts">
     import { auth } from "@/stores/auth.svelte.js";
     import { toast } from "svelte-sonner";
-    import { crossfade, fade, fly } from "svelte/transition";
+    import { fade, fly } from "svelte/transition";
     import { cubicOut } from "svelte/easing";
     import { goto } from '$app/navigation';
     import User from 'phosphor-svelte/lib/UserIcon';
@@ -32,7 +32,7 @@
     import { appConfig } from "@/stores/config.svelte.js";
     import { layoutState } from '@/stores/layout.svelte.js';
     import { i18n } from "@/stores/i18n.svelte.js";
-    import { onMount } from "svelte";
+    import { onMount, untrack } from "svelte";
     import { page } from "$app/state";
     import {getVersion} from "@tauri-apps/api/app";
     import Torrent from "@/components/settings/Torrent.svelte";
@@ -51,10 +51,35 @@
     const prefersReducedMotion =
         typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const [send, receive] = crossfade({
-        duration: prefersReducedMotion ? 0 : 280,
-        easing: cubicOut,
-        fallback: (node) => fade(node, { duration: 300 })
+    // One pill that moves between tabs. A crossfade adds the new pill at the
+    // clicked tab before animating it, so it could flash there first.
+    let navList = $state<HTMLElement | null>(null);
+    let pill = $state<{ top: number; height: number } | null>(null);
+    let pillMoves = $state(false);
+
+    function placePill() {
+        const el = navList?.querySelector<HTMLElement>(`[data-nav-id="${activeTab}"]`);
+        if (!navList || !el) { pill = null; return; }
+        const list = navList.getBoundingClientRect();
+        const rect = el.getBoundingClientRect();
+        pill = { top: rect.top - list.top + navList.scrollTop, height: rect.height };
+    }
+
+    $effect(() => {
+        activeTab; visibleGroups; isDesktop;
+        if (!navList) return;
+        untrack(() => {
+            placePill();
+            // Land on the first tab without sliding in from the top.
+            if (!pillMoves && pill) requestAnimationFrame(() => (pillMoves = true));
+        });
+    });
+
+    $effect(() => {
+        if (!navList) return;
+        const observer = new ResizeObserver(() => placePill());
+        observer.observe(navList);
+        return () => observer.disconnect();
     });
 
     type NavItem = { id: string; label: string; icon: typeof User; hover: string; desktopOnly?: boolean };
@@ -264,7 +289,16 @@
                     }}
                         class="flex flex-col md:flex-row gap-8 lg:gap-12 w-full items-start"
                 >
-                    <Tabs.List class="{isMobileDetail ? 'hidden md:flex' : 'flex'} flex-col justify-start bg-transparent h-auto p-0 gap-1 w-full md:w-72 shrink-0 md:sticky md:top-24 md:max-h-[calc(100vh-8rem)] md:overflow-y-auto md:hide-scrollbar">
+                    <Tabs.List bind:ref={navList} class="{isMobileDetail ? 'hidden md:flex' : 'flex'} relative flex-col justify-start bg-transparent h-auto p-0 gap-1 w-full md:w-72 shrink-0 md:sticky md:top-24 md:max-h-[calc(100vh-8rem)] md:overflow-y-auto md:hide-scrollbar">
+                        {#if pill}
+                            <span
+                                    aria-hidden="true"
+                                    in:fade={{ duration: 200 }}
+                                    class="pointer-events-none absolute inset-x-0 top-0 hidden md:block rounded-sm bg-primary/10 ring-1 ring-inset ring-primary/15
+                                           {pillMoves && !prefersReducedMotion ? 'transition-[transform,height] duration-[280ms] ease-[cubic-bezier(0.33,1,0.68,1)]' : ''}"
+                                    style="transform: translateY({pill.top}px); height: {pill.height}px;"
+                            ></span>
+                        {/if}
                         {#each visibleGroups as group, gi (group.title)}
                             <div class="px-3 {gi === 0 ? 'pt-1' : 'pt-6'} pb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground/70 text-left w-full">
                                 {group.title}
@@ -274,16 +308,7 @@
                             <div class="w-full flex flex-col gap-0 md:gap-0.5 rounded-xl border border-border/40 bg-muted/20 p-1 md:contents">
                                 {#each group.items as item (item.id)}
                                     <div class="nav-item w-full" style="--i: {item.n}">
-                                        <Tabs.Trigger value={item.id} class={triggerClass}>
-                                            {#if activeTab === item.id}
-                                                <span
-                                                        aria-hidden="true"
-                                                        class="absolute inset-0 hidden md:block rounded-sm bg-primary/10 ring-1 ring-inset ring-primary/15"
-                                                        in:receive={{ key: 'settings-nav' }}
-                                                        out:send={{ key: 'settings-nav' }}
-                                                ></span>
-                                            {/if}
-
+                                        <Tabs.Trigger value={item.id} data-nav-id={item.id} data-pill class={triggerClass}>
                                             <div class="relative flex items-center gap-3.5">
                                                 <span class={chipClass}>
                                                     <item.icon class="size-[1.1rem] md:size-4 transition-transform duration-300 {item.hover}" />
