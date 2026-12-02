@@ -210,7 +210,7 @@ impl ContentResolverService {
     ) -> CoreResult<Vec<(String, String, Option<i32>)>> {
         let items = state
             .extension_manager
-            .search(ext_name, query, json!({}), 0)
+            .search(ext_name, query, json!({}), 1)
             .await
             .map_err(|e| {
                 error!(ext = %ext_name, error = ?e, "Extension search failed");

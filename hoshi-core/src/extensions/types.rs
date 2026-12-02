@@ -109,7 +109,7 @@ pub enum ExtensionType {
     Unknown,
 }
 
-#[derive(Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct ExtensionMetadata {
    pub title: String,
    pub synopsis: Option<String>,

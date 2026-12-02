@@ -37,15 +37,8 @@ use crate::tracker::sync::StartupSyncService;
 use crate::home::service::HomeLayoutService;
 use crate::content::repositories::cache::CacheRepository;
 
-#[instrument(skip(log_store, paths, headless))]
-pub async fn build(paths: AppPaths, headless: HeadlessHandle, log_store: logs::LogStore, ) -> CoreResult<Arc<AppState>> {
-    info!("Starting Hoshi Core initialization...");
-    let _ = std::fs::remove_dir_all(&paths.thumbnails);
-    paths.ensure_dirs().map_err(|e| core_err!(Internal, "error.system.setup_failed", e))?;
-
-    info!("Initializing unified database...");
-    let db_manager = db::DatabaseManager::new(&paths).await?;
-
+/// The client shared by extensions, trackers and the proxy.
+pub fn build_http_client() -> CoreResult<Client> {
     let http_client = Client::builder()
         .read_timeout(Duration::from_secs(45))
         .connect_timeout(Duration::from_secs(10))
@@ -60,9 +53,21 @@ pub async fn build(paths: AppPaths, headless: HeadlessHandle, log_store: logs::L
             .iter()
             .filter_map(|der| reqwest::Certificate::from_der(der).ok()),
     );
-    let http_client = http_client
+    http_client
         .build()
-        .map_err(|e| core_err!(Internal, "error.system.http_client_failed", e))?;
+        .map_err(|e| core_err!(Internal, "error.system.http_client_failed", e))
+}
+
+#[instrument(skip(log_store, paths, headless))]
+pub async fn build(paths: AppPaths, headless: HeadlessHandle, log_store: logs::LogStore, ) -> CoreResult<Arc<AppState>> {
+    info!("Starting Hoshi Core initialization...");
+    let _ = std::fs::remove_dir_all(&paths.thumbnails);
+    paths.ensure_dirs().map_err(|e| core_err!(Internal, "error.system.setup_failed", e))?;
+
+    info!("Initializing unified database...");
+    let db_manager = db::DatabaseManager::new(&paths).await?;
+
+    let http_client = build_http_client()?;
 
     info!("Loading extensions from disk...");
     let mut extension_manager = extensions::ExtensionManager::new(&paths, http_client.clone())
