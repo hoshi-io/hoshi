@@ -19,6 +19,7 @@ use crate::extensions::types::CompatLayer;
 use crate::headless::{HeadlessHandle, HeadlessOptions};
 
 const SCRIPT_DEADLINE: std::time::Duration = std::time::Duration::from_secs(25);
+const LIST_DEADLINE: std::time::Duration = std::time::Duration::from_secs(90);
 const HEADLESS_FETCH_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
 const MAX_SLEEP_MS: u64 = 30_000;
 
@@ -192,7 +193,11 @@ pub(crate) async fn execute_in_quickjs(
     );
 
     let headless_available = headless.is_available();
-    let deadline = std::time::Instant::now() + SCRIPT_DEADLINE;
+    let limit = match function_name.as_str() {
+        "findEpisodes" | "findChapters" => LIST_DEADLINE,
+        _ => SCRIPT_DEADLINE,
+    };
+    let deadline = std::time::Instant::now() + limit;
     let bridge = NativeBridge {
         rt: tokio::runtime::Handle::current(),
         http_client,
