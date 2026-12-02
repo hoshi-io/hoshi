@@ -25,12 +25,7 @@ impl SearchService {
             params.r#type.as_deref().unwrap_or("anime")
         );
 
-        let tracker_name = match params.tracker.as_deref().unwrap_or("anilist") {
-            "mal"   => "mal",
-            "kitsu" => "kitsu",
-            "simkl" => "simkl",
-            _       => "anilist",
-        };
+        let tracker_name = params.tracker.as_deref().unwrap_or("anilist");
 
         let provider = state.tracker_registry.get(tracker_name)
             .or_else(|| state.tracker_registry.get("anilist"))

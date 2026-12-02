@@ -108,6 +108,7 @@ impl DiscoverService {
             "mal" => ("mal", "trending"),
             "shikimori" => ("shikimori", "trending"),
             "kitsu" => ("kitsu", "popularityRank"),
+            "simkl" => ("simkl", "trending"),
             _ => ("anilist", "TRENDING_DESC"),
         };
         let query = DiscoverQuery::Tracker {

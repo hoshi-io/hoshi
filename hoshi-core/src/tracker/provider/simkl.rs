@@ -3,6 +3,8 @@ use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
+use std::sync::LazyLock;
+use regex::Regex;
 
 use crate::content::models::{
     Character, ContentType, EpisodeData, Metadata, StaffMember, Status,
@@ -37,6 +39,10 @@ struct SimklIds {
     mal: Option<Value>,
     #[serde(default)]
     anidb: Option<Value>,
+    #[serde(default)]
+    anilist: Option<Value>,
+    #[serde(default)]
+    kitsu: Option<Value>,
 }
 
 impl SimklIds {
@@ -74,6 +80,8 @@ impl SimklIds {
         insert("tvdb", &self.tvdb);
         insert("mal", &self.mal);
         insert("anidb", &self.anidb);
+        insert("anilist", &self.anilist);
+        insert("kitsu", &self.kitsu);
         map
     }
 }
@@ -110,7 +118,7 @@ struct SimklMediaObject {
     genres: Option<Vec<String>>,
     #[serde(default)]
     status: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "lenient_runtime")]
     runtime: Option<i32>,
     // "Originating TV station / streamer" per SIMKL's docs — NOT the
     // production studio. Kept only as a fallback for content types (e.g.
@@ -126,10 +134,14 @@ struct SimklMediaObject {
     total_episodes: Option<i32>,
     #[serde(default)]
     anime_type: Option<String>, // tv, special, ova, movie, music video, ona
-    #[serde(default)]
+    // Search results call it title_en; every season shares `title`, so this tells them apart.
+    #[serde(default, alias = "title_en")]
     en_title: Option<String>,
     #[serde(default)]
     first_aired: Option<String>,
+    // Trending lists give "MM/DD/YYYY" here instead of first_aired.
+    #[serde(default)]
+    release_date: Option<String>,
     #[serde(default)]
     #[allow(dead_code)] // part of the API shape, not used yet
     ended: Option<bool>,
@@ -140,10 +152,14 @@ struct SimklMediaObject {
 impl SimklMediaObject {
     fn into_tracker_media(self) -> TrackerMedia {
         let mut alt_titles = Vec::new();
-        if let Some(en) = &self.en_title {
+        // SIMKL gives every season the same romaji title; only the English one says which.
+        let romaji = with_season_markers(&self.title, self.en_title.as_deref());
+        let mut title_i18n = HashMap::from([("romaji".to_string(), romaji)]);
+        if let Some(en) = self.en_title.as_ref().filter(|en| !en.is_empty()) {
             if en != &self.title {
                 alt_titles.push(en.clone());
             }
+            title_i18n.insert("english".to_string(), en.clone());
         }
 
         TrackerMedia {
@@ -157,7 +173,7 @@ impl SimklMediaObject {
             content_type: ContentType::Anime,
             title: self.title,
             alt_titles,
-            title_i18n: HashMap::new(),
+            title_i18n,
             synopsis: self.overview,
             cover_image: self
                 .poster
@@ -171,7 +187,10 @@ impl SimklMediaObject {
             genres: self.genres.unwrap_or_default(),
             tags: Vec::new(),
             nsfw: false,
-            release_date: self.first_aired.or_else(|| self.year.map(|y| y.to_string())),
+            release_date: self
+                .first_aired
+                .or_else(|| self.release_date.as_deref().and_then(us_date_to_iso))
+                .or_else(|| self.year.map(|y| y.to_string())),
             end_date: None,
             rating: self.ratings.and_then(|r| r.simkl).and_then(|s| s.rating),
             trailer_url: None,
@@ -187,6 +206,45 @@ impl SimklMediaObject {
             episode_duration: self.runtime,
         }
     }
+}
+
+/// Season ("S3", "Season 3", "3rd Season") and part ("(part 2)") markers at the end of a title.
+fn season_markers(title: &str) -> (Option<&str>, Option<&str>) {
+    static MARKERS: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?i)(\bS\d+|\bseason \d+|\b\d+(?:st|nd|rd|th) season)?\s*(\(?\bpart \d+\)?)?$").unwrap()
+    });
+    let Some(caps) = MARKERS.captures(title.trim_end()) else { return (None, None) };
+    (caps.get(1).map(|m| m.as_str()), caps.get(2).map(|m| m.as_str()))
+}
+
+/// Copies the English title's season/part markers onto `title` where it lacks them.
+fn with_season_markers(title: &str, en_title: Option<&str>) -> String {
+    let Some(en) = en_title else { return title.to_string() };
+    let (en_season, en_part) = season_markers(en);
+    let (season, part) = season_markers(title);
+    let mut out = title.trim_end().to_string();
+    if let (Some(m), None, None) = (en_season, season, part) {
+        out = format!("{out} {m}");
+    }
+    if let (Some(m), None) = (en_part, part) {
+        out = format!("{out} {m}");
+    }
+    out
+}
+
+/// Full items give minutes as a number, trending lists as "25m".
+fn lenient_runtime<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<i32>, D::Error> {
+    Ok(match Option::<Value>::deserialize(d)? {
+        Some(Value::Number(n)) => n.as_i64().map(|n| n as i32),
+        Some(Value::String(s)) => s.trim_end_matches('m').trim().parse().ok(),
+        _ => None,
+    })
+}
+
+fn us_date_to_iso(date: &str) -> Option<String> {
+    let mut parts = date.split('/');
+    let (m, d, y) = (parts.next()?, parts.next()?, parts.next()?);
+    Some(format!("{y}-{m:0>2}-{d:0>2}"))
 }
 
 #[derive(Debug, Deserialize)]
@@ -494,12 +552,29 @@ impl TrackerProvider for SimklProvider {
         _status: Option<&str>,
         _tags: Option<&[String]>,
     ) -> CoreResult<Vec<TrackerMedia>> {
-        let query = query.unwrap_or_default();
+        let query = query.map(str::trim).unwrap_or_default();
+        let limit = limit.clamp(1, 50);
 
-        let resp = self
-            .client
-            .get(format!("{SIMKL_API_BASE}/search/anime"))
-            .query(&[("q", query), ("client_id", SIMKL_CLIENT_ID)])
+        // SIMKL search needs text; with none, show what's trending instead.
+        let request = if query.is_empty() {
+            self.client
+                .get(format!("{SIMKL_API_BASE}/anime/trending/week"))
+                .query(&[
+                    ("extended", "title,slug,overview,metadata,tmdb,genres"),
+                    ("client_id", SIMKL_CLIENT_ID),
+                ])
+        } else {
+            self.client
+                .get(format!("{SIMKL_API_BASE}/search/anime"))
+                .query(&[
+                    ("q", query),
+                    ("page", &page.max(1).to_string()),
+                    ("limit", &limit.to_string()),
+                    ("client_id", SIMKL_CLIENT_ID),
+                ])
+        };
+
+        let resp = request
             .header(
                 "User-Agent",
                 format!("{}/{}", SIMKL_APP_NAME, SIMKL_APP_VERSION),
@@ -521,11 +596,12 @@ impl TrackerProvider for SimklProvider {
         let results: Vec<SimklMediaObject> = serde_json::from_str(&raw)
             .map_err(|e| CoreError::Parse(format!("failed to parse SIMKL search results: {e}")))?;
 
-        let start = page.saturating_sub(1).saturating_mul(limit.max(1));
+        // Trending comes as one list, so page it here; search pages server-side.
+        let start = if query.is_empty() { page.saturating_sub(1) * limit } else { 0 };
         let media = results
             .into_iter()
             .skip(start)
-            .take(limit.max(1))
+            .take(limit)
             .map(SimklMediaObject::into_tracker_media)
             .collect();
 
