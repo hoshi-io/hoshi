@@ -3,7 +3,7 @@
     import type { AnimeProgress } from "@/api/progress/types";
     import { i18n } from "@/stores/i18n.svelte.js";
     import ResponsiveSelect from "@/components/common/ResponsiveSelect.svelte";
-    import {scrollIfResume, useEpisodeList} from "@/components/content/episodeGrid.svelte.js";
+    import {useEpisodeList} from "@/components/content/episodeGrid.svelte.js";
     import EpisodeCard from "@/components/card/EpisodeCard.svelte";
     import Check from 'phosphor-svelte/lib/CheckIcon';
     import type { ResumeTarget } from "@/app/content.svelte";
@@ -63,7 +63,6 @@
         {#each list.visible as row (row.number)}
             <a
                     href={row.href}
-                    use:scrollIfResume={row.isResume}
                     title={row.title ?? row.label}
                     class="relative flex h-16 flex-col justify-center overflow-hidden rounded-md border px-3 transition-colors hover:bg-muted/50
                            {row.isResume ? 'border-primary/60 bg-primary/10' : 'border-border/40 bg-muted/20'}
@@ -87,7 +86,7 @@
     {:else}
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-3 gap-y-6">
         {#each list.visible as row (row.number)}
-            <div use:scrollIfResume={row.isResume}>
+            <div>
                 <EpisodeCard
                         stacked
                         nativeImg

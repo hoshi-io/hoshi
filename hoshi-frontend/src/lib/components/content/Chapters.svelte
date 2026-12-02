@@ -191,14 +191,6 @@
             if (token === loadToken) loading = false;
         }
     }
-
-    function scrollIfResume(node: HTMLElement, isResume: boolean) {
-        if (isResume) {
-            requestAnimationFrame(() => {
-                node.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            });
-        }
-    }
 </script>
 
 <div class="space-y-4">
@@ -313,7 +305,6 @@
                 {@const title = chapter.title?.trim() ? chapter.title : null}
 
                 <a
-                        use:scrollIfResume={isResume}
                         href={url}
                         class="group flex items-center gap-3 px-3 py-2.5 rounded-sm border transition-all duration-200
                         {isRead

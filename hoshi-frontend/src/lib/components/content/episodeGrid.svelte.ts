@@ -22,15 +22,6 @@ function formatTimestamp(seconds: number): string {
     return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
-/** Svelte action: scrolls the node into view when `isResume` is true. */
-export function scrollIfResume(node: HTMLElement, isResume: boolean) {
-    const scroll = (on: boolean) => {
-        if (on) requestAnimationFrame(() => node.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
-    };
-    scroll(isResume);
-    return { update: scroll };
-}
-
 type BaseEpisode = {
     number: number;
     title: string | null;
