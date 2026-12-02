@@ -609,6 +609,16 @@ fn spawn_event_loop(
             warn!(?e, "failed to observe eof-reached, eof events disabled");
         }
 
+        for (id, (name, format)) in [
+            ("video-codec", libmpv2::Format::String),
+            ("hwdec-current", libmpv2::Format::String),
+            ("width", libmpv2::Format::Int64),
+            ("height", libmpv2::Format::Int64),
+        ].into_iter().enumerate() {
+            let _ = mpv.observe_property(name, format, 5 + id as u64);
+        }
+
+        let mut video: HashMap<&str, String> = HashMap::new();
         let mut last_video = None;
         loop {
             match mpv.wait_event(1.0) {
@@ -655,13 +665,22 @@ fn spawn_event_loop(
                         }
                     }
                 }
-                Some(Ok(libmpv2::events::Event::VideoReconfig)) => {
-                    let get = |p: &str| mpv.get_property::<String>(p).unwrap_or_else(|_| "unknown".into());
-                    let video = (get("video-codec"), get("hwdec-current"), get("width"), get("height"));
-                    if last_video.as_ref() != Some(&video) {
-                        let (codec, hwdec, w, h) = &video;
-                        info!(%codec, resolution = %format!("{w}x{h}"), %hwdec, "Video decoding");
-                        last_video = Some(video);
+                Some(Ok(libmpv2::events::Event::PropertyChange { name, change, .. }))
+                    if matches!(name, "video-codec" | "hwdec-current" | "width" | "height") =>
+                {
+                    let value = match change {
+                        libmpv2::events::PropertyData::Str(s) => s.to_string(),
+                        libmpv2::events::PropertyData::Int64(n) => n.to_string(),
+                        _ => continue,
+                    };
+                    video.insert(name, value);
+                    let get = |k: &str| video.get(k).cloned();
+                    let current = (get("video-codec"), get("hwdec-current"), get("width"), get("height"));
+                    if let (Some(codec), Some(hwdec), Some(w), Some(h)) = &current {
+                        if last_video.as_ref() != Some(&current) {
+                            info!(%codec, resolution = %format!("{w}x{h}"), %hwdec, "Video decoding");
+                            last_video = Some(current);
+                        }
                     }
                 }
                 Some(Ok(libmpv2::events::Event::Shutdown)) => break,
