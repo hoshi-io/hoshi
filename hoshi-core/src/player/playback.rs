@@ -533,6 +533,11 @@ impl PlaybackHandle {
         self.require_mpv().await
     }
 
+    /// Like `mpv_handle`, without logging: for callers that expect mpv may not be up yet.
+    pub async fn mpv_if_ready(&self) -> Option<Arc<Mpv>> {
+        self.inner.read().await.clone()
+    }
+
     /// Current frame as RGB; `with_subs` burns in the visible subtitles.
     pub async fn screenshot(&self, with_subs: bool) -> CoreResult<image::RgbImage> {
         let mpv = self.require_mpv().await?;

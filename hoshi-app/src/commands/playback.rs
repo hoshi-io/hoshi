@@ -82,7 +82,7 @@ pub async fn wait_for_player_ready(
     state: State<'_, Arc<AppState>>,
     ready_notify: State<'_, crate::player_surface::PlayerReadyNotify>,
 ) -> Result<(), CoreError> {
-    if state.playback.mpv_handle().await.is_err() {
+    if state.playback.mpv_if_ready().await.is_none() {
         ready_notify.0.notified().await;
     }
     Ok(())

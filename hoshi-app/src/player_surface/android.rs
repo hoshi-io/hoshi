@@ -1,7 +1,7 @@
 use std::sync::{Mutex, OnceLock};
 
 use jni::objects::{GlobalRef, JClass, JObject};
-use jni::JNIEnv;
+use jni::{JNIEnv, JavaVM};
 use tauri::{AppHandle, Manager, Wry};
 use tracing::{error, info, warn};
 
@@ -22,11 +22,16 @@ unsafe extern "C" {
 }
 
 static JVM_REGISTERED: Once = Once::new();
+static JVM: OnceLock<JavaVM> = OnceLock::new();
+
+/// The `PlayerSurfaceView`, to cover mpv's last frame when nothing is playing.
+static SURFACE_VIEW: Mutex<Option<GlobalRef>> = Mutex::new(None);
 
 fn ensure_jvm_registered(env: &JNIEnv) {
     JVM_REGISTERED.call_once(|| {
         if let Ok(vm) = env.get_java_vm() {
             let vm_ptr = vm.get_java_vm_pointer() as *mut c_void;
+            let _ = JVM.set(vm);
             let ret = unsafe { av_jni_set_java_vm(vm_ptr, std::ptr::null_mut()) };
             if ret < 0 {
                 error!("av_jni_set_java_vm failed: {ret}");
@@ -50,7 +55,41 @@ pub fn attach(app: &AppHandle<Wry>) {
     )));
 }
 
+/// mpv's SurfaceView keeps its last buffer after stop/EOF/errors; cover it
+/// with the view's background until a file loads again.
+fn spawn_surface_watcher(state: &std::sync::Arc<hoshi_core::AppState>) {
+    static STARTED: Once = Once::new();
+    let mut visible = state.playback.subscribe_surface();
+    STARTED.call_once(|| {
+        tauri::async_runtime::spawn(async move {
+            while visible.changed().await.is_ok() {
+                let shown = *visible.borrow_and_update();
+                set_video_visible(shown);
+            }
+        });
+    });
+}
+
+fn set_video_visible(visible: bool) {
+    let Some(vm) = JVM.get() else { return };
+    let Some(view) = SURFACE_VIEW.lock().unwrap().clone() else { return };
+    let mut env = match vm.attach_current_thread() {
+        Ok(env) => env,
+        Err(e) => {
+            warn!(?e, "failed to attach thread to JVM to toggle the video cover");
+            return;
+        }
+    };
+    if let Err(e) = env.call_method(&view, "setVideoVisible", "(Z)V", &[visible.into()]) {
+        warn!(?e, "failed to toggle the video cover");
+        let _ = env.exception_clear();
+    }
+}
+
 pub fn flush_pending_surface() {
+    if let Some(state) = app_state() {
+        spawn_surface_watcher(&state);
+    }
     let Some((global, wid)) = PENDING_SURFACE.lock().unwrap().take() else {
         return;
     };
@@ -95,11 +134,14 @@ fn app_state() -> Option<std::sync::Arc<hoshi_core::AppState>> {
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_ninelfx_hoshi_PlayerSurfaceView_nativeSurfaceCreated<'local>(
-    mut env: JNIEnv<'local>,
-    _class: JClass<'local>,
+    env: JNIEnv<'local>,
+    view: JObject<'local>,
     surface: JObject<'local>,
 ) {
     ensure_jvm_registered(&env);
+    if let Ok(view) = env.new_global_ref(&view) {
+        *SURFACE_VIEW.lock().unwrap() = Some(view);
+    }
     let global = match env.new_global_ref(&surface) {
         Ok(g) => g,
         Err(e) => {
@@ -116,7 +158,7 @@ pub extern "system" fn Java_com_ninelfx_hoshi_PlayerSurfaceView_nativeSurfaceCre
     };
 
     tauri::async_runtime::spawn(async move {
-        let result = if state.playback.mpv_handle().await.is_ok() {
+        let result = if state.playback.mpv_if_ready().await.is_some() {
             state.playback.attach_surface(wid).await
         } else {
             let init_result = state

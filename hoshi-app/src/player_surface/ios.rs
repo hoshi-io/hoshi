@@ -40,7 +40,7 @@ fn notify_ready() {
 
 fn hand_to_mpv(state: std::sync::Arc<hoshi_core::AppState>, wid: i64) {
     tauri::async_runtime::spawn(async move {
-        let result = if state.playback.mpv_handle().await.is_ok() {
+        let result = if state.playback.mpv_if_ready().await.is_some() {
             state.playback.attach_surface(wid).await
         } else {
             state
@@ -88,7 +88,7 @@ pub extern "C" fn hoshi_player_surface_destroyed() {
     PENDING_LAYER.lock().unwrap().take();
     let Some(state) = app_state() else { return };
     tauri::async_runtime::spawn(async move {
-        if state.playback.mpv_handle().await.is_err() {
+        if state.playback.mpv_if_ready().await.is_none() {
             return;
         }
         if let Err(e) = state.playback.detach_surface().await {

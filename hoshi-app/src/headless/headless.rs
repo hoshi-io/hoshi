@@ -16,7 +16,9 @@ use crate::headless::headless_plugin::{CreatePayload, HeadlessPluginExt};
 use tokio::sync::oneshot;
 
 use hoshi_core::error::{CoreError, CoreResult};
-use hoshi_core::headless::{blocked_url_patterns, init_script, CapturedRequest, Cookie, HeadlessBrowser, HeadlessOptions, HeadlessResponse};
+use hoshi_core::headless::{init_script, CapturedRequest, Cookie, HeadlessBrowser, HeadlessOptions, HeadlessResponse};
+#[cfg(not(mobile))]
+use hoshi_core::headless::blocked_url_patterns;
 
 const DEFAULT_TIMEOUT_MS: u64 = 15_000;
 

@@ -142,10 +142,10 @@ fn spawn_render_context_supervisor(
     tauri::async_runtime::spawn(async move {
         loop {
             let mpv = loop {
-                match state.playback.mpv_handle().await {
-                    Ok(mpv) => break mpv,
-                    Err(e) => {
-                        debug!(error = ?e, "mpv not initialized yet; waiting for initialize_player");
+                match state.playback.mpv_if_ready().await {
+                    Some(mpv) => break mpv,
+                    None => {
+                        debug!("mpv not initialized yet; waiting for initialize_player");
                         ready_notify.notified().await;
                     }
                 }

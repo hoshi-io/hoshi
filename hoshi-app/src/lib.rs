@@ -1,4 +1,5 @@
 use tauri::{Manager, Emitter, async_runtime};
+#[cfg(any(windows, target_os = "linux"))]
 use tauri_plugin_deep_link::DeepLinkExt;
 use tokio::sync::RwLock;
 use tracing_subscriber::layer::SubscriberExt;

@@ -54,6 +54,16 @@ class PlayerSurfaceView(context: Context) : SurfaceView(context), SurfaceHolder.
     nativeSurfaceDestroyed()
   }
 
+  /**
+   * Called from Rust when playback stops, ends or fails (false) and when a
+   * file loads (true). The view's background is drawn above its surface, so
+   * black hides the last frame mpv left on it without touching the surface.
+   */
+  @Suppress("unused")
+  fun setVideoVisible(visible: Boolean) {
+    post { setBackgroundColor(if (visible) android.graphics.Color.TRANSPARENT else android.graphics.Color.BLACK) }
+  }
+
   private external fun nativeSurfaceCreated(surface: Surface)
   private external fun nativeSurfaceDestroyed()
 }
