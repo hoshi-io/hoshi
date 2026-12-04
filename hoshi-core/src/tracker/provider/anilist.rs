@@ -5,7 +5,7 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::time::Duration as StdDuration;
 
-use crate::content::models::{Character, ContentType, Metadata, StaffMember, Status};
+use crate::content::models::{Character, ContentType, StaffMember, Status};
 use crate::error::{CoreError, CoreResult};
 use crate::schedule::types::AiringEpisode;
 
@@ -801,10 +801,6 @@ impl TrackerProvider for AniListProvider {
 
     fn map_status(&self, status: &str) -> Option<Status> {
         Some(Self::normalize_status(status))
-    }
-
-    fn to_core_metadata(&self, cid: &str, media: &TrackerMedia) -> Metadata {
-        Metadata { external_ids: json!({}), ..super::core_metadata(self, cid, media) }
     }
 
     async fn fetch_airing_schedule(

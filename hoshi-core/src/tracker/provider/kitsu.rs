@@ -1,4 +1,4 @@
-use crate::content::models::{Character, ContentType, Metadata, StaffMember, Status};
+use crate::content::models::{Character, ContentType, StaffMember, Status};
 use crate::error::{CoreError, CoreResult};
 use super::http_status_error;
 use async_trait::async_trait;
@@ -779,9 +779,5 @@ impl TrackerProvider for KitsuProvider {
 
     fn map_status(&self, status: &str) -> Option<Status> {
         Some(Self::normalize_status(status))
-    }
-
-    fn to_core_metadata(&self, cid: &str, media: &TrackerMedia) -> Metadata {
-        Metadata { external_ids: json!({}), ..super::core_metadata(self, cid, media) }
     }
 }

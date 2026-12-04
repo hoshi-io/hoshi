@@ -2,7 +2,7 @@ pub(crate) use super::{
     TokenData, TrackerAuthConfig, TrackerMedia, TrackerProvider, TrackerRelation, UpdateEntryParams,
     UserListEntry,
 };
-use crate::content::models::{ContentType, Metadata, StaffMember, Status};
+use crate::content::models::{ContentType, StaffMember, Status};
 use crate::error::{CoreError, CoreResult};
 use super::http_status_error;
 use async_trait::async_trait;
@@ -10,7 +10,6 @@ use chrono::Utc;
 use reqwest::Client;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
-use serde_json::json;
 use std::collections::{HashMap, HashSet};
 
 /// Official MAL API: only for calls that need the user's OAuth token.
@@ -718,10 +717,6 @@ impl TrackerProvider for MalProvider {
 
     fn map_status(&self, status: &str) -> Option<Status> {
         Some(Self::normalize_status(status))
-    }
-
-    fn to_core_metadata(&self, cid: &str, media: &TrackerMedia) -> Metadata {
-        Metadata { external_ids: json!({}), ..super::core_metadata(self, cid, media) }
     }
 }
 
