@@ -2,7 +2,7 @@ use tracing::{error, info, instrument, warn};
 use crate::core_err;
 use crate::error::{CoreError, CoreResult};
 use crate::state::AppState;
-use crate::users::repository::UserRepo;
+use crate::users::repository::UserRepository;
 use crate::users::password::{hash_password, verify_password};
 use crate::users::types::{
     ChangePasswordBody, DeleteUserBody, UpdateUserBody,
@@ -13,12 +13,12 @@ pub struct UserService;
 
 impl UserService {
     pub async fn get_all_users(state: &AppState) -> CoreResult<Vec<UserResponse>> {
-        UserRepo::get_all_users(state.pool()).await
+        UserRepository::get_all_users(state.pool()).await
     }
 
     #[instrument(skip(state))]
     pub async fn get_me(state: &AppState, user_id: i32) -> CoreResult<UserPrivate> {
-        let user = UserRepo::get_user_by_id(state.pool(), user_id)
+        let user = UserRepository::get_user_by_id(state.pool(), user_id)
             .await?
             .ok_or_else(|| {
                 warn!("User not found in session");
@@ -55,7 +55,7 @@ impl UserService {
             None
         };
 
-        let changes = UserRepo::update_user(state.pool(), id, &updates, password_hash_update).await?;
+        let changes = UserRepository::update_user(state.pool(), id, &updates, password_hash_update).await?;
 
         if changes > 0 {
             info!("User profile updated successfully");
@@ -67,7 +67,7 @@ impl UserService {
 
     #[instrument(skip(state, body), fields(id = id))]
     pub async fn delete_user(state: &AppState, id: i32, body: DeleteUserBody) -> CoreResult<()> {
-        let (_, password_hash) = UserRepo::get_user_credentials(state.pool(), id)
+        let (_, password_hash) = UserRepository::get_user_credentials(state.pool(), id)
             .await?
             .ok_or_else(|| CoreError::NotFound("error.user.not_found".into()))?;
 
@@ -83,7 +83,7 @@ impl UserService {
             }
         }
 
-        let success = UserRepo::delete_user(state.pool(), id).await?;
+        let success = UserRepository::delete_user(state.pool(), id).await?;
         if success {
             info!("User account deleted successfully");
             Ok(())
@@ -99,7 +99,7 @@ impl UserService {
         id: i32,
         body: ChangePasswordBody,
     ) -> CoreResult<bool> {
-        let password_hash = UserRepo::get_password_hash(state.pool(), id).await?;
+        let password_hash = UserRepository::get_password_hash(state.pool(), id).await?;
 
         if let Some(hash_str) = password_hash {
             let curr_pass = body.current_password.as_ref().ok_or_else(|| {
@@ -121,7 +121,7 @@ impl UserService {
             _ => None,
         };
 
-        UserRepo::update_password(state.pool(), id, new_hash).await?;
+        UserRepository::update_password(state.pool(), id, new_hash).await?;
         info!("User password changed successfully");
         Ok(has_new_password)
     }
@@ -143,7 +143,7 @@ impl UserService {
             return Err(CoreError::BadRequest("error.user.image_too_large".into()));
         }
 
-        UserRepo::update_avatar(state.pool(), id, Some(data), Some(mime)).await?;
+        UserRepository::update_avatar(state.pool(), id, Some(data), Some(mime)).await?;
         info!("User avatar updated successfully");
         Ok(())
     }
@@ -151,7 +151,7 @@ impl UserService {
 
     #[instrument(skip(state))]
     pub async fn delete_avatar(state: &AppState, id: i32) -> CoreResult<()> {
-        UserRepo::update_avatar(state.pool(), id, None, None).await?;
+        UserRepository::update_avatar(state.pool(), id, None, None).await?;
         info!(user_id = id, "User avatar deleted successfully");
         Ok(())
     }

@@ -5,9 +5,9 @@ use tracing::{debug, instrument};
 use crate::error::{CoreError, CoreResult};
 use crate::users::types::{UpdateUserBody, UserAuthData, UserModel, UserResponse};
 
-pub struct UserRepo;
+pub struct UserRepository;
 
-impl UserRepo {
+impl UserRepository {
     #[instrument(skip(pool))]
     pub async fn get_user_by_id(pool: &SqlitePool, id: i32) -> CoreResult<Option<UserModel>> {
         debug!(id = id, "Fetching user by ID");

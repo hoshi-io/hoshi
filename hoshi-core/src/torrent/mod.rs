@@ -1,5 +1,5 @@
 pub mod handle;
-pub mod choices;
+pub mod repository;
 mod service;
 pub mod mpv_protocol;
 pub mod types;

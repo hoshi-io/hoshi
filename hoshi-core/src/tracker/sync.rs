@@ -4,7 +4,7 @@ use crate::config::repository::ConfigRepository;
 use crate::content::models::ContentType;
 use crate::state::AppState;
 use crate::tracker::repository::TrackerRepository;
-use crate::users::repository::UserRepo;
+use crate::users::repository::UserRepository;
 use crate::list::merge::MergeService;
 use crate::tracker::types::TrackerIntegration;
 use crate::tracker::service::TrackerService;
@@ -18,7 +18,7 @@ impl StartupSyncService {
         tokio::spawn(async move {
             tokio::time::sleep(std::time::Duration::from_secs(10)).await;
 
-            let users = match UserRepo::get_all_users(&state.pool).await {
+            let users = match UserRepository::get_all_users(&state.pool).await {
                 Ok(u) => u,
                 Err(e) => { error!(error = ?e, "Startup sync: failed to fetch users"); return; }
             };

@@ -1,26 +1,13 @@
 use chrono::Utc;
-use serde::Serialize;
 use sqlx::SqlitePool;
 
 use crate::error::CoreResult;
 use crate::torrent::handle::magnet_key;
+use crate::torrent::types::TorrentChoice;
 
-/// A torrent that played an episode, enough to start it again without a search.
-#[derive(Debug, Clone, Serialize, sqlx::FromRow)]
-#[serde(rename_all = "camelCase")]
-pub struct TorrentChoice {
-    pub torrent_id: String,
-    pub title: String,
-    pub magnet: String,
-    pub is_pack: bool,
-    /// Saved for this exact episode (otherwise it's a pack saved for another one).
-    #[sqlx(default)]
-    pub exact: bool,
-}
+pub struct TorrentRepository;
 
-pub struct TorrentChoiceRepository;
-
-impl TorrentChoiceRepository {
+impl TorrentRepository {
     /// This episode's own choice, else the most recent pack used for the show on this source.
     pub async fn find(pool: &SqlitePool, user_id: i32, cid: &str, ext: &str, episode: u32) -> CoreResult<Option<TorrentChoice>> {
         let row = sqlx::query_as::<_, TorrentChoice>(
@@ -74,9 +61,7 @@ impl TorrentChoiceRepository {
             .await?;
         Ok(())
     }
-}
 
-impl TorrentChoiceRepository {
     pub async fn usages(pool: &SqlitePool, user_id: i32) -> CoreResult<Vec<(String, String, u32)>> {
         let rows = sqlx::query_as::<_, (String, String, u32)>(
             "SELECT info_hash, cid, episode FROM torrent_choices WHERE user_id = ? ORDER BY episode",

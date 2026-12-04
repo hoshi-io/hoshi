@@ -5,7 +5,7 @@ use crate::auth::types::{LoginRequest, RegisterRequest, UserInfo};
 use crate::core_err;
 use crate::error::{CoreError, CoreResult};
 use crate::state::AppState;
-use crate::users::repository::UserRepo;
+use crate::users::repository::UserRepository;
 use crate::users::password::{hash_password, verify_password};
 
 pub struct AuthService;
@@ -18,7 +18,7 @@ impl AuthService {
             return Err(CoreError::BadRequest("error.auth.invalid_user_id".into()));
         }
 
-        let auth_data = UserRepo::find_auth_data_by_id(&state.pool, payload.user_id)
+        let auth_data = UserRepository::find_auth_data_by_id(&state.pool, payload.user_id)
             .await?
             .ok_or_else(|| {
                 warn!("Login rejected: user not found");
@@ -60,13 +60,15 @@ impl AuthService {
             return Err(CoreError::BadRequest("error.auth.username_required".into()));
         }
 
-        let password_hash = match payload.password.as_deref().map(str::trim).filter(|p| !p.is_empty()) {
+        let password = payload.password.as_deref().map(str::trim).filter(|p| !p.is_empty());
+        let has_password = password.is_some();
+        let password_hash = match password {
             Some(p) => Some(hash_password(p.to_string()).await
                 .map_err(|e| core_err!(Internal, "error.auth.hashing_failed", e))?),
             None => None,
         };
 
-        let user_id = UserRepo::create_user(&state.pool, &payload.username, password_hash).await?;
+        let user_id = UserRepository::create_user(&state.pool, &payload.username, password_hash).await?;
 
         info!(user_id = user_id, "New user registered");
         AuthRepository::set_active_user(&state.pool, Some(user_id as i32)).await?;
@@ -75,7 +77,7 @@ impl AuthService {
             id: user_id as i32,
             username: payload.username,
             avatar: None,
-            has_password: payload.password.as_deref().map(str::trim).filter(|p| !p.is_empty()).is_some(),
+            has_password,
         })
     }
 
@@ -90,7 +92,7 @@ impl AuthService {
             return Ok(None);
         };
 
-        let Some(auth_data) = UserRepo::find_auth_data_by_id(&state.pool, user_id).await? else {
+        let Some(auth_data) = UserRepository::find_auth_data_by_id(&state.pool, user_id).await? else {
             return Ok(None);
         };
 

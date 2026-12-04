@@ -106,3 +106,16 @@ pub struct RankedTorrent {
     pub confidence: f32,
     pub reason: &'static str,
 }
+
+/// A torrent that played an episode, enough to start it again without a search.
+#[derive(Debug, Clone, Serialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct TorrentChoice {
+    pub torrent_id: String,
+    pub title: String,
+    pub magnet: String,
+    pub is_pack: bool,
+    /// Saved for this exact episode (otherwise it's a pack saved for another one).
+    #[sqlx(default)]
+    pub exact: bool,
+}

@@ -7,7 +7,8 @@ use hoshi_core::AppState;
 use hoshi_core::error::CoreError;
 use hoshi_core::extensions::types::TorrentSearchResult;
 use hoshi_core::torrent::TorrentService;
-use hoshi_core::torrent::choices::{TorrentChoice, TorrentChoiceRepository};
+use hoshi_core::torrent::repository::TorrentRepository;
+use hoshi_core::torrent::types::TorrentChoice;
 use tracing::warn;
 use hoshi_core::torrent::types::{
     TorrentCacheClearResult, TorrentCacheDeleteResult, TorrentCacheEntry, TorrentCacheUsage,
@@ -100,7 +101,7 @@ pub async fn start_torrent_stream(
     // Remember what played this episode, so coming back doesn't search again.
     if let (Some(cid), Some(ep)) = (&cid, episode) {
         let title = title.as_deref().unwrap_or(&content_id);
-        if let Err(e) = TorrentChoiceRepository::save(
+        if let Err(e) = TorrentRepository::save(
             &state.pool, user_id, cid, &id, ep, &content_id, title, &magnet, added.is_pack,
         ).await {
             warn!(error = ?e, "failed to save torrent choice");
@@ -124,7 +125,7 @@ pub async fn get_torrent_choice(
     episode: u32,
 ) -> Result<Option<TorrentChoice>, CoreError> {
     let user_id = require_auth(&session).await?;
-    TorrentChoiceRepository::find(&state.pool, user_id, &cid, &id, episode).await
+    TorrentRepository::find(&state.pool, user_id, &cid, &id, episode).await
 }
 
 #[tauri::command]
@@ -174,7 +175,7 @@ pub async fn list_torrent_cache(
 
     // Attach the shows/episodes each cached torrent played, from saved choices.
     let Ok(user_id) = require_auth(&session).await else { return Ok(entries) };
-    let usages = TorrentChoiceRepository::usages(&state.pool, user_id).await.unwrap_or_default();
+    let usages = TorrentRepository::usages(&state.pool, user_id).await.unwrap_or_default();
     let mut titles: HashMap<String, String> = HashMap::new();
     for entry in &mut entries {
         let mut by_cid: Vec<TorrentCacheUsage> = Vec::new();
