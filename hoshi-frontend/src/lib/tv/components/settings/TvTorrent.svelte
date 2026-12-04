@@ -5,12 +5,13 @@
     import RefreshCw from 'phosphor-svelte/lib/ArrowsClockwiseIcon';
     import Trash2 from 'phosphor-svelte/lib/TrashIcon';
     import { platform } from '@tauri-apps/plugin-os';
-    import { openPath } from '@tauri-apps/plugin-opener';
 
     import type { TorrentConfig } from '@/api/config/types';
-    import type { TorrentCacheEntry, TorrentStorageStats } from '@/api/torrent/types';
-    import { torrentApi } from '@/api/torrent/torrent';
     import { i18n } from '@/stores/i18n.svelte.js';
+    import {
+        GIB, t, formatBytes, bytesToGib, formatDate, parseList, withCurrent, resolutionOptions,
+        getCodecOptions, getBatchOptions, TTL_PRESETS, ttlLabel, stateLabel, stateClass, TorrentStorage
+    } from '@/app/torrentSettings.svelte.js';
     import TvSettingRow from '@/tv/components/TvSettingRow.svelte';
     import TvSwitch from '@/tv/components/TvSwitch.svelte';
     import TvSegmented from '@/tv/components/TvSegmented.svelte';
@@ -27,57 +28,9 @@
     const os = platform();
     const canOpenFolder = os !== 'android' && os !== 'ios';
 
-    const GIB = 1024 ** 3;
-
-    const t = (key: string, params?: Record<string, unknown>) =>
-        i18n.t(`settings.torrent_section.${key}`, params as Record<string, string | number>);
-
-    function formatBytes(bytes: number): string {
-        if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
-        const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-        const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
-        const value = bytes / 1024 ** i;
-        return `${value >= 100 || i === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[i]}`;
-    }
-
-    const bytesToGib = (b: number) => Math.round((b / GIB) * 100) / 100;
-
-    function parseList(raw: string): string[] {
-        const seen = new Set<string>();
-        for (const part of raw.split(',')) {
-            const v = part.trim();
-            if (v) seen.add(v);
-        }
-        return [...seen];
-    }
-
-    // Numeric settings are picked from presets instead of typed. The saved value is always
-    // included so a value set elsewhere (desktop) is shown and stays selected.
-    function withCurrent(presets: number[], current: number, label: (n: number) => string) {
-        const values = presets.includes(current) ? presets : [...presets, current].sort((a, b) => a - b);
-        return values.map((v) => ({ value: String(v), label: label(v) }));
-    }
-
     // -------------------------------------------------------------- options
-    const resolutionOptions = [
-        { value: '2160p', label: '2160p (4K)' },
-        { value: '1080p', label: '1080p' },
-        { value: '720p', label: '720p' },
-        { value: '480p', label: '480p' }
-    ];
-
-    const codecOptions = $derived([
-        { value: 'any', label: t('codec_any') },
-        { value: 'x265', label: 'HEVC (x265)' },
-        { value: 'x264', label: 'AVC (x264)' },
-        { value: 'av1', label: 'AV1' }
-    ]);
-
-    const batchOptions = $derived([
-        { value: 'any', label: t('batch_any') },
-        { value: 'batch', label: t('batch_required') },
-        { value: 'single', label: t('batch_excluded') }
-    ]);
+    const codecOptions = $derived(getCodecOptions());
+    const batchOptions = $derived(getBatchOptions());
 
     const rateLabel = (kbps: number) =>
         kbps === 0 ? t('unlimited') : kbps >= 1024 && kbps % 1024 === 0 ? `${kbps / 1024} MB/s` : `${kbps} KB/s`;
@@ -89,15 +42,6 @@
     const gbLabel = (g: number) => `${g} GB`;
     const maxDiskOptions = $derived(withCurrent([5, 10, 20, 50, 100, 200], bytesToGib(torrentConfig.maxDiskUsageBytes), gbLabel));
     const minFreeOptions = $derived(withCurrent([0, 1, 2, 5, 10, 20], bytesToGib(torrentConfig.minFreeDiskSpaceBytes), gbLabel));
-
-    const TTL_PRESETS = [0, 3600, 6 * 3600, 86400, 3 * 86400, 7 * 86400, 30 * 86400];
-
-    function ttlLabel(seconds: number): string {
-        if (seconds === 0) return t('ttl_none');
-        if (seconds % 86400 === 0) return t('ttl_days', { num: seconds / 86400 });
-        if (seconds % 3600 === 0) return t('ttl_hours', { num: seconds / 3600 });
-        return t('ttl_minutes', { num: Math.max(1, Math.round(seconds / 60)) });
-    }
 
     const ttlOptions = $derived(withCurrent(TTL_PRESETS, torrentConfig.finishedFileTtlSeconds, ttlLabel));
 
@@ -133,106 +77,14 @@
         'focus:ring-4 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background disabled:opacity-50';
 
     // -------------------------------------------------------------- storage
-    let stats = $state<TorrentStorageStats | null>(null);
-    let entries = $state<TorrentCacheEntry[]>([]);
-    let loading = $state(false);
-    let loadFailed = $state(false);
-    let actionFailed = $state(false);
-    let busyKey = $state<string | null>(null);
-    let clearing = $state(false);
-    let confirmClear = $state(false);
-    let expanded = $state<Record<string, boolean>>({});
-    let confirmTimer: ReturnType<typeof setTimeout> | null = null;
-
-    const sortedEntries = $derived([...entries].sort((a, b) => b.lastUsedMs - a.lastUsedMs));
-    const usedPct = $derived(
-        stats && torrentConfig.maxDiskUsageBytes > 0
-            ? Math.min(100, (stats.usedBytes / torrentConfig.maxDiskUsageBytes) * 100)
-            : 0
-    );
-
-    async function refresh() {
-        loading = true;
-        try {
-            const [s, list] = await Promise.all([torrentApi.getStorageStats(), torrentApi.listCache()]);
-            stats = s;
-            entries = list;
-            loadFailed = false;
-        } catch (e) {
-            console.error('Failed to load torrent storage', e);
-            loadFailed = true;
-        } finally {
-            loading = false;
-        }
-    }
-
-    async function deleteEntry(key: string) {
-        busyKey = key;
-        actionFailed = false;
-        try {
-            await torrentApi.deleteCacheEntry(key);
-        } catch (e) {
-            console.error('Failed to delete cache entry', e);
-            actionFailed = true;
-        } finally {
-            busyKey = null;
-            await refresh();
-        }
-    }
-
-    async function handleClearClick() {
-        if (!confirmClear) {
-            confirmClear = true;
-            if (confirmTimer) clearTimeout(confirmTimer);
-            confirmTimer = setTimeout(() => (confirmClear = false), 3000);
-            return;
-        }
-        if (confirmTimer) clearTimeout(confirmTimer);
-        confirmClear = false;
-        clearing = true;
-        actionFailed = false;
-        try {
-            await torrentApi.clearCache();
-        } catch (e) {
-            console.error('Failed to clear torrent cache', e);
-            actionFailed = true;
-        } finally {
-            clearing = false;
-            await refresh();
-        }
-    }
-
-    async function handleOpenFolder() {
-        try {
-            await openPath(await torrentApi.getCacheDir());
-        } catch (e) {
-            console.error('Failed to open torrent cache folder', e);
-        }
-    }
-
-    function toggleExpanded(key: string) {
-        expanded[key] = !expanded[key];
-    }
-
-    const stateLabel = (state: TorrentCacheEntry['state']) => t(`state_${state}`);
-
-    function stateClass(state: TorrentCacheEntry['state']): string {
-        switch (state) {
-            case 'active': return 'bg-primary/15 text-primary';
-            case 'seeding': return 'bg-emerald-500/15 text-emerald-500';
-            default: return 'bg-muted text-muted-foreground';
-        }
-    }
-
-    const formatDate = (ms: number) => (ms > 0 ? new Date(ms).toLocaleString() : '—');
+    const storage = new TorrentStorage();
+    const usedPct = $derived(storage.usedPct(torrentConfig.maxDiskUsageBytes));
 
     $effect(() => {
-        if (activeTab === 'torrent_storage') refresh();
+        if (activeTab === 'torrent_storage') storage.refresh();
     });
 
-    onDestroy(() => {
-        if (confirmTimer) clearTimeout(confirmTimer);
-    });
+    onDestroy(() => storage.destroy());
 </script>
 
 <div>
@@ -406,10 +258,10 @@
                 <div class="space-y-0.5">
                     <p class="text-lg font-bold">{t('storage_used')}</p>
                     <p class="text-sm tabular-nums text-muted-foreground">
-                        {#if stats}
-                            {t('storage_of', { used: formatBytes(stats.usedBytes), limit: formatBytes(torrentConfig.maxDiskUsageBytes) })}
-                            · {t('disk_free', { size: formatBytes(stats.freeBytes) })}
-                        {:else if loadFailed}
+                        {#if storage.stats}
+                            {t('storage_of', { used: formatBytes(storage.stats.usedBytes), limit: formatBytes(torrentConfig.maxDiskUsageBytes) })}
+                            · {t('disk_free', { size: formatBytes(storage.stats.freeBytes) })}
+                        {:else if storage.loadFailed}
                             {t('storage_load_failed')}
                         {:else}
                             …
@@ -425,13 +277,13 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-3 p-1">
-                    <button type="button" data-sn onclick={refresh} disabled={loading} class="{actionBtn} border-border bg-background">
-                        <RefreshCw class="size-4 {loading ? 'animate-spin' : ''}" />
+                    <button type="button" data-sn onclick={storage.refresh} disabled={storage.loading} class="{actionBtn} border-border bg-background">
+                        <RefreshCw class="size-4 {storage.loading ? 'animate-spin' : ''}" />
                         {t('refresh')}
                     </button>
 
                     {#if canOpenFolder}
-                        <button type="button" data-sn onclick={handleOpenFolder} class="{actionBtn} border-border bg-background">
+                        <button type="button" data-sn onclick={storage.openFolder} class="{actionBtn} border-border bg-background">
                             <FolderOpen class="size-4" />
                             {t('open_folder')}
                         </button>
@@ -440,43 +292,43 @@
                     <button
                             type="button"
                             data-sn
-                            onclick={handleClearClick}
-                            disabled={clearing || entries.length === 0}
-                            class="{actionBtn} {confirmClear
+                            onclick={storage.clear}
+                            disabled={storage.clearing || storage.entries.length === 0}
+                            class="{actionBtn} {storage.confirmClear
                                 ? 'border-destructive bg-destructive text-destructive-foreground'
                                 : 'border-border bg-background text-destructive'}"
                     >
                         <Trash2 class="size-4" />
-                        {confirmClear ? t('clear_cache_confirm') : t('clear_cache')}
+                        {storage.confirmClear ? t('clear_cache_confirm') : t('clear_cache')}
                     </button>
                 </div>
 
                 <p class="text-sm text-muted-foreground">{t('clear_cache_desc')}</p>
 
-                {#if actionFailed}
+                {#if storage.actionFailed}
                     <p class="text-sm text-destructive">{t('storage_action_failed')}</p>
                 {/if}
             </div>
 
             <!-- Cached torrents -->
             <div class="pt-8">
-                <p class="text-lg font-bold">{t('cache_entries', { num: entries.length })}</p>
+                <p class="text-lg font-bold">{t('cache_entries', { num: storage.entries.length })}</p>
 
-                {#if sortedEntries.length === 0}
+                {#if storage.sortedEntries.length === 0}
                     <p class="py-6 text-base text-muted-foreground">{t('cache_empty')}</p>
                 {:else}
                     <div class="mt-3 divide-y divide-border/40 overflow-hidden rounded-lg border border-border/50">
-                        {#each sortedEntries as entry (entry.key)}
+                        {#each storage.sortedEntries as entry (entry.key)}
                             <div class="px-3 py-2">
                                 <div class="flex items-center gap-3">
                                     <button
                                             type="button"
                                             data-sn
-                                            onclick={() => toggleExpanded(entry.key)}
-                                            aria-expanded={!!expanded[entry.key]}
+                                            onclick={() => storage.toggleExpanded(entry.key)}
+                                            aria-expanded={!!storage.expanded[entry.key]}
                                             class="flex min-w-0 flex-1 scroll-my-24 items-center gap-3 rounded-md px-2 py-2 text-left outline-none focus:bg-secondary focus:ring-4 focus:ring-primary"
                                     >
-                                        <ChevronRight class="size-5 shrink-0 text-muted-foreground transition-transform duration-200 {expanded[entry.key] ? 'rotate-90' : ''}" />
+                                        <ChevronRight class="size-5 shrink-0 text-muted-foreground transition-transform duration-200 {storage.expanded[entry.key] ? 'rotate-90' : ''}" />
                                         <div class="min-w-0">
                                             <p class="truncate text-base font-semibold">{entry.name}</p>
                                             <p class="text-sm text-muted-foreground">
@@ -496,8 +348,8 @@
                                             data-sn
                                             title={t('delete_entry')}
                                             aria-label={t('delete_entry')}
-                                            disabled={entry.state === 'active' || busyKey === entry.key || clearing}
-                                            onclick={() => deleteEntry(entry.key)}
+                                            disabled={entry.state === 'active' || storage.busyKey === entry.key || storage.clearing}
+                                            onclick={() => storage.deleteEntry(entry.key)}
                                             class="inline-flex size-12 shrink-0 scroll-my-24 items-center justify-center rounded-lg text-destructive outline-none
                                                    focus:bg-destructive/10 focus:ring-4 focus:ring-destructive/50 disabled:opacity-40"
                                     >
@@ -505,7 +357,7 @@
                                     </button>
                                 </div>
 
-                                {#if expanded[entry.key]}
+                                {#if storage.expanded[entry.key]}
                                     <ul class="mb-2 ml-10 mt-2 space-y-1.5">
                                         {#each entry.files as file (file.path)}
                                             <li class="flex items-center justify-between gap-4 text-sm">

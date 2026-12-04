@@ -1,12 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { integrationsApi } from "@/api/tracker/tracker";
-    import { listStore } from "@/app/list.svelte.js";
-    import type { TrackerInfo } from "@/api/tracker/types";
-    import { toast } from "svelte-sonner";
     import { fade } from "svelte/transition";
     import { i18n } from '@/stores/i18n.svelte.js';
-    import { onOpenUrl } from "@tauri-apps/plugin-deep-link";
     import { openUrl } from "@tauri-apps/plugin-opener";
     import Trash2 from 'phosphor-svelte/lib/TrashIcon';
     import Plus from 'phosphor-svelte/lib/PlusIcon';
@@ -23,7 +18,8 @@
     import { Label } from "@/components/ui/label";
     import { Switch } from "@/components/ui/switch";
     import { Spinner } from "@/components/ui/spinner";
-    import type { ListConfig, MergeStrategy } from "@/api/config/types";
+    import type { ListConfig } from "@/api/config/types";
+    import { TrackerSettings, getMergeStrategies, formatDate } from "@/app/trackerSettings.svelte.js";
     import ResponsiveSelect from "@/components/common/ResponsiveSelect.svelte";
     import SettingsSection from "@/components/settings/parts/SettingsSection.svelte";
     import SettingRow from "@/components/settings/parts/SettingRow.svelte";
@@ -36,229 +32,31 @@
         onSave: () => Promise<void> | void
     } = $props();
 
-    let trackers = $state<TrackerInfo[]>([]);
-    let loading = $state(true);
+    const connections = new TrackerSettings({
+        order: ['anilist', 'mal', 'kitsu', 'shikimori', 'mangabaka', 'mangaupdates']
+    });
+    const mergeStrategies = $derived(getMergeStrategies());
+
     let showRemoveTrackerAlert = $state(false);
     let trackerToRemove = $state<string | null>(null);
     let removingTracker = $state(false);
 
-    let showAddTrackerDialog = $state(false);
-    let newTrackerName = $state("");
-    let newTrackerDisplayName = $state("");
-    let newTrackerToken = $state("");
-
-    let newTrackerUsername = $state("");
-    let newTrackerPassword = $state("");
-    let newTrackerAuth = $state<any>(null);
-    let addingTracker = $state(false);
-
-    const mergeStrategies: { value: MergeStrategy; label: string }[] = [
-        { value: 'keepHighest', label: i18n.t("settings.trackers_section.conflict_score") },
-        { value: 'keepLocal', label: i18n.t("settings.trackers_section.conflict_local") },
-        { value: 'keepRemote', label: i18n.t("settings.trackers_section.conflict_remote") },
-        { value: 'keepLatest', label: i18n.t("settings.trackers_section.conflict_updated") },
-        { value: 'anilistFirst', label: i18n.t("settings.trackers_section.conflict_anilist") },
-        { value: 'malFirst', label: i18n.t("settings.trackers_section.conflict_mal") },
-        { value: 'kitsuFirst', label: i18n.t("settings.trackers_section.conflict_kitsu") },
-        { value: 'simklFirst', label: i18n.t("settings.trackers_section.conflict_simkl") },
-        { value: 'mangabakaFirst', label: i18n.t("settings.trackers_section.conflict_mangabaka") },
-        { value: 'mangaupdatesFirst', label: i18n.t("settings.trackers_section.conflict_mangaupdates") },
-        { value: 'shikimoriFirst', label: i18n.t("settings.trackers_section.conflict_shikimori") },
-    ];
-
-    function generateVerifier() {
-        const charset = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
-        let res = '';
-        const randomValues = new Uint8Array(64);
-        window.crypto.getRandomValues(randomValues);
-        for (let i = 0; i < 64; i++) {
-            res += charset[randomValues[i] % charset.length];
-        }
-        return res;
-    }
-
-    async function sha256Challenge(verifier: string): Promise<string> {
-        const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
-        let bin = '';
-        new Uint8Array(digest).forEach((b) => (bin += String.fromCharCode(b)));
-        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    }
-
     onMount(() => {
-        loadTrackers();
-
-        let unlistenAuth: (() => void) | undefined;
-
-        const setupAuthListener = async () => {
-            unlistenAuth = await onOpenUrl((urls) => {
-                for (const url of urls) {
-                    if (url.startsWith("hoshi://auth")) {
-                        const code = new URL(url).searchParams.get("code");
-                        if (code) {
-                            finalizeAuth(code);
-                            break;
-                        }
-                    }
-                }
-            });
-        };
-
-        setupAuthListener();
-
-        return () => {
-            if (unlistenAuth) unlistenAuth();
-        };
+        connections.load();
+        return connections.listenForAuthRedirect();
     });
 
-    async function loadTrackers() {
-        loading = true;
-        try {
-            const TRACKER_ORDER = ['anilist', 'mal', 'kitsu', 'shikimori', 'mangabaka', 'mangaupdates'];
-            const allTrackers = await integrationsApi.getAll() || [];
-            listStore.updateConnectedTrackers(allTrackers);
-
-            trackers = allTrackers
-                .filter(t => t.name.toLowerCase())
-                .sort((a, b) => {
-                    const ai = TRACKER_ORDER.indexOf(a.name.toLowerCase());
-                    const bi = TRACKER_ORDER.indexOf(b.name.toLowerCase());
-                    const an = ai === -1 ? 999 : ai;
-                    const bn = bi === -1 ? 999 : bi;
-                    if (a.connected !== b.connected) return a.connected ? -1 : 1;
-                    return an - bn;
-                });
-
-        } catch (error: any) {
-            toast.error(i18n.t(error.key));
-        } finally {
-            loading = false;
-        }
-    }
-
-    async function handleToggleSync(trackerName: string, enabled: boolean) {
-        try {
-            await integrationsApi.setSyncEnabled(trackerName, enabled);
-            const index = trackers.findIndex(t => t.name === trackerName);
-            if (index !== -1) trackers[index].syncEnabled = enabled;
-        } catch (error) {
-            toast.error(i18n.t('error.system.network'));
-            await loadTrackers();
-        }
-    }
-
-    function openAddTrackerDialog(tracker: TrackerInfo) {
-        newTrackerName = tracker.name;
-        newTrackerDisplayName = tracker.displayName;
-        newTrackerAuth = tracker.auth;
-        newTrackerToken = "";
-        newTrackerUsername = "";
-        newTrackerPassword = "";
-        showAddTrackerDialog = true;
-    }
-
     async function handleAuthStart() {
-        if (newTrackerAuth?.oauthFlow === 'pkce') {
-            const verifier = generateVerifier();
-            localStorage.setItem(`${newTrackerName}_verifier`, verifier);
-
-            // MangaBaka requires S256 and an explicit scope list; the others keep `plain`.
-            const useS256 = newTrackerName === 'mangabaka';
-            const params = new URLSearchParams({
-                client_id: newTrackerAuth.clientId,
-                response_type: 'code',
-                code_challenge: useS256 ? await sha256Challenge(verifier) : verifier,
-                code_challenge_method: useS256 ? 'S256' : 'plain',
-                redirect_uri: 'hoshi://auth'
-            });
-            if (useS256 && newTrackerAuth.scopes?.length) {
-                params.set('scope', newTrackerAuth.scopes.join(' '));
-            }
-
-            const url = `${newTrackerAuth.authUrl}?${params.toString()}`;
-            await openUrl(url);
-        } else if (newTrackerAuth?.oauthFlow === 'code') {
-            const params = new URLSearchParams({
-                client_id: newTrackerAuth.clientId,
-                response_type: 'code',
-                redirect_uri: 'hoshi://auth'
-            });
-            if (newTrackerAuth.scopes?.length) {
-                params.set('scope', newTrackerAuth.scopes.join(' '));
-            }
-            await openUrl(`${newTrackerAuth.authUrl}?${params.toString()}`);
-        } else {
-            const url = `${newTrackerAuth.authUrl}?client_id=${newTrackerAuth.clientId}&response_type=token`;
-            await openUrl(url);
-        }
-    }
-
-    async function finalizeAuth(code: string) {
-        addingTracker = true;
-        try {
-            await integrationsApi.add({
-                trackerName: newTrackerName,
-                accessToken: code,
-                codeVerifier: localStorage.getItem(`${newTrackerName}_verifier`) || undefined
-            });
-            localStorage.removeItem(`${newTrackerName}_verifier`);
-            showAddTrackerDialog = false;
-            await loadTrackers();
-        } catch (error: any) {
-            toast.error(error?.key ? i18n.t(error.key) : i18n.t('error.auth.failed'));
-            console.log(error);
-        } finally {
-            addingTracker = false;
-        }
-    }
-
-    async function handleAddTracker(e: Event) {
-        e.preventDefault();
-        let payload: any = { trackerName: newTrackerName };
-
-        if (newTrackerAuth?.oauthFlow === 'password') {
-            if (!newTrackerUsername || !newTrackerPassword) return;
-            payload.username = newTrackerUsername;
-            payload.password = newTrackerPassword;
-        } else {
-            if (!newTrackerToken) return;
-            payload.accessToken = newTrackerToken;
-        }
-
-        addingTracker = true;
-        try {
-            await integrationsApi.add(payload);
-            showAddTrackerDialog = false;
-            await loadTrackers();
-        } catch (error: any) {
-            toast.error(error?.key ? i18n.t(error.key) : i18n.t('error.tracker.connect_failed'));
-        } finally {
-            addingTracker = false;
-        }
+        await openUrl(await connections.authorizeUrl());
     }
 
     async function handleRemoveTracker() {
         if (!trackerToRemove) return;
         removingTracker = true;
-        try {
-            await integrationsApi.remove(trackerToRemove);
-            await loadTrackers();
-        } catch (error) {
-            toast.error(i18n.t('error.system.network'));
-        } finally {
-            removingTracker = false;
-            showRemoveTrackerAlert = false;
-            trackerToRemove = null;
-        }
-    }
-
-    /** `timestamp` is Unix seconds (the backend stores `strftime('%s')`). */
-    function formatDate(timestamp: number): string {
-        return new Date(timestamp * 1000).toLocaleDateString(undefined, {
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-        });
+        await connections.remove(trackerToRemove);
+        removingTracker = false;
+        showRemoveTrackerAlert = false;
+        trackerToRemove = null;
     }
 </script>
 
@@ -290,13 +88,13 @@
         </div>
     </SettingRow>
 
-    {#if loading}
+    {#if connections.loading}
         <div in:fade class="flex justify-center py-12 text-muted-foreground border-b border-border/40">
             <Spinner class="h-8 w-8 text-primary" />
         </div>
     {:else}
         <div in:fade class="border-b border-border/40 divide-y divide-border/40">
-            {#each trackers as tracker}
+            {#each connections.trackers as tracker}
                 <div class="py-6 space-y-4">
                     <div class="flex items-start justify-between gap-4">
                         <div class="flex items-start gap-4 min-w-0">
@@ -352,7 +150,7 @@
                                                     <Switch
                                                             id={`sync-${tracker.name}`}
                                                             checked={tracker.syncEnabled}
-                                                            onCheckedChange={(v) => handleToggleSync(tracker.name, v)}
+                                                            onCheckedChange={(v) => connections.toggleSync(tracker.name, v)}
                                                             class="scale-125 origin-center h-4 w-7"
                                                     />
                                                 </div>
@@ -387,7 +185,7 @@
                                 </Button>
                             {:else}
                                 <Button variant="outline" class="rounded-sm h-10 font-bold shadow-sm text-sm px-4"
-                                        onclick={() => openAddTrackerDialog(tracker)}>
+                                        onclick={() => connections.openAddDialog(tracker)}>
                                     <Plus class="h-4 w-4 mr-1.5" />
                                     {i18n.t('settings.trackers_section.connect')}
                                 </Button>
@@ -400,54 +198,54 @@
     {/if}
 </SettingsSection>
 
-<Dialog.Root bind:open={showAddTrackerDialog}>
+<Dialog.Root bind:open={connections.showAddTrackerDialog}>
     <Dialog.Content class="sm:max-w-md sm:rounded-sm">
         <Dialog.Header>
-            <Dialog.Title class="capitalize text-xl font-bold">{i18n.t('settings.trackers_section.connect')} {newTrackerDisplayName}</Dialog.Title>
+            <Dialog.Title class="capitalize text-xl font-bold">{i18n.t('settings.trackers_section.connect')} {connections.newTrackerDisplayName}</Dialog.Title>
             <Dialog.Description class="text-base">
-                {i18n.t('settings.trackers_section.connect_tracker_desc', { name: newTrackerDisplayName })}
+                {i18n.t('settings.trackers_section.connect_tracker_desc', { name: connections.newTrackerDisplayName })}
             </Dialog.Description>
         </Dialog.Header>
 
         <div class="py-4">
-            {#if newTrackerAuth?.oauthFlow === 'pkce' || newTrackerAuth?.oauthFlow === 'code'}
+            {#if connections.newTrackerAuth?.oauthFlow === 'pkce' || connections.newTrackerAuth?.oauthFlow === 'code'}
                 <div class="flex flex-col items-center space-y-4">
                     <p class="text-sm text-center text-muted-foreground">
                         {i18n.t('settings.trackers_section.pkce_redirect_notice')}
                     </p>
-                    <Button onclick={handleAuthStart} disabled={addingTracker} class="w-full rounded-sm h-11 font-bold">
-                        {#if addingTracker}<Spinner class="mr-2 h-4 w-4" />{/if}
-                        {i18n.t('settings.trackers_section.login_to_service', { name: newTrackerDisplayName})}
+                    <Button onclick={handleAuthStart} disabled={connections.addingTracker} class="w-full rounded-sm h-11 font-bold">
+                        {#if connections.addingTracker}<Spinner class="mr-2 h-4 w-4" />{/if}
+                        {i18n.t('settings.trackers_section.login_to_service', { name: connections.newTrackerDisplayName})}
                     </Button>
                 </div>
-            {:else if newTrackerAuth?.oauthFlow === 'password'}
-                <form onsubmit={handleAddTracker} class="space-y-4">
+            {:else if connections.newTrackerAuth?.oauthFlow === 'password'}
+                <form onsubmit={connections.submit} class="space-y-4">
                     <div class="space-y-2">
                         <Label for="username" class="text-base font-bold">{i18n.t('settings.trackers_section.email_or_username')}</Label>
-                        <Input id="username" type="text" placeholder="ejemplo@correo.com" bind:value={newTrackerUsername} required class="rounded-sm h-11 w-full" />
+                        <Input id="username" type="text" placeholder="ejemplo@correo.com" bind:value={connections.newTrackerUsername} required class="rounded-sm h-11 w-full" />
                     </div>
                     <div class="space-y-2">
                         <Label for="password" class="text-base font-bold">{i18n.t('settings.account_section.new_password')}</Label>
-                        <Input id="password" type="password" placeholder="••••••••" bind:value={newTrackerPassword} required class="rounded-sm h-11 w-full" />
+                        <Input id="password" type="password" placeholder="••••••••" bind:value={connections.newTrackerPassword} required class="rounded-sm h-11 w-full" />
                     </div>
-                    <Button type="submit" disabled={addingTracker} class="w-full rounded-sm h-11 font-bold mt-4">
-                        {#if addingTracker}<Spinner class="mr-2 h-4 w-4" />{/if}
+                    <Button type="submit" disabled={connections.addingTracker} class="w-full rounded-sm h-11 font-bold mt-4">
+                        {#if connections.addingTracker}<Spinner class="mr-2 h-4 w-4" />{/if}
                         {i18n.t('settings.trackers_section.connect_tracker')}
                     </Button>
                 </form>
             {:else}
-                <form onsubmit={handleAddTracker} class="space-y-4">
+                <form onsubmit={connections.submit} class="space-y-4">
                     <div class="space-y-2">
                         <div class="flex items-center justify-between">
                             <Label for="token" class="text-base font-bold">{i18n.t('settings.trackers_section.token')}</Label>
                             <Button variant="link" size="sm" onclick={handleAuthStart} class="text-sm font-bold text-primary p-0 h-auto">
-                                {i18n.t('settings.trackers_section.get_token', { name: newTrackerDisplayName })} <ExternalLink class="h-3.5 w-3.5 ml-1" />
+                                {i18n.t('settings.trackers_section.get_token', { name: connections.newTrackerDisplayName })} <ExternalLink class="h-3.5 w-3.5 ml-1" />
                             </Button>
                         </div>
-                        <Input id="token" type="password" placeholder={i18n.t('settings.trackers_section.paste_token')} bind:value={newTrackerToken} required class="rounded-sm h-11 w-full" />
+                        <Input id="token" type="password" placeholder={i18n.t('settings.trackers_section.paste_token')} bind:value={connections.newTrackerToken} required class="rounded-sm h-11 w-full" />
                     </div>
-                    <Button type="submit" disabled={addingTracker} class="w-full rounded-sm h-11 font-bold mt-4">
-                        {#if addingTracker}<Spinner class="mr-2 h-4 w-4" />{/if}
+                    <Button type="submit" disabled={connections.addingTracker} class="w-full rounded-sm h-11 font-bold mt-4">
+                        {#if connections.addingTracker}<Spinner class="mr-2 h-4 w-4" />{/if}
                         {i18n.t('settings.trackers_section.connect_tracker')}
                     </Button>
                 </form>

@@ -1,4 +1,5 @@
 pub mod resolver;
+pub mod backfill;
 pub mod import;
 pub mod content;
 pub mod mapping;

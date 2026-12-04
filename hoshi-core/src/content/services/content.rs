@@ -3,6 +3,7 @@ use tracing::{instrument, warn};
 use crate::content::models::{FullContent, Metadata};
 use crate::content::repositories::content::ContentRepository;
 use crate::content::services::chinese_title::ChineseTitleService;
+use crate::content::services::backfill::BackfillService;
 use crate::content::services::resolver::ContentResolverService;
 use crate::error::{CoreError, CoreResult};
 use crate::state::AppState;
@@ -26,7 +27,7 @@ impl ContentService {
             .ok_or_else(|| CoreError::NotFound("error.content.not_found".into()))?;
         let mut full = ContentResolverService::refresh_derived_data_by_mappings(state, full).await?;
 
-        tokio::spawn(ContentResolverService::backfill_via_preferred_mapping(state.clone(), cid.to_string()));
+        tokio::spawn(BackfillService::from_preferred_mapping(state.clone(), cid.to_string()));
 
         Self::inject_chinese_titles(state, &mut full).await;
         Ok(full)
