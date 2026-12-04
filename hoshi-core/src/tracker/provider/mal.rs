@@ -2,7 +2,7 @@ pub(crate) use super::{
     TokenData, TrackerAuthConfig, TrackerMedia, TrackerProvider, TrackerRelation, UpdateEntryParams,
     UserListEntry,
 };
-use crate::content::models::{ContentType, EpisodeData, Metadata, StaffMember, Status};
+use crate::content::models::{ContentType, Metadata, StaffMember, Status};
 use crate::error::{CoreError, CoreResult};
 use super::http_status_error;
 use async_trait::async_trait;
@@ -62,31 +62,10 @@ impl MalProvider {
         };
         TrackerMedia {
             tracker_id:       format!("{}:{}", prefix, id),
-            tracker_url:      None,
-            cross_ids:        HashMap::new(),
             content_type,
             title,
-            alt_titles:       vec![],
-            title_i18n:       Default::default(),
-            synopsis:         None,
-            cover_image:      None,
-            banner_image:     None,
-            episode_count:    None,
-            chapter_count:    None,
-            status:           None,
-            genres:           vec![],
-            tags:             vec![],
-            nsfw:             false,
-            release_date:     None,
-            end_date:         None,
-            rating:           None,
-            trailer_url:      None,
             format,
-            studio:           None,
-            characters:       vec![],
-            staff:            vec![],
-            relations:        vec![],
-            episode_duration: None,
+            ..Default::default()
         }
     }
 
@@ -187,12 +166,10 @@ impl MalProvider {
             title_i18n,
             synopsis:         media.synopsis.clone(),
             cover_image:      cover,
-            banner_image:     None,
             episode_count:    media.num_episodes,
             chapter_count:    media.num_chapters,
             status:           media.status.clone(),
             genres,
-            tags:             vec![],
             nsfw,
             release_date:     media.start_date.clone(),
             end_date:         media.end_date.clone(),
@@ -205,7 +182,7 @@ impl MalProvider {
             characters:       vec![],
             staff,
             relations,
-            episode_duration: None,
+            ..Default::default()
         }
     }
 
@@ -307,12 +284,10 @@ impl MalProvider {
             title_i18n,
             synopsis:         m.synopsis.clone(),
             cover_image:      cover,
-            banner_image:     None,
             episode_count:    m.episodes,
             chapter_count:    m.chapters,
             status:           m.status.as_deref().map(Self::tenrai_status),
             genres,
-            tags:             vec![],
             nsfw,
             release_date:     dates.and_then(|d| Self::tenrai_date(d.from.as_deref())),
             end_date:         dates.and_then(|d| Self::tenrai_date(d.to.as_deref())),
@@ -324,7 +299,7 @@ impl MalProvider {
             characters:       vec![],
             staff,
             relations,
-            episode_duration: None,
+            ..Default::default()
         }
     }
 
@@ -741,41 +716,12 @@ impl TrackerProvider for MalProvider {
         }
     }
 
+    fn map_status(&self, status: &str) -> Option<Status> {
+        Some(Self::normalize_status(status))
+    }
+
     fn to_core_metadata(&self, cid: &str, media: &TrackerMedia) -> Metadata {
-        let now = Utc::now().timestamp();
-
-        let count = match media.content_type {
-            ContentType::Anime => media.episode_count.unwrap_or(0),
-            _                  => media.chapter_count.unwrap_or(0),
-        };
-
-        Metadata {
-            id:               None,
-            cid:              cid.to_string(),
-            source_name:      self.name().to_string(),
-            source_id:        Some(media.tracker_id.clone()),
-            subtype:          media.format.clone(),
-            title:            media.title.clone(),
-            alt_titles:       media.alt_titles.clone(),
-            title_i18n:       media.title_i18n.clone(),
-            synopsis:         media.synopsis.clone(),
-            cover_image:      media.cover_image.clone(),
-            banner_image:     media.banner_image.clone(),
-            eps_or_chapters:  EpisodeData::Count(count),
-            status:           media.status.as_deref().map(Self::normalize_status),
-            genres:           media.genres.clone(),
-            release_date:     media.release_date.clone(),
-            end_date:         media.end_date.clone(),
-            rating:           media.rating,
-            trailer_url:      media.trailer_url.clone(),
-            characters:       media.characters.clone(),
-            studio:           media.studio.clone(),
-            staff:            media.staff.clone(),
-            external_ids:     json!({}),
-            episode_duration: media.episode_duration,
-            created_at:       now,
-            updated_at:       now,
-        }
+        Metadata { external_ids: json!({}), ..super::core_metadata(self, cid, media) }
     }
 }
 

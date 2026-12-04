@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
 use reqwest::Client;
-use crate::content::models::{Character, ContentType, Metadata, StaffMember};
+use crate::content::models::{Character, ContentType, EpisodeData, Metadata, StaffMember, Status};
 use crate::error::{CoreError, CoreResult};
 use crate::schedule::types::AiringEpisode;
 
@@ -60,6 +60,39 @@ pub struct TrackerMedia {
     pub staff: Vec<StaffMember>,
     pub relations: Vec<TrackerRelation>,
     pub episode_duration: Option<i32>,
+}
+
+impl Default for TrackerMedia {
+    fn default() -> Self {
+        Self {
+            tracker_id: String::new(),
+            tracker_url: None,
+            cross_ids: HashMap::new(),
+            content_type: ContentType::Anime,
+            title: String::new(),
+            alt_titles: Vec::new(),
+            title_i18n: HashMap::new(),
+            synopsis: None,
+            cover_image: None,
+            banner_image: None,
+            episode_count: None,
+            chapter_count: None,
+            status: None,
+            genres: Vec::new(),
+            tags: Vec::new(),
+            nsfw: false,
+            release_date: None,
+            end_date: None,
+            rating: None,
+            trailer_url: None,
+            format: None,
+            studio: None,
+            characters: Vec::new(),
+            staff: Vec::new(),
+            relations: Vec::new(),
+            episode_duration: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -214,7 +247,11 @@ pub trait TrackerProvider: Send + Sync {
         media_id: &str,
     ) -> CoreResult<bool>;
 
-    fn to_core_metadata(&self, cid: &str, media: &TrackerMedia) -> Metadata;
+    fn map_status(&self, status: &str) -> Option<Status>;
+
+    fn to_core_metadata(&self, cid: &str, media: &TrackerMedia) -> Metadata {
+        core_metadata(self, cid, media)
+    }
 
     async fn fetch_airing_schedule(
         &self,
@@ -233,6 +270,42 @@ pub trait TrackerProvider: Send + Sync {
     }
     fn user_agent(&self) -> Option<&'static str> {
         None
+    }
+}
+
+pub(crate) fn core_metadata<P: TrackerProvider + ?Sized>(provider: &P, cid: &str, media: &TrackerMedia) -> Metadata {
+    let now = chrono::Utc::now().timestamp();
+    let count = match media.content_type {
+        ContentType::Anime => media.episode_count,
+        _ => media.chapter_count,
+    };
+
+    Metadata {
+        id: None,
+        cid: cid.to_string(),
+        source_name: provider.name().to_string(),
+        source_id: Some(media.tracker_id.clone()),
+        subtype: media.format.clone(),
+        title: media.title.clone(),
+        alt_titles: media.alt_titles.clone(),
+        title_i18n: media.title_i18n.clone(),
+        synopsis: media.synopsis.clone(),
+        cover_image: media.cover_image.clone(),
+        banner_image: media.banner_image.clone(),
+        eps_or_chapters: EpisodeData::Count(count.unwrap_or(0)),
+        status: media.status.as_deref().and_then(|s| provider.map_status(s)),
+        genres: media.genres.clone(),
+        release_date: media.release_date.clone(),
+        end_date: media.end_date.clone(),
+        rating: media.rating,
+        trailer_url: media.trailer_url.clone(),
+        characters: media.characters.clone(),
+        studio: media.studio.clone(),
+        staff: media.staff.clone(),
+        external_ids: serde_json::json!(media.cross_ids),
+        episode_duration: media.episode_duration,
+        created_at: now,
+        updated_at: now,
     }
 }
 

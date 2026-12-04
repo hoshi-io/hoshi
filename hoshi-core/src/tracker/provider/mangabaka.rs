@@ -2,7 +2,7 @@ use super::{
     TagInfo, TokenData, TrackerAuthConfig, TrackerMedia, TrackerProvider, UpdateEntryParams,
     UserListEntry,
 };
-use crate::content::models::{ContentType, EpisodeData, Metadata, StaffMember, Status};
+use crate::content::models::{ContentType, StaffMember, Status};
 use crate::core_err;
 use crate::error::CoreResult;
 use async_trait::async_trait;
@@ -356,8 +356,6 @@ impl MangaBakaProvider {
             title_i18n,
             synopsis: s.description.clone(),
             cover_image: cover,
-            banner_image: None,
-            episode_count: None,
             chapter_count: s.total_chapters.map(|c| c.round() as i32),
             status: s.status.clone(),
             genres,
@@ -369,13 +367,10 @@ impl MangaBakaProvider {
             release_date: s.published.as_ref().and_then(|p| p.start_date.clone()),
             end_date: s.published.as_ref().and_then(|p| p.end_date.clone()),
             rating: s.rating.map(|r| (r / RATING_DIVISOR) as f32),
-            trailer_url: None,
             format: s.media_type.clone(),
-            studio: None,
-            characters: vec![],
             staff,
             relations: vec![], // would need an extra batch call
-            episode_duration: None,
+            ..Default::default()
         }
     }
 
@@ -747,36 +742,8 @@ impl TrackerProvider for MangaBakaProvider {
         Ok(true)
     }
 
-    fn to_core_metadata(&self, cid: &str, media: &TrackerMedia) -> Metadata {
-        let now = Utc::now().timestamp();
-
-        Metadata {
-            id: None,
-            cid: cid.to_string(),
-            source_name: self.name().to_string(),
-            source_id: Some(media.tracker_id.clone()),
-            subtype: media.format.clone(),
-            title: media.title.clone(),
-            alt_titles: media.alt_titles.clone(),
-            title_i18n: media.title_i18n.clone(),
-            synopsis: media.synopsis.clone(),
-            cover_image: media.cover_image.clone(),
-            banner_image: media.banner_image.clone(),
-            eps_or_chapters: EpisodeData::Count(media.chapter_count.unwrap_or(0)),
-            status: media.status.as_deref().map(Self::normalize_status),
-            genres: media.genres.clone(),
-            release_date: media.release_date.clone(),
-            end_date: media.end_date.clone(),
-            rating: media.rating,
-            trailer_url: None,
-            characters: media.characters.clone(),
-            studio: None,
-            staff: media.staff.clone(),
-            external_ids: json!(media.cross_ids),
-            episode_duration: None,
-            created_at: now,
-            updated_at: now,
-        }
+    fn map_status(&self, status: &str) -> Option<Status> {
+        Some(Self::normalize_status(status))
     }
 
     async fn refresh_score_format(&self, _access_token: &str) -> CoreResult<Option<String>> {

@@ -5,7 +5,7 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::time::Duration as StdDuration;
 
-use crate::content::models::{Character, ContentType, EpisodeData, Metadata, StaffMember, Status};
+use crate::content::models::{Character, ContentType, Metadata, StaffMember, Status};
 use crate::error::{CoreError, CoreResult};
 use crate::schedule::types::AiringEpisode;
 
@@ -306,7 +306,6 @@ impl AniListProvider {
 
         Some(TrackerMedia {
             tracker_id,
-            tracker_url: None,
             cross_ids,
             content_type,
             title,
@@ -320,17 +319,12 @@ impl AniListProvider {
             episode_duration: data.get("duration").and_then(|v| v.as_i64()).map(|i| i as i32),
             status: data.get("status").and_then(|v| v.as_str()).map(String::from),
             genres,
-            tags: vec![],
             nsfw: data.get("isAdult").and_then(|v| v.as_bool()).unwrap_or(false),
             release_date: data.get("startDate").and_then(Self::parse_date),
             end_date: data.get("endDate").and_then(Self::parse_date),
             rating,
-            trailer_url: None,
             format: format_str.map(String::from),
-            studio: None,
-            characters: vec![],
-            staff: vec![],
-            relations: vec![],
+            ..Default::default()
         })
     }
 
@@ -464,7 +458,6 @@ impl AniListProvider {
 
         Some(TrackerMedia {
             tracker_id,
-            tracker_url: None,
             cross_ids,
             content_type,
             title,
@@ -489,6 +482,7 @@ impl AniListProvider {
             characters,
             staff,
             relations,
+            ..Default::default()
         })
     }
 
@@ -805,43 +799,12 @@ impl TrackerProvider for AniListProvider {
             .unwrap_or(false))
     }
 
+    fn map_status(&self, status: &str) -> Option<Status> {
+        Some(Self::normalize_status(status))
+    }
+
     fn to_core_metadata(&self, cid: &str, media: &TrackerMedia) -> Metadata {
-        let now = Utc::now().timestamp();
-
-        let count = match media.content_type {
-            ContentType::Anime => media.episode_count.unwrap_or(0),
-            _                  => media.chapter_count.unwrap_or(0),
-        };
-
-        let status = media.status.as_deref().map(Self::normalize_status);
-
-        Metadata {
-            id:              None,
-            cid:             cid.to_string(),
-            source_name:     self.name().to_string(),
-            source_id:       Some(media.tracker_id.clone()),
-            subtype:         media.format.clone(),
-            title:           media.title.clone(),
-            alt_titles:      media.alt_titles.clone(),
-            title_i18n:      media.title_i18n.clone(),
-            synopsis:        media.synopsis.clone(),
-            cover_image:     media.cover_image.clone(),
-            banner_image:    media.banner_image.clone(),
-            eps_or_chapters: EpisodeData::Count(count),
-            status,
-            genres:          media.genres.clone(),
-            release_date:    media.release_date.clone(),
-            end_date:        media.end_date.clone(),
-            rating:          media.rating,
-            trailer_url:     media.trailer_url.clone(),
-            characters:      media.characters.clone(),
-            studio:          media.studio.clone(),
-            staff:           media.staff.clone(),
-            external_ids:    json!({}),
-            episode_duration: media.episode_duration,
-            created_at:      now,
-            updated_at:      now,
-        }
+        Metadata { external_ids: json!({}), ..super::core_metadata(self, cid, media) }
     }
 
     async fn fetch_airing_schedule(

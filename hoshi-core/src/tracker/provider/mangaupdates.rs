@@ -2,7 +2,7 @@ use super::{
     http_status_error, RateLimit, TokenData, TrackerAuthConfig, TrackerMedia, TrackerProvider,
     TrackerRelation, UpdateEntryParams, UserListEntry,
 };
-use crate::content::models::{ContentType, EpisodeData, Metadata, StaffMember, Status};
+use crate::content::models::{ContentType, StaffMember, Status};
 use crate::core_err;
 use crate::error::CoreResult;
 use async_trait::async_trait;
@@ -217,31 +217,9 @@ impl MangaUpdatesProvider {
     fn stub(id: i64, title: String) -> TrackerMedia {
         TrackerMedia {
             tracker_id: Self::to_base36(id),
-            tracker_url: None,
-            cross_ids: HashMap::new(),
             content_type: ContentType::Manga,
             title,
-            alt_titles: vec![],
-            title_i18n: HashMap::new(),
-            synopsis: None,
-            cover_image: None,
-            banner_image: None,
-            episode_count: None,
-            chapter_count: None,
-            status: None,
-            genres: vec![],
-            tags: vec![],
-            nsfw: false,
-            release_date: None,
-            end_date: None,
-            rating: None,
-            trailer_url: None,
-            format: None,
-            studio: None,
-            characters: vec![],
-            staff: vec![],
-            relations: vec![],
-            episode_duration: None,
+            ..Default::default()
         }
     }
 
@@ -283,7 +261,6 @@ impl MangaUpdatesProvider {
         TrackerMedia {
             tracker_id: Self::to_base36(s.series_id),
             tracker_url: s.url.clone(),
-            cross_ids: HashMap::new(),
             content_type: Self::content_type_of(s.kind.as_deref()),
             title: s.title.clone(),
             alt_titles: s
@@ -295,8 +272,6 @@ impl MangaUpdatesProvider {
             title_i18n,
             synopsis: s.description.as_deref().and_then(Self::clean_description),
             cover_image: s.image.as_ref().and_then(|i| i.url.as_ref()).and_then(|u| u.original.clone()),
-            banner_image: None,
-            episode_count: None,
             // The latest chapter is only a total once the series is finished.
             chapter_count: s
                 .latest_chapter
@@ -307,15 +282,11 @@ impl MangaUpdatesProvider {
             tags,
             nsfw,
             release_date: s.year.as_deref().map(str::trim).filter(|y| y.len() == 4).map(|y| format!("{y}-01-01")),
-            end_date: None,
             rating: s.bayesian_rating.filter(|r| *r > 0.0).map(|r| r as f32),
-            trailer_url: None,
             format: s.kind.as_deref().map(Self::snake),
-            studio: None,
-            characters: vec![],
             staff,
             relations,
-            episode_duration: None,
+            ..Default::default()
         }
     }
 
@@ -629,35 +600,8 @@ impl TrackerProvider for MangaUpdatesProvider {
         Ok(true)
     }
 
-    fn to_core_metadata(&self, cid: &str, media: &TrackerMedia) -> Metadata {
-        let now = Utc::now().timestamp();
-        Metadata {
-            id: None,
-            cid: cid.to_string(),
-            source_name: self.name().to_string(),
-            source_id: Some(media.tracker_id.clone()),
-            subtype: media.format.clone(),
-            title: media.title.clone(),
-            alt_titles: media.alt_titles.clone(),
-            title_i18n: media.title_i18n.clone(),
-            synopsis: media.synopsis.clone(),
-            cover_image: media.cover_image.clone(),
-            banner_image: media.banner_image.clone(),
-            eps_or_chapters: EpisodeData::Count(media.chapter_count.unwrap_or(0)),
-            status: media.status.as_deref().map(Self::normalize_status),
-            genres: media.genres.clone(),
-            release_date: media.release_date.clone(),
-            end_date: media.end_date.clone(),
-            rating: media.rating,
-            trailer_url: None,
-            characters: media.characters.clone(),
-            studio: None,
-            staff: media.staff.clone(),
-            external_ids: json!(media.cross_ids),
-            episode_duration: None,
-            created_at: now,
-            updated_at: now,
-        }
+    fn map_status(&self, status: &str) -> Option<Status> {
+        Some(Self::normalize_status(status))
     }
 
     async fn refresh_score_format(&self, _access_token: &str) -> CoreResult<Option<String>> {

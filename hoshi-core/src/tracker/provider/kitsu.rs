@@ -1,4 +1,4 @@
-use crate::content::models::{Character, ContentType, EpisodeData, Metadata, StaffMember, Status};
+use crate::content::models::{Character, ContentType, Metadata, StaffMember, Status};
 use crate::error::{CoreError, CoreResult};
 use super::http_status_error;
 use async_trait::async_trait;
@@ -294,7 +294,6 @@ impl KitsuProvider {
             chapter_count:    attrs.get("chapterCount").and_then(|v| v.as_i64()).map(|i| i as i32),
             status:           attrs.get("status").and_then(|v| v.as_str()).map(String::from),
             genres,
-            tags:             vec![],
             nsfw,
             release_date:     attrs.get("startDate").and_then(|v| v.as_str()).map(String::from),
             end_date:         attrs.get("endDate").and_then(|v| v.as_str()).map(String::from),
@@ -306,6 +305,7 @@ impl KitsuProvider {
             staff,
             relations,
             episode_duration,
+            ..Default::default()
         })
     }
 
@@ -450,31 +450,8 @@ impl KitsuProvider {
                         let c_type = if dest_type == "manga" { ContentType::Manga } else { ContentType::Anime };
                         Some(TrackerMedia {
                             tracker_id:       format!("{}:{}", Self::kind_prefix(dest_type), dest_id),
-                            tracker_url:      None,
-                            cross_ids:        HashMap::new(),
                             content_type:     c_type,
-                            title:            String::new(),
-                            alt_titles:       vec![],
-                            title_i18n:       Default::default(),
-                            synopsis:         None,
-                            cover_image:      None,
-                            banner_image:     None,
-                            episode_count:    None,
-                            chapter_count:    None,
-                            status:           None,
-                            genres:           vec![],
-                            tags:             vec![],
-                            nsfw:             false,
-                            release_date:     None,
-                            end_date:         None,
-                            rating:           None,
-                            trailer_url:      None,
-                            format:           None,
-                            studio:           None,
-                            characters:       vec![],
-                            staff:            vec![],
-                            relations:        vec![],
-                            episode_duration: None,
+                            ..Default::default()
                         })
                     }
                 };
@@ -800,39 +777,11 @@ impl TrackerProvider for KitsuProvider {
         }
     }
 
-    fn to_core_metadata(&self, cid: &str, media: &TrackerMedia) -> Metadata {
-        let now   = Utc::now().timestamp();
-        let count = match media.content_type {
-            ContentType::Anime => media.episode_count.unwrap_or(0),
-            _                  => media.chapter_count.unwrap_or(0),
-        };
+    fn map_status(&self, status: &str) -> Option<Status> {
+        Some(Self::normalize_status(status))
+    }
 
-        Metadata {
-            id:               None,
-            cid:              cid.to_string(),
-            source_name:      self.name().to_string(),
-            source_id:        Some(media.tracker_id.clone()),
-            subtype:          media.format.clone(),
-            title:            media.title.clone(),
-            alt_titles:       media.alt_titles.clone(),
-            title_i18n:       media.title_i18n.clone(),
-            synopsis:         media.synopsis.clone(),
-            cover_image:      media.cover_image.clone(),
-            banner_image:     media.banner_image.clone(),
-            eps_or_chapters:  EpisodeData::Count(count),
-            status:           media.status.as_deref().map(Self::normalize_status),
-            genres:           media.genres.clone(),
-            release_date:     media.release_date.clone(),
-            end_date:         media.end_date.clone(),
-            rating:           media.rating,
-            trailer_url:      media.trailer_url.clone(),
-            characters:       media.characters.clone(),
-            studio:           media.studio.clone(),
-            staff:            media.staff.clone(),
-            external_ids:     json!({}),
-            episode_duration: media.episode_duration,
-            created_at:       now,
-            updated_at:       now,
-        }
+    fn to_core_metadata(&self, cid: &str, media: &TrackerMedia) -> Metadata {
+        Metadata { external_ids: json!({}), ..super::core_metadata(self, cid, media) }
     }
 }

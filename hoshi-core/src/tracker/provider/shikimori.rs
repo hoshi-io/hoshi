@@ -2,7 +2,7 @@ use super::{
     RateLimit, TokenData, TrackerAuthConfig, TrackerMedia, TrackerProvider, TrackerRelation,
     UpdateEntryParams, UserListEntry,
 };
-use crate::content::models::{Character, ContentType, EpisodeData, Metadata, StaffMember, Status};
+use crate::content::models::{Character, ContentType, StaffMember, Status};
 use crate::error::{CoreError, CoreResult};
 use async_trait::async_trait;
 use chrono::Utc;
@@ -600,7 +600,6 @@ impl ShikimoriProvider {
                 .map(|d| strip_markup(&d))
                 .filter(|d| !d.is_empty()),
             cover_image,
-            banner_image: None,
             episode_count: int_of(data, "episodes").filter(|n| *n > 0).map(|n| n as i32),
             chapter_count: int_of(data, "chapters").filter(|n| *n > 0).map(|n| n as i32),
             status: str_of(data, "status"),
@@ -617,6 +616,7 @@ impl ShikimoriProvider {
             staff,
             relations,
             episode_duration: int_of(data, "duration").filter(|n| *n > 0).map(|n| n as i32),
+            ..Default::default()
         })
     }
 
@@ -1024,39 +1024,7 @@ impl TrackerProvider for ShikimoriProvider {
         Ok(true)
     }
 
-    fn to_core_metadata(&self, cid: &str, media: &TrackerMedia) -> Metadata {
-        let now = Utc::now().timestamp();
-        let count = match media.content_type {
-            ContentType::Anime => media.episode_count.unwrap_or(0),
-            _ => media.chapter_count.unwrap_or(0),
-        };
-
-        Metadata {
-            id: None,
-            cid: cid.to_string(),
-            source_name: self.name().to_string(),
-            source_id: Some(media.tracker_id.clone()),
-            subtype: media.format.clone(),
-            title: media.title.clone(),
-            alt_titles: media.alt_titles.clone(),
-            title_i18n: media.title_i18n.clone(),
-            synopsis: media.synopsis.clone(),
-            cover_image: media.cover_image.clone(),
-            banner_image: media.banner_image.clone(),
-            eps_or_chapters: EpisodeData::Count(count),
-            status: media.status.as_deref().map(Self::normalize_status),
-            genres: media.genres.clone(),
-            release_date: media.release_date.clone(),
-            end_date: media.end_date.clone(),
-            rating: media.rating,
-            trailer_url: media.trailer_url.clone(),
-            characters: media.characters.clone(),
-            studio: media.studio.clone(),
-            staff: media.staff.clone(),
-            external_ids: json!(media.cross_ids),
-            episode_duration: media.episode_duration,
-            created_at: now,
-            updated_at: now,
-        }
+    fn map_status(&self, status: &str) -> Option<Status> {
+        Some(Self::normalize_status(status))
     }
 }

@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use crate::content::models::{
-    Character, ContentType, EpisodeData, Metadata, StaffMember, Status,
+    ContentType, Status,
 };
 use crate::error::{CoreError, CoreResult};
 
@@ -179,28 +179,21 @@ impl SimklMediaObject {
                 .fanart
                 .map(|f| format!("https://simkl.in/fanart/{f}_w.webp")),
             episode_count: self.total_episodes,
-            chapter_count: None,
             status: self.status,
             genres: self.genres.unwrap_or_default(),
-            tags: Vec::new(),
-            nsfw: false,
             release_date: self
                 .first_aired
                 .or_else(|| self.release_date.as_deref().and_then(us_date_to_iso))
                 .or_else(|| self.year.map(|y| y.to_string())),
-            end_date: None,
             rating: self.ratings.and_then(|r| r.simkl).and_then(|s| s.rating),
-            trailer_url: None,
             format: self.anime_type,
             studio: self
                 .studios
                 .as_ref()
                 .and_then(|studios| studios.iter().find_map(|s| s.name.clone()))
                 .or(self.network),
-            characters: Vec::new(),
-            staff: Vec::new(),
-            relations: Vec::new(),
             episode_duration: self.runtime,
+            ..Default::default()
         }
     }
 }
@@ -720,60 +713,7 @@ impl TrackerProvider for SimklProvider {
         Ok(deleted_count > 0)
     }
 
-    fn to_core_metadata(&self, cid: &str, media: &TrackerMedia) -> Metadata {
-        let now = chrono::Utc::now().timestamp();
-
-        let external_ids = serde_json::to_value(&media.cross_ids).unwrap_or(Value::Null);
-
-        let eps_or_chapters = EpisodeData::Count(media.episode_count.unwrap_or(0));
-
-        let characters: Vec<Character> = media
-            .characters
-            .iter()
-            .map(|c| Character {
-                name: c.name.clone(),
-                role: c.role.clone(),
-                actor: c.actor.clone(),
-                image: c.image.clone(),
-            })
-            .collect();
-
-        let staff: Vec<StaffMember> = media
-            .staff
-            .iter()
-            .map(|s| StaffMember {
-                name: s.name.clone(),
-                role: s.role.clone(),
-                image: s.image.clone(),
-            })
-            .collect();
-
-        Metadata {
-            id: None,
-            cid: cid.to_string(),
-            source_name: self.name().to_string(),
-            source_id: Some(media.tracker_id.clone()),
-            subtype: media.format.clone(),
-            title: media.title.clone(),
-            alt_titles: media.alt_titles.clone(),
-            title_i18n: media.title_i18n.clone(),
-            synopsis: media.synopsis.clone(),
-            cover_image: media.cover_image.clone(),
-            banner_image: media.banner_image.clone(),
-            eps_or_chapters,
-            status: media.status.as_deref().and_then(map_simkl_status),
-            genres: media.genres.clone(),
-            release_date: media.release_date.clone(),
-            end_date: media.end_date.clone(),
-            rating: media.rating,
-            trailer_url: media.trailer_url.clone(),
-            characters,
-            studio: media.studio.clone(),
-            staff,
-            external_ids,
-            episode_duration: media.episode_duration,
-            created_at: now,
-            updated_at: now,
-        }
+    fn map_status(&self, status: &str) -> Option<Status> {
+        map_simkl_status(status)
     }
 }
