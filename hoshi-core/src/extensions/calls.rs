@@ -15,9 +15,8 @@ impl ExtensionManager {
         extension_id: &str,
         function_name: &str,
         args: Vec<Value>,
-        http_client: reqwest::Client,
     ) -> CoreResult<Value> {
-        self.call_extension_function_inner(extension_id, function_name, args, http_client, None)
+        self.call_extension_function_inner(extension_id, function_name, args, None)
             .await
     }
 
@@ -26,12 +25,11 @@ impl ExtensionManager {
         extension_id: &str,
         function_name: &str,
         args: Vec<Value>,
-        http_client: reqwest::Client,
     ) -> (CoreResult<Value>, Vec<String>) {
         let buffer: ConsoleBuffer = Arc::new(Mutex::new(Vec::new()));
 
         let result = self.call_extension_function_inner(
-            extension_id, function_name, args, http_client, Some(Arc::clone(&buffer)),
+            extension_id, function_name, args, Some(Arc::clone(&buffer)),
         ).await;
 
         let lines = buffer.lock().unwrap_or_else(|p| p.into_inner()).clone();
@@ -44,7 +42,6 @@ impl ExtensionManager {
         extension_id: &str,
         function_name: &str,
         args: Vec<Value>,
-        http_client: reqwest::Client,
         console_buffer: Option<ConsoleBuffer>,
     ) -> CoreResult<Value> {
         let extension = self.get(extension_id).ok_or_else(|| {
@@ -57,6 +54,7 @@ impl ExtensionManager {
             return Err(CoreError::NotFound("error.extension.script_missing".into()));
         }
 
+        let http_client = self.client_for(extension_id)?;
         let extension_code = fs::read_to_string(&extension.script_path).await.map_err(CoreError::Io)?;
 
         let compat = match extension.source.as_deref() {
@@ -89,9 +87,8 @@ impl ExtensionManager {
         extension_id: &str,
         function_name: &str,
         args: Vec<Value>,
-        http_client: reqwest::Client,
     ) -> CoreResult<T> {
-        let raw_value = self.call_extension_function(extension_id, function_name, args, http_client).await?;
+        let raw_value = self.call_extension_function(extension_id, function_name, args).await?;
 
         serde_json::from_value(raw_value).map_err(|e| {
             error!(ext = %extension_id, func = %function_name, error = ?e, "Failed to deserialize response");
@@ -100,46 +97,46 @@ impl ExtensionManager {
     }
 
     pub async fn get_settings(&self, ext_id: &str) -> CoreResult<ExtensionFeatures> {
-        self.call_typed_function(ext_id, "getStreamingSettings", vec![], self.http_client.clone()).await
+        self.call_typed_function(ext_id, "getStreamingSettings", vec![]).await
     }
 
     pub async fn get_filters(&self, ext_id: &str) -> CoreResult<ExtensionFilters> {
-        self.call_typed_function(ext_id, "getFilters", vec![], self.http_client.clone()).await
+        self.call_typed_function(ext_id, "getFilters", vec![]).await
     }
 
     pub async fn search(&self, ext_id: &str, query: &str, filters: Value, page: u32) -> CoreResult<Vec<ExtensionSearchResult>> {
-        self.call_typed_function(ext_id, "search", vec![json!(query), filters, json!(page)], self.http_client.clone()).await
+        self.call_typed_function(ext_id, "search", vec![json!(query), filters, json!(page)]).await
     }
 
     pub async fn get_metadata(&self, ext_id: &str, content_id: &str) -> CoreResult<ExtensionMetadata> {
-        self.call_typed_function(ext_id, "getMetadata", vec![json!(content_id)], self.http_client.clone()).await
+        self.call_typed_function(ext_id, "getMetadata", vec![json!(content_id)]).await
     }
 
     pub async fn find_episodes(&self, ext_id: &str, content_id: &str) -> CoreResult<Vec<Episode>> {
-        self.call_typed_function(ext_id, "findEpisodes", vec![json!(content_id)], self.http_client.clone()).await
+        self.call_typed_function(ext_id, "findEpisodes", vec![json!(content_id)]).await
     }
 
     pub async fn find_chapters(&self, ext_id: &str, content_id: &str) -> CoreResult<Vec<Chapter>> {
-        self.call_typed_function(ext_id, "findChapters", vec![json!(content_id)], self.http_client.clone()).await
+        self.call_typed_function(ext_id, "findChapters", vec![json!(content_id)]).await
     }
 
     pub async fn find_episode_server(&self, ext_id: &str, content_id: &str, server: &str, category: &str) -> CoreResult<EpisodeSource> {
-        self.call_typed_function(ext_id, "findEpisodeServer", vec![json!(content_id), json!(server), json!(category)], self.http_client.clone()).await
+        self.call_typed_function(ext_id, "findEpisodeServer", vec![json!(content_id), json!(server), json!(category)]).await
     }
 
     pub async fn find_manga_pages(&self, ext_id: &str, chapter_id: &str) -> CoreResult<Vec<Page>> {
-        self.call_typed_function(ext_id, "findChapterPages", vec![json!(chapter_id)], self.http_client.clone()).await
+        self.call_typed_function(ext_id, "findChapterPages", vec![json!(chapter_id)]).await
     }
     
     pub async fn find_novel_html(&self, ext_id: &str, chapter_id: &str) -> CoreResult<String> {
-        self.call_typed_function(ext_id, "findChapterPages", vec![json!(chapter_id)], self.http_client.clone()).await
+        self.call_typed_function(ext_id, "findChapterPages", vec![json!(chapter_id)]).await
     }
 
     pub async fn search_torrents(&self, ext_id: &str, query: &str, filters: Value, page: u32) -> CoreResult<Vec<TorrentSearchResult>> {
-        self.call_typed_function(ext_id, "search", vec![json!(query), filters, json!(page)], self.http_client.clone()).await
+        self.call_typed_function(ext_id, "search", vec![json!(query), filters, json!(page)]).await
     }
 
     pub async fn get_magnet(&self, ext_id: &str, content_id: &str) -> CoreResult<String> {
-        self.call_typed_function(ext_id, "getMagnet", vec![json!(content_id)], self.http_client.clone()).await
+        self.call_typed_function(ext_id, "getMagnet", vec![json!(content_id)]).await
     }
 }

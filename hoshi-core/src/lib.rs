@@ -38,6 +38,12 @@ use crate::home::service::HomeLayoutService;
 use crate::content::repositories::cache::CacheRepository;
 
 pub fn build_http_client() -> CoreResult<Client> {
+    http_client_builder()
+        .build()
+        .map_err(|e| core_err!(Internal, "error.system.http_client_failed", e))
+}
+
+pub(crate) fn http_client_builder() -> reqwest::ClientBuilder {
     let http_client = Client::builder()
         .read_timeout(Duration::from_secs(45))
         .connect_timeout(Duration::from_secs(10))
@@ -53,8 +59,6 @@ pub fn build_http_client() -> CoreResult<Client> {
             .filter_map(|der| reqwest::Certificate::from_der(der).ok()),
     );
     http_client
-        .build()
-        .map_err(|e| core_err!(Internal, "error.system.http_client_failed", e))
 }
 
 #[instrument(skip_all)]
@@ -75,7 +79,7 @@ pub async fn build(
     let http_client = build_http_client()?;
 
     info!("Loading extensions from disk...");
-    let mut extension_manager = extensions::ExtensionManager::new(&paths, http_client.clone())
+    let mut extension_manager = extensions::ExtensionManager::new(&paths)
         .map_err(|e| core_err!(Internal, "error.system.setup_failed", e))?;
 
     extension_manager.load_extensions().await

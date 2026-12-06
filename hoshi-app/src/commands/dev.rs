@@ -90,10 +90,9 @@ pub async fn run_extension_function(
     args: Vec<Value>,
 ) -> Result<RunResult, CoreError> {
     let manager = &state.extension_manager;
-    let http_client = state.inner().http_client.clone();
 
     let (result, console) = manager
-        .call_extension_function_with_console(&extension_id, &function_name, args, http_client)
+        .call_extension_function_with_console(&extension_id, &function_name, args)
         .await;
 
     match result {

@@ -39,19 +39,38 @@ pub struct ExtensionManager {
     extensions_dir: PathBuf,
     headless: HeadlessHandle,
     extension_state: ExtensionStateStore,
-    http_client: reqwest::Client,
+    /// One client per extension so each gets its own cookie jar, like a browser profile.
+    /// Dropped on (re)insert and remove, so updates and dev reloads start with no cookies.
+    clients: Mutex<HashMap<String, reqwest::Client>>,
 }
 
 impl ExtensionManager {
-    pub fn new(paths: &AppPaths, http_client: reqwest::Client) -> CoreResult<Self> {
+    pub fn new(paths: &AppPaths) -> CoreResult<Self> {
         let extensions_dir = paths.base_dir.join("extensions");
         Ok(Self {
             extensions: RwLock::new(HashMap::new()),
             extensions_dir,
             headless: noop_headless(),
             extension_state: Arc::new(Mutex::new(HashMap::new())),
-            http_client
+            clients: Mutex::new(HashMap::new()),
         })
+    }
+
+    pub(super) fn client_for(&self, extension_id: &str) -> CoreResult<reqwest::Client> {
+        let mut clients = self.clients.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some(c) = clients.get(extension_id) {
+            return Ok(c.clone());
+        }
+        let client = crate::http_client_builder()
+            .cookie_provider(Arc::new(reqwest::cookie::Jar::default()))
+            .build()
+            .map_err(|e| crate::core_err!(Internal, "error.system.http_client_failed", e))?;
+        clients.insert(extension_id.to_string(), client.clone());
+        Ok(client)
+    }
+
+    fn drop_client(&self, extension_id: &str) {
+        self.clients.lock().unwrap_or_else(|p| p.into_inner()).remove(extension_id);
     }
 
     fn with_registry<T>(&self, f: impl FnOnce(&HashMap<String, Extension>) -> T) -> T {
@@ -63,6 +82,7 @@ impl ExtensionManager {
     }
 
     pub(super) fn insert(&self, extension: Extension) {
+        self.drop_client(&extension.id);
         self.extensions
             .write()
             .unwrap_or_else(|p| p.into_inner())
@@ -70,6 +90,7 @@ impl ExtensionManager {
     }
 
     pub(super) fn remove(&self, extension_id: &str) {
+        self.drop_client(extension_id);
         self.extensions
             .write()
             .unwrap_or_else(|p| p.into_inner())

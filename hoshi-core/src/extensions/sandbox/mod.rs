@@ -78,6 +78,8 @@ impl NativeBridge {
             }
             .timeout(FETCH_TIMEOUT);
             for (k, v) in &headers {
+                // An explicit Cookie header replaces the extension's jar, so an empty one would wipe it.
+                if k.eq_ignore_ascii_case("cookie") && v.trim().is_empty() { continue; }
                 r = r.header(k.as_str(), v.as_str());
             }
             if let Some(b) = body {

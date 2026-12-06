@@ -21,7 +21,7 @@ uuid = { version = "1.0", features = ["v4"] }
 regex = "1.0"
 bcrypt = "0.19"
 futures = "0.3"
-reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "form", "query"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "form", "query", "cookies"] }
 chrono = { version = "0.4", features = ["serde"] }
 url = "2.5.8"
 thiserror = "2.0.18"
