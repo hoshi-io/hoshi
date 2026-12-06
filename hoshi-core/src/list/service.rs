@@ -66,37 +66,53 @@ impl ListService {
         ListRepository::get_user_stats(&state.pool, user_id).await
     }
     
+    /// Fields left out of `body` keep the stored value; an explicit null clears it.
     fn compute_final_fields(
-        prev_entry: Option<&ListEntry>,
+        prev: Option<&ListEntry>,
         body: &UpsertEntryBody,
         total_units: Option<i32>,
         new_progress: i32,
     ) -> FinalFields {
         let today = Utc::now().format("%Y-%m-%d").to_string();
-        let mut final_start_date = body.start_date.clone();
-        let mut final_end_date   = body.end_date.clone();
-        let mut final_status     = body.status.clone();
+        let mut status = body.status.clone();
 
-        if let Some(prev) = prev_entry {
-            if final_start_date.is_none() && prev.start_date.is_some() {
-                final_start_date = prev.start_date.clone();
-            }
+        let mut start_date = match &body.start_date {
+            Some(v) => v.clone(),
+            None => prev.and_then(|p| p.start_date.clone()),
+        };
+        if body.start_date.is_none() && start_date.is_none() && new_progress == 1 {
+            start_date = Some(today.clone());
         }
 
-        if final_start_date.is_none() && new_progress == 1 {
-            final_start_date = Some(today.clone());
-        }
-
-        if let Some(total) = total_units {
-            if new_progress >= total && total > 0 {
-                final_status = "COMPLETED".to_string();
-                if final_end_date.is_none() {
-                    final_end_date = Some(today);
+        let mut end_date = match &body.end_date {
+            Some(v) => v.clone(),
+            None => prev.and_then(|p| p.end_date.clone()),
+        };
+        if let Some(total) = total_units.filter(|t| *t > 0) {
+            if new_progress >= total {
+                status = "COMPLETED".to_string();
+                if body.end_date.is_none() && end_date.is_none() {
+                    end_date = Some(today);
                 }
             }
         }
 
-        FinalFields { status: final_status, progress: new_progress, start_date: final_start_date, end_date: final_end_date }
+        FinalFields {
+            status,
+            progress: new_progress,
+            score: match body.score {
+                Some(v) => v,
+                None => prev.and_then(|p| p.score),
+            },
+            start_date,
+            end_date,
+            repeat_count: body.repeat_count.or(prev.map(|p| p.repeat_count)).unwrap_or(0),
+            notes: match &body.notes {
+                Some(v) => v.clone(),
+                None => prev.and_then(|p| p.notes.clone()),
+            },
+            is_private: body.is_private.or(prev.map(|p| p.is_private)).unwrap_or(false),
+        }
     }
 
     async fn resolve_total_units(pool: &SqlitePool, cid: &str) -> CoreResult<Option<i32>> {
@@ -219,24 +235,8 @@ impl ListService {
         prev_entry: Option<&ListEntry>,
         fields: &FinalFields,
     ) -> CoreResult<usize> {
-        let changes = ListRepository::upsert_entry_conn(
-            conn,
-            user_id,
-            body,
-            &fields.status,
-            fields.progress,
-            fields.start_date.clone(),
-            fields.end_date.clone(),
-        ).await?;
-
-        let changes_rows = Self::diff_entry(
-            prev_entry,
-            &fields.status,
-            fields.progress,
-            body,
-            &fields.start_date,
-            &fields.end_date,
-        );
+        let changes = ListRepository::upsert_entry_conn(conn, user_id, &body.cid, fields).await?;
+        let changes_rows = Self::diff_entry(prev_entry, fields);
 
         if !changes_rows.is_empty() {
             if let Ok(Some(saved)) = ListRepository::get_entry_conn(conn, user_id, &body.cid).await {
@@ -388,38 +388,24 @@ impl ListService {
 
     pub fn diff_entry(
         prev: Option<&ListEntry>,
-        final_status: &str,
-        new_progress: i32,
-        body: &UpsertEntryBody,
-        final_start_date: &Option<String>,
-        final_end_date: &Option<String>,
+        next: &FinalFields,
     ) -> Vec<(&'static str, Option<String>, String)> {
         let mut changes = vec![];
         let prev_is_none = prev.is_none();
 
         diff_field!(changes, prev_is_none, "status",
-            prev.map(|e| e.status.clone()), final_status.to_string());
-
+            prev.map(|e| e.status.clone()), next.status.clone());
         diff_field!(changes, prev_is_none, "progress",
-            prev.map(|e| e.progress.to_string()), new_progress.to_string());
+            prev.map(|e| e.progress.to_string()), next.progress.to_string());
 
-        if let Some(score) = body.score {
-            diff_field!(changes, prev_is_none, "score",
-                prev.and_then(|e| e.score).map(|s| s.to_string()), score.to_string());
-        }
-
-        diff_field!(changes, prev_is_none, "start_date",
-            prev.and_then(|e| e.start_date.clone()), final_start_date.clone().unwrap_or_default());
-
-        if let Some(ed) = final_end_date {
-            diff_field!(changes, prev_is_none, "end_date",
-                prev.and_then(|e| e.end_date.clone()), ed.clone());
-        }
-
-        if let Some(notes) = &body.notes {
-            diff_field!(changes, prev_is_none, "notes",
-                prev.and_then(|e| e.notes.clone()), notes.clone());
-        }
+        diff_optional(&mut changes, "score",
+            prev.and_then(|e| e.score).map(|s| s.to_string()), next.score.map(|s| s.to_string()));
+        diff_optional(&mut changes, "start_date",
+            prev.and_then(|e| e.start_date.clone()), next.start_date.clone());
+        diff_optional(&mut changes, "end_date",
+            prev.and_then(|e| e.end_date.clone()), next.end_date.clone());
+        diff_optional(&mut changes, "notes",
+            prev.and_then(|e| e.notes.clone()), next.notes.clone());
 
         changes
     }
@@ -446,5 +432,17 @@ impl ListService {
     ) -> CoreResult<EntryHistoryResponse> {
         let changes = ListRepository::get_user_history(&state.pool, user_id, limit).await?;
         Ok(EntryHistoryResponse { changes })
+    }
+}
+
+/// Records a nullable field only when it actually changed (unset → unset is no change).
+pub(crate) fn diff_optional(
+    changes: &mut Vec<(&'static str, Option<String>, String)>,
+    field: &'static str,
+    old: Option<String>,
+    new: Option<String>,
+) {
+    if old != new {
+        changes.push((field, old, new.unwrap_or_default()));
     }
 }

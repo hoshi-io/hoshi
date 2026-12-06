@@ -742,6 +742,10 @@ impl TrackerProvider for MangaBakaProvider {
         Ok(true)
     }
 
+    fn stored_score(&self, score: f64, _score_format: Option<&str>) -> f64 {
+        (score * RATING_DIVISOR).round().clamp(0.0, 100.0) / RATING_DIVISOR
+    }
+
     fn map_status(&self, status: &str) -> Option<Status> {
         Some(Self::normalize_status(status))
     }

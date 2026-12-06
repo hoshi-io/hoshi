@@ -6,7 +6,8 @@ use crate::content::services::enrichment::EnrichmentService;
 use crate::diff_field;
 use crate::error::CoreResult;
 use crate::list::repository::ListRepository;
-use crate::list::types::{ListEntry, UpsertEntryBody};
+use crate::list::service::diff_optional;
+use crate::list::types::{FinalFields, ListEntry};
 use crate::state::AppState;
 use crate::tracker::provider::UserListEntry;
 use crate::tracker::repository::TrackerRepository;
@@ -29,21 +30,20 @@ impl MergeService {
         diff_field!(changes, prev_is_none, "progress",
             prev.map(|e| e.progress.to_string()), next.progress.to_string());
 
-        diff_field!(changes, prev_is_none, "score",
-            prev.and_then(|e| e.score).map(|s| s.to_string()),
-            next.score.map(|s| s.to_string()).unwrap_or_default());
+        diff_optional(&mut changes, "score",
+            prev.and_then(|e| e.score).map(|s| s.to_string()), next.score.map(|s| s.to_string()));
 
         diff_field!(changes, prev_is_none, "repeat_count",
             prev.map(|e| e.repeat_count.to_string()), next.repeat_count.to_string());
 
-        diff_field!(changes, prev_is_none, "start_date",
-            prev.and_then(|e| e.start_date.clone()), next.start_date.clone().unwrap_or_default());
+        diff_optional(&mut changes, "start_date",
+            prev.and_then(|e| e.start_date.clone()), next.start_date.clone());
 
-        diff_field!(changes, prev_is_none, "end_date",
-            prev.and_then(|e| e.end_date.clone()), next.end_date.clone().unwrap_or_default());
+        diff_optional(&mut changes, "end_date",
+            prev.and_then(|e| e.end_date.clone()), next.end_date.clone());
 
-        diff_field!(changes, prev_is_none, "notes",
-            prev.and_then(|e| e.notes.clone()), next.notes.clone().unwrap_or_default());
+        diff_optional(&mut changes, "notes",
+            prev.and_then(|e| e.notes.clone()), next.notes.clone());
 
         diff_field!(changes, prev_is_none, "is_private",
             prev.map(|e| (e.is_private as i32).to_string()), (next.is_private as i32).to_string());
@@ -324,27 +324,23 @@ impl MergeService {
         let pool = &state.pool;
 
         if needs_update {
-            let body = UpsertEntryBody {
-                cid:          cid.clone(),
+            let fields = FinalFields {
                 status:       final_status.clone(),
-                progress:     Some(final_progress),
+                progress:     final_progress,
                 score:        final_score,
                 start_date:   final_start.clone(),
                 end_date:     final_end.clone(),
-                repeat_count: Some(final_repeat_count),
+                repeat_count: final_repeat_count,
                 notes:        final_notes.clone(),
                 // Never override a privacy choice the user already made locally;
                 // defaults/remote only apply to brand-new entries.
-                is_private:   Some(match &local {
+                is_private:   match &local {
                     Some(l) => l.is_private,
                     None => config.list.private_by_default || entry.is_private,
-                }),
+                },
             };
 
-            ListRepository::upsert_entry(
-                pool, user_id, &body,
-                &final_status, final_progress, final_start, final_end,
-            ).await?;
+            ListRepository::upsert_entry(pool, user_id, &cid, &fields            ).await?;
         }
 
         Self::record_sync_side_effects(pool, user_id, &cid, tracker_name, entry, local.as_ref(), needs_update).await;

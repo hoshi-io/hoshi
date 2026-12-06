@@ -723,13 +723,16 @@ impl TrackerProvider for KitsuProvider {
             other       => other,
         });
 
-        let rating_twenty = params.score.map(|s| (s * 2.0).round().clamp(2.0, 20.0) as i64);
+        // 0 is unscored locally: clear the rating instead of clamping it up to 1/10.
+        let rating_twenty = params.score.map(|s| {
+            if s <= 0.0 { serde_json::Value::Null } else { json!((s * 2.0).round().clamp(2.0, 20.0) as i64) }
+        });
 
         let mut entry_attrs = json!({});
         if let Some(st)     = kitsu_status          { entry_attrs["status"]         = json!(st); }
         if let Some(rc)     = reconsuming           { entry_attrs["reconsuming"]    = json!(rc); }
         if let Some(prog)   = params.progress        { entry_attrs["progress"]       = json!(prog); }
-        if let Some(r)      = rating_twenty          { entry_attrs["ratingTwenty"]   = json!(r); }
+        if let Some(r)      = rating_twenty          { entry_attrs["ratingTwenty"]   = r; }
         if let Some(repeat) = params.repeat_count    { entry_attrs["reconsumeCount"] = json!(repeat); }
         if let Some(notes)  = params.notes           { entry_attrs["notes"]          = json!(notes); }
         if let Some(priv_)  = params.is_private      { entry_attrs["private"]        = json!(priv_); }
@@ -775,6 +778,10 @@ impl TrackerProvider for KitsuProvider {
             Err(CoreError::NotFound(_))  => Ok(false),
             Err(e)                       => Err(e),
         }
+    }
+
+    fn stored_score(&self, score: f64, _score_format: Option<&str>) -> f64 {
+        if score <= 0.0 { 0.0 } else { (score * 2.0).round().clamp(2.0, 20.0) / 2.0 }
     }
 
     fn map_status(&self, status: &str) -> Option<Status> {

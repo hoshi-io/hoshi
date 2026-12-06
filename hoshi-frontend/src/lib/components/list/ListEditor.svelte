@@ -255,11 +255,11 @@
                 cid,
                 status,
                 progress: progress || 0,
-                score: toStoredScore(score),
-                startDate: startValue?.toString(),
-                endDate: endValue?.toString(),
+                score: toStoredScore(score) ?? null,
+                startDate: startValue?.toString() ?? null,
+                endDate: endValue?.toString() ?? null,
                 repeatCount: repeatCount || 0,
-                notes: notes.trim() || undefined,
+                notes: notes.trim() || null,
                 isPrivate
             };
 

@@ -825,7 +825,8 @@ export class WatchState {
         try {
             const res = await progressApi.getContentProgress(this.cid);
             const prog = res.animeProgress.find((p: any) => p.episode === this.epNumber);
-            return prog?.timestampSeconds ?? 0;
+            // A finished episode was saved near its end: replaying it starts over.
+            return prog && !prog.completed ? prog.timestampSeconds : 0;
         } catch {
             return 0;
         }
@@ -879,6 +880,7 @@ export class WatchState {
             if (token !== this.loadToken) return;
             // mpv keeps speed across files; each episode starts at normal speed.
             if (this.speed !== 1) await this.setSpeed(1);
+            if (token !== this.loadToken) return;
             await invoke("load_stream", {
                 url: stream.url,
                 headers: this.toHeaderList(stream.headers),
@@ -888,7 +890,11 @@ export class WatchState {
                 nowPlaying: this.buildNowPlaying(),
             });
             // A newer load started while mpv was opening this one; it owns the player now.
-            if (token !== this.loadToken) return;
+            // If the page was left instead, destroy()'s stop may have reached mpv first.
+            if (token !== this.loadToken) {
+                if (this.destroyed) invoke("stop_playback").catch(() => {});
+                return;
+            }
 
             this.isStreamLoaded = true;
             await this.refreshTracks();

@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use sqlx::{SqliteConnection, SqlitePool};
 use crate::content::repositories::{placeholders, IN_CHUNK};
 use crate::error::CoreResult;
-use crate::list::types::{EntrySource, EntrySourceRow, ListEntry, ListEntryChange, ScoreDistribution, UpsertEntryBody, UserStats};
+use crate::list::types::{EntrySource, EntrySourceRow, ListEntry, ListEntryChange, FinalFields, ScoreDistribution, UserStats};
 
 pub struct ListRepository;
 
@@ -52,24 +52,18 @@ impl ListRepository {
     pub async fn upsert_entry(
         pool: &SqlitePool,
         user_id: i32,
-        body: &UpsertEntryBody,
-        final_status: &str,
-        new_progress: i32,
-        start_date: Option<String>,
-        end_date: Option<String>,
+        cid: &str,
+        fields: &FinalFields,
     ) -> CoreResult<usize> {
         let mut conn = pool.acquire().await?;
-        Self::upsert_entry_conn(&mut conn, user_id, body, final_status, new_progress, start_date, end_date).await
+        Self::upsert_entry_conn(&mut conn, user_id, cid, fields).await
     }
 
     pub async fn upsert_entry_conn(
         conn: &mut SqliteConnection,
         user_id: i32,
-        body: &UpsertEntryBody,
-        final_status: &str,
-        new_progress: i32,
-        start_date: Option<String>,
-        end_date: Option<String>,
+        cid: &str,
+        fields: &FinalFields,
     ) -> CoreResult<usize> {
         let rows = sqlx::query(
             r#"
@@ -90,15 +84,15 @@ impl ListRepository {
             "#,
         )
             .bind(user_id)
-            .bind(&body.cid)
-            .bind(final_status)
-            .bind(new_progress)
-            .bind(body.score)
-            .bind(start_date)
-            .bind(end_date)
-            .bind(body.repeat_count.unwrap_or(0))
-            .bind(&body.notes)
-            .bind(body.is_private.unwrap_or(false))
+            .bind(cid)
+            .bind(&fields.status)
+            .bind(fields.progress)
+            .bind(fields.score)
+            .bind(&fields.start_date)
+            .bind(&fields.end_date)
+            .bind(fields.repeat_count)
+            .bind(&fields.notes)
+            .bind(fields.is_private)
             .execute(&mut *conn)
             .await?
             .rows_affected() as usize;

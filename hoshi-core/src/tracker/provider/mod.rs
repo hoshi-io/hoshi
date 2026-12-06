@@ -249,6 +249,12 @@ pub trait TrackerProvider: Send + Sync {
 
     fn map_status(&self, status: &str) -> Option<Status>;
 
+    /// A local score as this tracker will store it (many round), so the snapshot saved
+    /// after a push matches what the next pull reads back.
+    fn stored_score(&self, score: f64, _score_format: Option<&str>) -> f64 {
+        score
+    }
+
     fn to_core_metadata(&self, cid: &str, media: &TrackerMedia) -> Metadata {
         core_metadata(self, cid, media)
     }

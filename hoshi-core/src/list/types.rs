@@ -117,18 +117,33 @@ pub struct UserStats {
     pub private_entries: i32,
 }
 
-#[derive(Debug, Deserialize)]
+/// A field left out keeps the stored value. The nullable ones take an explicit
+/// `null` (`Some(None)`) to clear them.
+#[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpsertEntryBody {
     pub cid: String,
     pub status: String,
     pub progress: Option<i32>,
-    pub score: Option<f64>,
-    pub start_date: Option<String>,
-    pub end_date: Option<String>,
+    #[serde(default, deserialize_with = "present")]
+    pub score: Option<Option<f64>>,
+    #[serde(default, deserialize_with = "present")]
+    pub start_date: Option<Option<String>>,
+    #[serde(default, deserialize_with = "present")]
+    pub end_date: Option<Option<String>>,
     pub repeat_count: Option<i32>,
-    pub notes: Option<String>,
+    #[serde(default, deserialize_with = "present")]
+    pub notes: Option<Option<String>>,
     pub is_private: Option<bool>,
+}
+
+/// Tells a field sent as `null` (`Some(None)`) apart from one left out (`None`, via `default`).
+fn present<'de, T, D>(d: D) -> Result<Option<Option<T>>, D::Error>
+where
+    T: Deserialize<'de>,
+    D: serde::Deserializer<'de>,
+{
+    Option::<T>::deserialize(d).map(Some)
 }
 
 #[derive(Debug, Deserialize)]
@@ -224,8 +239,12 @@ pub struct EntryHistoryResponse {
 pub struct FinalFields {
     pub status: String,
     pub progress: i32,
+    pub score: Option<f64>,
     pub start_date: Option<String>,
     pub end_date: Option<String>,
+    pub repeat_count: i32,
+    pub notes: Option<String>,
+    pub is_private: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

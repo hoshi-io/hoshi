@@ -799,6 +799,11 @@ impl TrackerProvider for AniListProvider {
             .unwrap_or(false))
     }
 
+    fn stored_score(&self, score: f64, score_format: Option<&str>) -> f64 {
+        let fmt = score_format.unwrap_or("POINT_10");
+        normalize_score(denormalize_score(score, fmt), fmt)
+    }
+
     fn map_status(&self, status: &str) -> Option<Status> {
         Some(Self::normalize_status(status))
     }

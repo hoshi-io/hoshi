@@ -600,6 +600,10 @@ impl TrackerProvider for MangaUpdatesProvider {
         Ok(true)
     }
 
+    fn stored_score(&self, score: f64, _score_format: Option<&str>) -> f64 {
+        if score <= 0.0 { 0.0 } else { (score.clamp(1.0, 10.0) * 10.0).round() / 10.0 }
+    }
+
     fn map_status(&self, status: &str) -> Option<Status> {
         Some(Self::normalize_status(status))
     }

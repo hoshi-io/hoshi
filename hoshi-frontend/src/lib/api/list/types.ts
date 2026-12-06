@@ -100,15 +100,16 @@ export interface UserStats {
     privateEntries: number;
 }
 
+/** Fields left out keep their stored value; `null` clears a nullable one. */
 export interface UpsertEntryBody {
     cid: string;
     status: ListStatus;
     progress?: number;
-    score?: number;
-    startDate?: string;
-    endDate?: string;
+    score?: number | null;
+    startDate?: string | null;
+    endDate?: string | null;
     repeatCount?: number;
-    notes?: string;
+    notes?: string | null;
     isPrivate?: boolean;
 }
 

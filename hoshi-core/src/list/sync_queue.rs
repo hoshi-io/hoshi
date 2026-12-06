@@ -659,7 +659,7 @@ impl SyncQueue {
         let snapshot = json!({
             "status":      entry.status,
             "progress":    entry.progress,
-            "score":       entry.score,
+            "score":       entry.score.map(|s| provider.stored_score(s, integration.score_format.as_deref())),
             "startDate":   entry.start_date,
             "endDate":     entry.end_date,
             "repeatCount": entry.repeat_count,

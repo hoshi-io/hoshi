@@ -715,6 +715,10 @@ impl TrackerProvider for MalProvider {
         }
     }
 
+    fn stored_score(&self, score: f64, _score_format: Option<&str>) -> f64 {
+        score.round()
+    }
+
     fn map_status(&self, status: &str) -> Option<Status> {
         Some(Self::normalize_status(status))
     }

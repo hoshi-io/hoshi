@@ -713,6 +713,10 @@ impl TrackerProvider for SimklProvider {
         Ok(deleted_count > 0)
     }
 
+    fn stored_score(&self, score: f64, _score_format: Option<&str>) -> f64 {
+        score.round()
+    }
+
     fn map_status(&self, status: &str) -> Option<Status> {
         map_simkl_status(status)
     }
