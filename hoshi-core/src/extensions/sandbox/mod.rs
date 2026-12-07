@@ -291,7 +291,7 @@ async fn run_quickjs_local(
     let full_script_for_error = full_script.clone();
     let state_map_for_output = Arc::clone(&state_map);
 
-    let result: Result<String, String> = ctx.async_with(async |ctx| {
+    let result = ctx.async_with(async |ctx| {
         register_native_apis(&ctx, headless_available, bridge, Arc::clone(&state_map), extension_id, console_buffer)
             .catch(&ctx)
             .map_err(|e| e.to_string())?;
@@ -316,6 +316,17 @@ async fn run_quickjs_local(
             None    => Ok("null".to_string()),
         }
     }).await;
+
+    let result: Result<String, String> = match result {
+        Ok(r) => r,
+        Err(job_err) => Err(ctx.with(|ctx| match job_err.into_value(&ctx) {
+            Ok(v) => match rquickjs::Exception::from_value(v.clone()) {
+                Ok(ex) => ex.to_string(),
+                Err(_) => format!("{v:?}"),
+            },
+            Err(e) => e.to_string(),
+        }).await),
+    };
 
     result
         .map_err(|e| {

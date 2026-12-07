@@ -51,11 +51,11 @@ sysinfo = { version = "0.40.4", default-features = false, features = ["system"] 
 
 # rquickjs ships no pregenerated bindings for android/ios
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
-rquickjs = { version = "0.14.0", features = ["futures", "bindgen"] }
+rquickjs = { version = "0.15.0", features = ["futures", "bindgen"] }
 [target.'cfg(target_os = "android")'.dependencies]
 webpki-root-certs = "1"
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
-rquickjs = { version = "0.14.0", default-features = false, features = ["futures"] }
+rquickjs = { version = "0.15.0", default-features = false, features = ["futures"] }
 
 [target.'cfg(target_pointer_width = "32")'.dependencies]
 libmpv2-sys = { version = "4.0.1", features = ["use-bindgen"] }
