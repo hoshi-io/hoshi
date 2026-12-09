@@ -1,11 +1,13 @@
-use rquickjs::Function;
+use rquickjs::{Ctx, Exception, Function};
+use std::cell::RefCell;
+use std::rc::Rc;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use tracing::debug;
 
 use super::{error_json, NativeBridge};
-use crate::extensions::html_query;
+use crate::extensions::html_query::DomStore;
 pub(crate) type ConsoleBuffer = Arc<Mutex<Vec<String>>>;
 
 pub(super) fn register_native_apis(
@@ -51,16 +53,7 @@ pub(super) fn register_native_apis(
         }
     })?)?;
 
-    globals.set("__native_html_query", Function::new(ctx.clone(),
-     |html: String, selector: String| -> rquickjs::Result<String> {
-         use scraper::Html;
-         let document = Html::parse_document(&html);
-
-         let results = html_query::execute_selector(&document, &selector);
-
-         Ok(serde_json::to_string(&results).unwrap_or_default())
-     },
-    )?)?;
+    register_dom(ctx)?;
 
     globals.set("__headless_available", headless_available)?;
 
@@ -297,6 +290,70 @@ pub(super) fn register_native_apis(
          Ok(result)
      },
     )?)?;
+
+    Ok(())
+}
+// One store per runtime: documents live until the call ends.
+fn register_dom(ctx: &Ctx<'_>) -> rquickjs::Result<()> {
+    let globals = ctx.globals();
+    let store = Rc::new(RefCell::new(DomStore::default()));
+
+    fn thrown<T>(ctx: &Ctx<'_>, r: Result<T, String>) -> rquickjs::Result<T> {
+        r.map_err(|e| Exception::throw_message(ctx, &e))
+    }
+
+    let s = store.clone();
+    globals.set("__dom_parse", Function::new(ctx.clone(), move |html: String| -> u32 {
+        s.borrow_mut().parse(&html)
+    })?)?;
+
+    let s = store.clone();
+    globals.set("__dom_select", Function::new(ctx.clone(),
+        move |ctx: Ctx<'_>, d: u32, h: u32, sel: String| -> rquickjs::Result<Vec<u32>> {
+            thrown(&ctx, s.borrow_mut().select(d, h, &sel))
+        })?)?;
+
+    let s = store.clone();
+    globals.set("__dom_is", Function::new(ctx.clone(),
+        move |ctx: Ctx<'_>, d: u32, h: u32, sel: String| -> rquickjs::Result<bool> {
+            thrown(&ctx, s.borrow_mut().is(d, h, &sel))
+        })?)?;
+
+    let s = store.clone();
+    globals.set("__dom_closest", Function::new(ctx.clone(),
+        move |ctx: Ctx<'_>, d: u32, h: u32, sel: String| -> rquickjs::Result<Option<u32>> {
+            thrown(&ctx, s.borrow_mut().closest(d, h, &sel))
+        })?)?;
+
+    let s = store.clone();
+    globals.set("__dom_get", Function::new(ctx.clone(),
+        move |ctx: Ctx<'_>, d: u32, h: u32, what: String| -> rquickjs::Result<Option<String>> {
+            thrown(&ctx, s.borrow_mut().get(d, h, &what))
+        })?)?;
+
+    let s = store.clone();
+    globals.set("__dom_attr", Function::new(ctx.clone(),
+        move |ctx: Ctx<'_>, d: u32, h: u32, name: String| -> rquickjs::Result<Option<String>> {
+            thrown(&ctx, s.borrow_mut().attr(d, h, &name))
+        })?)?;
+
+    let s = store.clone();
+    globals.set("__dom_nav", Function::new(ctx.clone(),
+        move |ctx: Ctx<'_>, d: u32, h: u32, what: String| -> rquickjs::Result<Vec<u32>> {
+            thrown(&ctx, s.borrow_mut().nav(d, h, &what))
+        })?)?;
+
+    let s = store.clone();
+    globals.set("__dom_sort", Function::new(ctx.clone(),
+        move |ctx: Ctx<'_>, d: u32, handles: Vec<u32>| -> rquickjs::Result<Vec<u32>> {
+            thrown(&ctx, s.borrow_mut().sort(d, &handles))
+        })?)?;
+
+    let s = store;
+    globals.set("__dom_edit", Function::new(ctx.clone(),
+        move |ctx: Ctx<'_>, d: u32, h: u32, op: String, a: String, b: String| -> rquickjs::Result<()> {
+            thrown(&ctx, s.borrow_mut().edit(d, h, &op, &a, &b))
+        })?)?;
 
     Ok(())
 }

@@ -208,29 +208,162 @@ globalThis.URL = class URL {
     }
 };
 
+// parseHTML(html) parses once (natively); `$(selector)` returns a Selection, an Array of
+// HtmlNode handles. Reads and edits go to the native tree on demand.
+class HtmlNode {
+    constructor(doc, h) { this._d = doc; this._h = h; }
+
+    get tag()   { return __dom_get(this._d, this._h, "tag"); }
+    get name()  { return this.tag; }
+    get type()  { return __dom_get(this._d, this._h, "type"); }
+    get data()  { return this.type === "text" || this.type === "comment" ? this.text() : undefined; }
+    get attribs() { return this.attrs(); }
+
+    text()     { return __dom_get(this._d, this._h, "text") ?? ""; }
+    ownText()  { return __dom_get(this._d, this._h, "own_text") ?? ""; }
+    html()     { return __dom_get(this._d, this._h, "html"); }
+    outer()    { return __dom_get(this._d, this._h, "outer"); }
+    attrs()    { return JSON.parse(__dom_get(this._d, this._h, "attrs") || "{}"); }
+    attr(name, value) {
+        if (value === undefined) return __dom_attr(this._d, this._h, String(name));
+        if (value === null) return this.removeAttr(name);
+        __dom_edit(this._d, this._h, "set_attr", String(name), String(value));
+        return this;
+    }
+    removeAttr(name) { __dom_edit(this._d, this._h, "remove_attr", String(name), ""); return this; }
+    is(sel)    { return __dom_is(this._d, this._h, String(sel)); }
+
+    find(sel)        { return Selection._of(this._d, __dom_select(this._d, this._h, String(sel))); }
+    closest(sel)     { const h = __dom_closest(this._d, this._h, String(sel)); return Selection._of(this._d, h == null ? [] : [h]); }
+    parent(sel)      { return this._nav("parent", sel); }
+    children(sel)    { return this._nav("children", sel); }
+    contents()       { return this._nav("contents"); }
+    next(sel)        { return this._nav("next", sel); }
+    nextNode()       { return this._nav("next_node")[0] ?? null; } // text nodes included
+    prev(sel)        { return this._nav("prev", sel); }
+    nextAll(sel)     { return this._nav("next_all", sel); }
+    prevAll(sel)     { return this._nav("prev_all", sel); }
+    siblings(sel)    { return this._nav("siblings", sel); }
+    parents(sel) {
+        const out = [];
+        for (let p = this.parent()[0]; p; p = p.parent()[0]) if (!sel || p.is(sel)) out.push(p._h);
+        return Selection._of(this._d, out);
+    }
+    _nav(dir, sel) {
+        const s = Selection._of(this._d, __dom_nav(this._d, this._h, dir));
+        return sel ? s.filter(String(sel)) : s;
+    }
+
+    remove()   { __dom_edit(this._d, this._h, "remove", "", ""); return this; }
+    unwrap()   { __dom_edit(this._d, this._h, "unwrap", "", ""); return this; }
+    empty()    { __dom_edit(this._d, this._h, "empty", "", ""); return this; }
+    setHtml(s) { __dom_edit(this._d, this._h, "set_html", __htmlArg(s), ""); return this; }
+    setText(s) { __dom_edit(this._d, this._h, "set_text", String(s ?? ""), ""); return this; }
+    before(s)  { __dom_edit(this._d, this._h, "before", __htmlArg(s), ""); return this; }
+    after(s)   { __dom_edit(this._d, this._h, "after", __htmlArg(s), ""); return this; }
+    prepend(s) { __dom_edit(this._d, this._h, "prepend", __htmlArg(s), ""); return this; }
+    append(s)  { __dom_edit(this._d, this._h, "append", __htmlArg(s), ""); return this; }
+    replaceWith(s) { __dom_edit(this._d, this._h, "replace", __htmlArg(s), ""); return this; }
+
+    // old snapshot shape, kept for extensions that read it
+    get _raw() {
+        const n = this;
+        return {
+            get text() { return n.text(); }, get html() { return n.html(); }, get outer() { return n.outer(); },
+            get attrs() { return n.attrs(); }, get tag() { return n.tag; }, get own_text() { return n.ownText(); },
+        };
+    }
+}
+
+function __htmlArg(s) {
+    if (s instanceof HtmlNode) return s.outer();
+    if (Array.isArray(s)) return s.map(__htmlArg).join("");
+    return String(s ?? "");
+}
+
+class Selection extends Array {
+    static get [Symbol.species]() { return Array; }
+
+    static _of(doc, handles) {
+        const s = new this();
+        for (const h of handles) s.push(new HtmlNode(doc, h));
+        return s;
+    }
+    _make(nodes) {
+        const seen = new Set();
+        const handles = [];
+        let doc;
+        for (const n of nodes) {
+            if (!(n instanceof HtmlNode) || seen.has(`${n._d}:${n._h}`)) continue;
+            seen.add(`${n._d}:${n._h}`);
+            doc ??= n._d;
+            handles.push(n._h);
+        }
+        const C = this.constructor;
+        if (doc === undefined) return new C();
+        return C._of(doc, handles.length > 1 ? __dom_sort(doc, handles) : handles);
+    }
+    _flat(fn) { return this._make(Array.prototype.flatMap.call(this, (n) => Array.from(fn(n)))); }
+
+    text()      { return Array.prototype.map.call(this, (n) => n.text()).join(""); }
+    html(s)     { if (s !== undefined) { this.forEach((n) => n.setHtml(s)); return this; } return this.length ? this[0].html() : null; }
+    outer()     { return this.length ? this[0].outer() : null; }
+    attr(name, value) {
+        if (value === undefined) return this.length ? this[0].attr(name) : null;
+        this.forEach((n) => n.attr(name, value));
+        return this;
+    }
+    removeAttr(name) { this.forEach((n) => n.removeAttr(name)); return this; }
+    is(sel)     { return Array.prototype.some.call(this, (n) => n.is(sel)); }
+
+    // Array's find/filter still work when given a function
+    find(sel)   { return typeof sel === "function" ? super.find(sel) : this._flat((n) => n.find(sel)); }
+    filter(sel) {
+        if (typeof sel === "function") return super.filter(sel);
+        return this._make(Array.prototype.filter.call(this, (n) => n.is(sel)));
+    }
+    not(sel)    { return this._make(Array.prototype.filter.call(this, (n) => !n.is(sel))); }
+    eq(i)       { const n = this.at(i); return this._make(n ? [n] : []); }
+    first()     { return this.eq(0); }
+    last()      { return this.eq(-1); }
+
+    parent(sel)   { return this._flat((n) => n.parent(sel)); }
+    parents(sel)  { return this._flat((n) => n.parents(sel)).reverse(); } // innermost first, like jQuery
+    closest(sel)  { return this._flat((n) => n.closest(sel)); }
+    children(sel) { return this._flat((n) => n.children(sel)); }
+    contents()    { return this._flat((n) => n.contents()); }
+    next(sel)     { return this._flat((n) => n.next(sel)); }
+    prev(sel)     { return this._flat((n) => n.prev(sel)); }
+    nextAll(sel)  { return this._flat((n) => n.nextAll(sel)); }
+    prevAll(sel)  { return this._flat((n) => n.prevAll(sel)); }
+    siblings(sel) { return this._flat((n) => n.siblings(sel)); }
+
+    remove()        { this.forEach((n) => n.remove()); return this; }
+    unwrap()        { this.forEach((n) => n.unwrap()); return this; }
+    empty()         { this.forEach((n) => n.empty()); return this; }
+    before(s)       { this.forEach((n) => n.before(s)); return this; }
+    after(s)        { this.forEach((n) => n.after(s)); return this; }
+    prepend(s)      { this.forEach((n) => n.prepend(s)); return this; }
+    append(s)       { this.forEach((n) => n.append(s)); return this; }
+    replaceWith(s)  { this.forEach((n) => n.replaceWith(s)); return this; }
+}
+
+globalThis.HtmlNode = HtmlNode;
+globalThis.Selection = Selection;
+
 globalThis.parseHTML = function(html) {
-    return function $(selector) {
-        const rawJson = __native_html_query(html, selector);
-        const raw = JSON.parse(rawJson);
-        if (raw.error) throw new Error(raw.error);
-
-        const wrap = (item) => ({
-            text:  ()    => item.text,
-            html:  ()    => item.html,
-            outer: ()    => item.outer,
-            attr:  (name) => item.attrs[name] ?? null,
-            find:  (sel)  => parseHTML(item.html)(sel),
-            _raw: item,
-        });
-
-        const results = raw.map(wrap);
-
-        results.attr = function(name) { return this.length > 0 ? this[0].attr(name) : null; };
-        results.text = function() { return this.map(r => r.text()).join(""); };
-        results.html = function() { return this.length > 0 ? this[0].html() : null; };
-
-        return results;
-    };
+    const doc = __dom_parse(String(html ?? ""));
+    const root = new HtmlNode(doc, 0);
+    function $(selector) {
+        if (selector instanceof Selection) return selector;
+        if (selector instanceof HtmlNode) return Selection._of(selector._d, [selector._h]);
+        if (Array.isArray(selector)) return new Selection()._make(selector);
+        return root.find(selector);
+    }
+    $.root = () => Selection._of(doc, [0]);
+    $.html = () => root.html();
+    $.text = () => root.text();
+    return $;
 };
 
 globalThis.URLSearchParams = class URLSearchParams {

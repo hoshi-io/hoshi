@@ -11,15 +11,7 @@
     const __modules = {};
 
     __modules["cheerio"] = {
-        load(html) {
-            const $ = _makeCheerio(html);
-            // Some plugins do load(str).text() directly to strip HTML tags
-            $.text = function() {
-                return _nativeParse(html)("*").text() ||
-                    html.replace(/<[^>]*>/g, "");
-            };
-            return $;
-        },
+        load(html) { return _makeCheerio(html); },
     };
 
     __modules["@/types/constants"] = {
@@ -52,125 +44,63 @@
         },
     };
 
-    function _wrap(nativeResults, contextHtml) {
-        const arr = Array.from(nativeResults).map(el => {
-            if (!el.attribs) {
-                el.attribs = new Proxy({}, {
-                    get(_, name) { return el.attr(String(name)) ?? undefined; },
-                    has(_, name) { return el.attr(String(name)) !== null; },
-                });
-            }
-            if (el.name === undefined) {
-                const match = (el.outer() || "").match(/^<([a-zA-Z][a-zA-Z0-9]*)/);
-                el.name = match ? match[1].toLowerCase() : "";
-            }
-            return el;
-        });
-
-        // Must be a function so plugins can do $(el)(selector)
-        // Can't assign .length directly on a function — use defineProperty
-        function w(selectorOrEl) {
-            if (!selectorOrEl) return _wrap([], contextHtml);
-            if (typeof selectorOrEl === "object" && typeof selectorOrEl.text === "function" && !selectorOrEl._isWrapped) {
-                return _wrap([selectorOrEl], contextHtml);
-            }
-            if (selectorOrEl && selectorOrEl._isWrapped) return selectorOrEl;
-            return _wrap(_nativeParse(contextHtml)(String(selectorOrEl)), contextHtml);
+    // cheerio's selection API on top of the sandbox's Selection: (i, el) callbacks,
+    // get()/toArray(), and a few jQuery extras.
+    class CheerioSelection extends Selection {
+        each(cb) {
+            for (let i = 0; i < this.length; i++) if (cb.call(this[i], i, this[i]) === false) break;
+            return this;
         }
-
-        Object.defineProperty(w, "length", { value: arr.length, writable: true, configurable: true });
-        w._isWrapped = true;
-
-        arr.forEach((el, i) => { w[i] = el; });
-
-        w.each   = function(cb) { arr.forEach((el, i) => cb.call(el, i, el)); return w; };
-        w.map = function(cb) {
-            const out = arr.map((el, i) => cb(i, el));
-            out.get = () => out;
+        map(cb) {
+            const out = [];
+            for (let i = 0; i < this.length; i++) {
+                const r = cb.call(this[i], i, this[i]);
+                if (r == null) continue;
+                if (Array.isArray(r)) out.push(...r); else out.push(r);
+            }
+            out.get = (i) => (i === undefined ? out : out.at(i));
             out.toArray = () => out;
             return out;
-        };
-        w.filter = function(cb) { return _wrap(arr.filter((el, i) => cb(i, el)), contextHtml); };
-        w.find   = function(sel) {
-            if (arr.length === 0) return _wrap([], contextHtml);
-            const inner = arr[0].html() || "";
-            return _wrap(_nativeParse(inner)(sel), inner);
-        };
-        w.eq     = function(n) { const el = arr[n]; return el ? _wrap([el], contextHtml) : _wrap([], contextHtml); };
-        w.first  = function() { return w.eq(0); };
-        w.last   = function() { return w.eq(arr.length - 1); };
-        w.not    = function(sel) {
-            const excluded = new Set(Array.from(_nativeParse(contextHtml)(sel)).map(e => e.outer()));
-            return _wrap(arr.filter(el => !excluded.has(el.outer())), contextHtml);
-        };
-        w.text   = function() { return arr.map(el => el.text()).join(""); };
-        w.html   = function(newHtml) {
-            if (newHtml !== undefined) return w; // setter no-op, sandbox HTML is immutable
-            return arr.length > 0 ? arr[0].html() : null;
-        };
-        w.attr   = function(name) { return arr.length > 0 ? arr[0].attr(name) : null; };
-
-        // No-op stubs for methods that mutate the DOM — sandbox HTML is immutable,
-        // these just need to not throw so the plugin continues running
-        w.remove     = function() { return w; };
-        w.replaceWith= function() { return w; };
-        w.append     = function() { return w; };
-        w.prepend    = function() { return w; };
-        w.after      = function() { return w; };
-        w.before     = function() { return w; };
-        w.addClass   = function() { return w; };
-        w.removeClass= function() { return w; };
-        w.toggleClass= function() { return w; };
-        w.toArray = function() { return arr; };
-
-        // Traversal stubs
-        w.parent   = function() { return _wrap([], contextHtml); };
-        w.parents  = function() { return _wrap([], contextHtml); };
-        w.children = function(sel) {
-            if (arr.length === 0) return _wrap([], contextHtml);
-            const inner = arr[0].html() || "";
-            if (sel) return _wrap(_nativeParse(inner)(sel), inner);
-            return _wrap(_nativeParse(inner)("*"), inner);
-        };
-        w.siblings = function() { return _wrap([], contextHtml); };
-        w.next     = function() { return _wrap([], contextHtml); };
-        w.prev     = function() { return _wrap([], contextHtml); };
-        w.closest  = function() { return _wrap([], contextHtml); };
-        w.addBack  = function() { return w; };
-        w.contents = function() {
-            if (arr.length === 0) return _wrap([], contextHtml);
-            const inner = arr[0].html() || "";
-            return _wrap(_nativeParse(inner)("*"), inner);
-        };
-
-        return w;
+        }
+        filter(sel) {
+            if (typeof sel !== "function") return super.filter(sel);
+            return this._make(Array.prototype.filter.call(this, (el, i) => sel.call(el, i, el)));
+        }
+        get(i)     { return i === undefined ? Array.from(this) : this.at(i); }
+        toArray()  { return Array.from(this); }
+        addBack()  { return this; }
+        text(s)    { if (s !== undefined) { this.forEach((n) => n.setText(s)); return this; } return super.text(); }
+        hasClass(c) {
+            return Array.prototype.some.call(this, (n) => (n.attr("class") || "").split(/\s+/).includes(c));
+        }
+        val()      { return this.attr("value"); }
+        data(key)  { return key === undefined ? undefined : this.attr(`data-${key}`); }
+        prop(name) {
+            if (name === "innerHTML") return this.html();
+            if (name === "outerHTML") return this.outer();
+            if (name === "textContent" || name === "innerText") return this.text();
+            if (name === "tagName" || name === "nodeName") return this.length ? this[0].tag.toUpperCase() : undefined;
+            return this.attr(name);
+        }
     }
 
     function _makeCheerio(html) {
-        function $(selectorOrEl) {
-            if (!selectorOrEl) return _wrap([], html);
-            // Already a wrapped result
-            if (selectorOrEl && selectorOrEl._isWrapped) return selectorOrEl;
-            // Native sandbox element — wrap it and attach .attribs
-            if (typeof selectorOrEl === "object" && typeof selectorOrEl.text === "function") {
-                return _wrap([selectorOrEl], html);
-            }
-            // Selector string — query using native parser, attach .attribs to results
-            const arr = Array.from(_nativeParse(html)(String(selectorOrEl)));
-            arr.forEach(el => {
-                if (!el.attribs) {
-                    el.attribs = new Proxy({}, {
-                        get(_, name) { return el.attr(String(name)) ?? undefined; },
-                        has(_, name) { return el.attr(String(name)) !== null; },
-                    });
-                }
-                if (el.name === undefined) {
-                    const match = (el.outer() || "").match(/^<([a-zA-Z][a-zA-Z0-9]*)/);
-                    el.name = match ? match[1].toLowerCase() : "";
-                }
-            });
-            return _wrap(arr, html);
+        const base = _nativeParse(html);
+        const wrap = (nodes) => new CheerioSelection()._make(nodes);
+
+        function $(sel, context) {
+            if (sel == null || sel === "") return new CheerioSelection();
+            if (sel instanceof CheerioSelection) return sel;
+            if (sel instanceof HtmlNode) return wrap([sel]);
+            if (sel instanceof Selection || Array.isArray(sel)) return wrap(Array.from(sel));
+            const str = String(sel);
+            if (str.trim().startsWith("<")) return wrap(_nativeParse(str)("body").children());
+            if (context) return $(context).find(str);
+            return wrap(base(str));
         }
+        $.root = () => wrap(base.root());
+        $.html = (sel) => (sel === undefined ? base.html() : $(sel).outer());
+        $.text = (sel) => (sel === undefined ? base.text() : $(sel).text());
         $.load = (newHtml) => _makeCheerio(newHtml);
         return $;
     }
