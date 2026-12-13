@@ -179,9 +179,12 @@ impl DomStore {
         Ok(ids.into_iter().map(|id| doc.intern(id)).collect())
     }
 
-    /// remove, unwrap, empty, set_attr, remove_attr, and inserting parsed HTML:
-    /// before, after, prepend, append, replace, set_html, set_text
+    /// remove, unwrap, empty, set_attr, remove_attr, set_text, and inserting an HTML string:
+    /// before, after, prepend, append, replace, set_html (see `insert` for nodes)
     pub fn edit(&mut self, d: u32, h: u32, op: &str, a: &str, b: &str) -> DomResult<()> {
+        if matches!(op, "before" | "after" | "prepend" | "append" | "replace" | "set_html") {
+            return self.insert_items(d, h, op, vec![Item::Html(a.to_string())]);
+        }
         let doc = self.doc(d)?;
         let id = doc.node(h)?.id();
         doc.order = None;
@@ -189,6 +192,9 @@ impl DomStore {
         match op {
             "remove" => tree.get_mut(id).unwrap().detach(),
             "unwrap" => {
+                if tree.get(id).unwrap().parent().is_none() {
+                    return Err("cannot unwrap a node that has no parent".to_string());
+                }
                 let children: Vec<NodeId> = tree.get(id).unwrap().children().map(|c| c.id()).collect();
                 let mut node = tree.get_mut(id).unwrap();
                 for c in children {
@@ -219,36 +225,143 @@ impl DomStore {
                 detach_children(tree, id);
                 tree.get_mut(id).unwrap().append(Node::Text(scraper::node::Text { text: StrTendril::from(a) }));
             }
-            "before" | "after" | "prepend" | "append" | "replace" | "set_html" => {
-                let fragment = Html::parse_fragment(a);
-                let new_root = tree.extend_tree(fragment.tree).id();
-                // a parsed fragment is <root><html>…nodes…</html></root>
-                let holder = tree
-                    .get(new_root)
-                    .unwrap()
-                    .children()
-                    .find(|c| c.value().as_element().is_some_and(|e| e.name() == "html"))
-                    .map(|c| c.id())
-                    .unwrap_or(new_root);
-                let nodes: Vec<NodeId> = tree.get(holder).unwrap().children().map(|c| c.id()).collect();
-                if op == "set_html" {
-                    detach_children(tree, id);
-                }
-                let mut target = tree.get_mut(id).unwrap();
-                match op {
-                    "before" | "replace" => nodes.iter().for_each(|n| { target.insert_id_before(*n); }),
-                    "after" => nodes.iter().rev().for_each(|n| { target.insert_id_after(*n); }),
-                    "prepend" => nodes.iter().rev().for_each(|n| { target.prepend_id(*n); }),
-                    _ => nodes.iter().for_each(|n| { target.append_id(*n); }),
-                }
-                if op == "replace" {
-                    target.detach();
-                }
-            }
             _ => return Err(format!("unknown edit {op}")),
         }
         Ok(())
     }
+
+    /// before, after, prepend, append, replace, set_html with a mix of HTML strings and
+    /// existing nodes. Nodes of this document are moved (like jQuery), so their handles stay
+    /// valid; strings are parsed in the context of the element they land in.
+    /// `items` is a JSON array: a string is HTML, a number is a node handle.
+    pub fn insert(&mut self, d: u32, h: u32, op: &str, items: &str) -> DomResult<()> {
+        let values: Vec<serde_json::Value> =
+            serde_json::from_str(items).map_err(|e| format!("invalid insert items: {e}"))?;
+        let mut parsed = Vec::with_capacity(values.len());
+        for v in values {
+            parsed.push(match v {
+                serde_json::Value::String(s) => Item::Html(s),
+                serde_json::Value::Number(n) => match n.as_u64().and_then(|n| u32::try_from(n).ok()) {
+                    Some(handle) => Item::Node(handle),
+                    None => return Err(format!("invalid node handle {n}")),
+                },
+                other => return Err(format!("invalid insert item {other}")),
+            });
+        }
+        self.insert_items(d, h, op, parsed)
+    }
+
+    fn insert_items(&mut self, d: u32, h: u32, op: &str, items: Vec<Item>) -> DomResult<()> {
+        if !matches!(op, "before" | "after" | "prepend" | "append" | "replace" | "set_html") {
+            return Err(format!("unknown insert {op}"));
+        }
+        let doc = self.doc(d)?;
+        let id = doc.node(h)?.id();
+        let relative = matches!(op, "before" | "after" | "replace");
+
+        // Everything that can fail is checked before the tree is touched.
+        let parent = doc.html.tree.get(id).and_then(|n| n.parent()).map(|p| p.id());
+        if relative && parent.is_none() {
+            return Err(format!("cannot {op} a node that has no parent"));
+        }
+        let mut sources = Vec::with_capacity(items.len());
+        for item in &items {
+            if let Item::Node(handle) = item {
+                let src = doc.node(*handle)?;
+                // moving a node into itself or its own subtree would create a cycle
+                if src.id() == id || src.descendants().any(|n| n.id() == id) {
+                    return Err(format!("cannot {op} a node relative to itself or its descendant"));
+                }
+                sources.push(src.id());
+            }
+        }
+
+        // HTML parses in the context of the element that will hold it
+        let holder_id = if relative { parent.unwrap() } else { id };
+        let context = doc
+            .html
+            .tree
+            .get(holder_id)
+            .and_then(|n| n.value().as_element().map(|e| e.name().to_string()));
+
+        doc.order = None;
+        let tree = &mut doc.html.tree;
+        let mut sources = sources.into_iter();
+        let mut nodes: Vec<NodeId> = Vec::new();
+        for item in items {
+            match item {
+                Item::Html(html) => nodes.extend(graft_fragment(tree, &html, context.as_deref())),
+                Item::Node(_) => nodes.push(sources.next().unwrap()),
+            }
+        }
+
+        if op == "set_html" {
+            detach_children(tree, id);
+        }
+        let mut target = tree.get_mut(id).unwrap();
+        match op {
+            "before" | "replace" => nodes.iter().for_each(|n| { target.insert_id_before(*n); }),
+            "after" => nodes.iter().rev().for_each(|n| { target.insert_id_after(*n); }),
+            "prepend" => nodes.iter().rev().for_each(|n| { target.prepend_id(*n); }),
+            _ => nodes.iter().for_each(|n| { target.append_id(*n); }),
+        }
+        if op == "replace" {
+            target.detach();
+        }
+        Ok(())
+    }
+}
+
+enum Item {
+    Html(String),
+    Node(u32),
+}
+
+/// Elements whose children the HTML5 parser only accepts inside a table. `parse_fragment`
+/// parses as if inside <body>, which drops <tr>/<td>/… start tags, so such fragments are
+/// parsed under the same chain of open elements and the nodes are taken from the innermost.
+fn fragment_wrapper(context: Option<&str>) -> &'static [&'static str] {
+    match context {
+        Some("table") => &["table"],
+        Some("thead") => &["table", "thead"],
+        Some("tbody") => &["table", "tbody"],
+        Some("tfoot") => &["table", "tfoot"],
+        Some("tr") => &["table", "tbody", "tr"],
+        Some("colgroup") => &["table", "colgroup"],
+        _ => &[],
+    }
+}
+
+fn child_named(tree: &ego_tree::Tree<Node>, id: NodeId, name: &str) -> Option<NodeId> {
+    tree.get(id)?
+        .children()
+        .find(|c| c.value().as_element().is_some_and(|e| e.name() == name))
+        .map(|c| c.id())
+}
+
+/// Parses `html` as the content of an element called `context`, adds the resulting nodes to
+/// `tree` as detached orphans and returns their ids in order.
+fn graft_fragment(tree: &mut ego_tree::Tree<Node>, html: &str, context: Option<&str>) -> Vec<NodeId> {
+    let wrapper = fragment_wrapper(context);
+    let mut source = String::with_capacity(html.len() + 32);
+    for name in wrapper {
+        source.push('<');
+        source.push_str(name);
+        source.push('>');
+    }
+    source.push_str(html);
+
+    let fragment = Html::parse_fragment(&source);
+    let new_root = tree.extend_tree(fragment.tree).id();
+    // a parsed fragment is <root><html>…nodes…</html></root>
+    let mut holder = child_named(tree, new_root, "html").unwrap_or(new_root);
+    for name in wrapper {
+        match child_named(tree, holder, name) {
+            Some(next) => holder = next,
+            None => break,
+        }
+    }
+    tree.get(holder).unwrap().children().map(|c| c.id()).collect()
 }
 
 fn detach_children(tree: &mut ego_tree::Tree<Node>, id: NodeId) {

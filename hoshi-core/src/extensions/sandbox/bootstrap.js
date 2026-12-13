@@ -257,13 +257,16 @@ class HtmlNode {
     remove()   { __dom_edit(this._d, this._h, "remove", "", ""); return this; }
     unwrap()   { __dom_edit(this._d, this._h, "unwrap", "", ""); return this; }
     empty()    { __dom_edit(this._d, this._h, "empty", "", ""); return this; }
-    setHtml(s) { __dom_edit(this._d, this._h, "set_html", __htmlArg(s), ""); return this; }
     setText(s) { __dom_edit(this._d, this._h, "set_text", String(s ?? ""), ""); return this; }
-    before(s)  { __dom_edit(this._d, this._h, "before", __htmlArg(s), ""); return this; }
-    after(s)   { __dom_edit(this._d, this._h, "after", __htmlArg(s), ""); return this; }
-    prepend(s) { __dom_edit(this._d, this._h, "prepend", __htmlArg(s), ""); return this; }
-    append(s)  { __dom_edit(this._d, this._h, "append", __htmlArg(s), ""); return this; }
-    replaceWith(s) { __dom_edit(this._d, this._h, "replace", __htmlArg(s), ""); return this; }
+
+    // s is an HTML string, an HtmlNode, or an array / Selection of those. A node from the
+    // same document is moved (like jQuery), a node from another document is copied.
+    setHtml(s) { return __insert(this, "set_html", s); }
+    before(s)  { return __insert(this, "before", s); }
+    after(s)   { return __insert(this, "after", s); }
+    prepend(s) { return __insert(this, "prepend", s); }
+    append(s)  { return __insert(this, "append", s); }
+    replaceWith(s) { return __insert(this, "replace", s); }
 
     // old snapshot shape, kept for extensions that read it
     get _raw() {
@@ -275,10 +278,28 @@ class HtmlNode {
     }
 }
 
-function __htmlArg(s) {
-    if (s instanceof HtmlNode) return s.outer();
-    if (Array.isArray(s)) return s.map(__htmlArg).join("");
-    return String(s ?? "");
+// Flattens an insert argument into the native item list: a string is HTML to parse, a number
+// is the handle of a node to move.
+function __insertItems(target, s) {
+    const items = [];
+    (function walk(x) {
+        if (x instanceof HtmlNode) items.push(x._d === target._d ? x._h : (x.outer() ?? ""));
+        else if (Array.isArray(x)) x.forEach(walk);
+        else items.push(String(x ?? ""));
+    })(s);
+    return items;
+}
+
+function __insert(target, op, s) {
+    __dom_insert(target._d, target._h, op, JSON.stringify(__insertItems(target, s)));
+    return target;
+}
+
+// Replaces nodes in an insert argument by their HTML, so inserting it leaves the originals alone.
+function __copyOf(s) {
+    if (s instanceof HtmlNode) return s.outer() ?? "";
+    if (Array.isArray(s)) return s.map(__copyOf);
+    return s;
 }
 
 class Selection extends Array {
@@ -306,7 +327,14 @@ class Selection extends Array {
     _flat(fn) { return this._make(Array.prototype.flatMap.call(this, (n) => Array.from(fn(n)))); }
 
     text()      { return Array.prototype.map.call(this, (n) => n.text()).join(""); }
-    html(s)     { if (s !== undefined) { this.forEach((n) => n.setHtml(s)); return this; } return this.length ? this[0].html() : null; }
+    // Inserting nodes into several targets copies them into all but the last, which gets the
+    // originals, as jQuery does.
+    _insertEach(method, s) {
+        const last = this.length - 1;
+        this.forEach((n, i) => n[method](i < last ? __copyOf(s) : s));
+        return this;
+    }
+    html(s)     { if (s !== undefined) return this._insertEach("setHtml", s); return this.length ? this[0].html() : null; }
     outer()     { return this.length ? this[0].outer() : null; }
     attr(name, value) {
         if (value === undefined) return this.length ? this[0].attr(name) : null;
@@ -341,11 +369,11 @@ class Selection extends Array {
     remove()        { this.forEach((n) => n.remove()); return this; }
     unwrap()        { this.forEach((n) => n.unwrap()); return this; }
     empty()         { this.forEach((n) => n.empty()); return this; }
-    before(s)       { this.forEach((n) => n.before(s)); return this; }
-    after(s)        { this.forEach((n) => n.after(s)); return this; }
-    prepend(s)      { this.forEach((n) => n.prepend(s)); return this; }
-    append(s)       { this.forEach((n) => n.append(s)); return this; }
-    replaceWith(s)  { this.forEach((n) => n.replaceWith(s)); return this; }
+    before(s)       { return this._insertEach("before", s); }
+    after(s)        { return this._insertEach("after", s); }
+    prepend(s)      { return this._insertEach("prepend", s); }
+    append(s)       { return this._insertEach("append", s); }
+    replaceWith(s)  { return this._insertEach("replaceWith", s); }
 }
 
 globalThis.HtmlNode = HtmlNode;

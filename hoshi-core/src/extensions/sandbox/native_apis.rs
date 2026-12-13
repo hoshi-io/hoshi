@@ -349,6 +349,12 @@ fn register_dom(ctx: &Ctx<'_>) -> rquickjs::Result<()> {
             thrown(&ctx, s.borrow_mut().sort(d, &handles))
         })?)?;
 
+    let s = store.clone();
+    globals.set("__dom_insert", Function::new(ctx.clone(),
+      move |ctx: Ctx<'_>, d: u32, h: u32, op: String, items: String| -> rquickjs::Result<()> {
+          thrown(&ctx, s.borrow_mut().insert(d, h, &op, &items))
+      })?)?;
+
     let s = store;
     globals.set("__dom_edit", Function::new(ctx.clone(),
         move |ctx: Ctx<'_>, d: u32, h: u32, op: String, a: String, b: String| -> rquickjs::Result<()> {
