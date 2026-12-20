@@ -102,7 +102,12 @@ pub enum PlaybackEvent {
     Eof,
     PauseChanged(bool),
     Error(String),
+    /// External subtitles were added after the file loaded; the track list changed.
+    SubtitlesAdded,
 }
+
+// Opening subtitles together with the video crashes libmpv-android's mbedtls on 32-bit ARM.
+const DEFER_SUBTITLES: bool = cfg!(all(target_os = "android", target_pointer_width = "32"));
 
 pub type ProtocolHook = Box<dyn Fn(&Mpv) -> libmpv2::Result<()> + Send + Sync>;
 
@@ -115,6 +120,12 @@ pub struct PlaybackHandle {
     load_counter: Arc<AtomicU64>,
     now_playing: Arc<Mutex<Option<NowPlaying>>>,
     queued_now_playing: Arc<Mutex<HashMap<String, NowPlaying>>>,
+    /// External subtitles per file URL, added once mpv reports that file loaded.
+    /// Adding them together with `loadfile` makes mpv open the video and the
+    /// subtitles over HTTPS at the same time, which crashes inside the mbedtls
+    /// bundled in libmpv-android's FFmpeg (its global RNG is not thread-safe;
+    /// seen on 32-bit ARM Android TV boxes).
+    pending_subtitles: Arc<Mutex<HashMap<String, Vec<ExternalSubtitle>>>>,
     events: broadcast::Sender<PlaybackEvent>,
     protocol_hooks: Arc<Mutex<Vec<ProtocolHook>>>,
     /// Whether the video surface should show mpv's output. Off after stop,
@@ -133,6 +144,7 @@ impl PlaybackHandle {
             load_counter: Arc::new(AtomicU64::new(0)),
             now_playing: Arc::new(Mutex::new(None)),
             queued_now_playing: Arc::new(Mutex::new(HashMap::new())),
+            pending_subtitles: Arc::new(Mutex::new(HashMap::new())),
             events: broadcast::channel(64).0,
             protocol_hooks: Arc::new(Mutex::new(vec![])),
             surface_visible: Arc::new(watch::channel(false).0),
@@ -198,6 +210,7 @@ impl PlaybackHandle {
             self.surface_visible.clone(),
             self.now_playing.clone(),
             self.queued_now_playing.clone(),
+            self.pending_subtitles.clone(),
         );
 
         info!("playback core initialized");
@@ -211,6 +224,7 @@ impl PlaybackHandle {
         self.cleanup_chapters_files();
         *self.now_playing.lock().unwrap() = None;
         self.queued_now_playing.lock().unwrap().clear();
+        self.pending_subtitles.lock().unwrap().clear();
         self.surface_visible.send_replace(false);
 
         self.run(move || -> libmpv2::Result<()> {
@@ -281,6 +295,16 @@ impl PlaybackHandle {
             (_, None) => {}
         }
 
+        {
+            let mut pending = self.pending_subtitles.lock().unwrap();
+            if matches!(mode, LoadMode::Replace) {
+                pending.clear();
+            }
+            if DEFER_SUBTITLES && !spec.subtitles.is_empty() {
+                pending.insert(spec.url.clone(), spec.subtitles.clone());
+            }
+        }
+
         let mut options: Vec<String> = Vec::new();
 
         // Always set both, even when empty, so a previous file's values never apply.
@@ -309,7 +333,8 @@ impl PlaybackHandle {
         let options_str = options.join(",");
         let mode_str = mode.as_str();
         let url = spec.url;
-        let subtitles = spec.subtitles;
+        let pending_key = url.clone();
+        let subtitles = if DEFER_SUBTITLES { Vec::new() } else { spec.subtitles };
 
         let result = self
             .run(move || -> libmpv2::Result<()> {
@@ -326,6 +351,7 @@ impl PlaybackHandle {
             .await;
 
         if result.is_err() {
+            self.pending_subtitles.lock().unwrap().remove(&pending_key);
             if let Some(path) = chapters_path {
                 self.chapters_files.lock().unwrap().retain(|p| p != &path);
                 let _ = std::fs::remove_file(path);
@@ -593,6 +619,7 @@ fn spawn_event_loop(
     surface_visible: Arc<watch::Sender<bool>>,
     now_playing: Arc<Mutex<Option<NowPlaying>>>,
     queued_now_playing: Arc<Mutex<HashMap<String, NowPlaying>>>,
+    pending_subtitles: Arc<Mutex<HashMap<String, Vec<ExternalSubtitle>>>>,
 ) {
     std::thread::spawn(move || {
         if let Err(e) = mpv.observe_property("time-pos", libmpv2::Format::Double, 1) {
@@ -663,6 +690,12 @@ fn spawn_event_loop(
                         if let Some(np) = queued_now_playing.lock().unwrap().remove(&path) {
                             *now_playing.lock().unwrap() = Some(np);
                         }
+                        // The video is open now, so its HTTPS setup is done and the
+                        // subtitles no longer race it (see PlaybackHandle::pending_subtitles).
+                        let subs = pending_subtitles.lock().unwrap().remove(&path);
+                        if let Some(subs) = subs {
+                            add_subtitles(mpv.clone(), subs, events.clone());
+                        }
                     }
                 }
                 Some(Ok(libmpv2::events::Event::PropertyChange { name, change, .. }))
@@ -692,6 +725,19 @@ fn spawn_event_loop(
                 _ => continue,
             }
         }
+    });
+}
+
+fn add_subtitles(mpv: Arc<Mpv>, subs: Vec<ExternalSubtitle>, events: broadcast::Sender<PlaybackEvent>) {
+    std::thread::spawn(move || {
+        for sub in &subs {
+            let title = sub.title.as_deref().unwrap_or("");
+            let lang = sub.lang.as_deref().unwrap_or("");
+            if let Err(e) = mpv.command("sub-add", &[&sub.url, "auto", title, lang]) {
+                warn!(?e, lang, "failed to add external subtitle");
+            }
+        }
+        let _ = events.send(PlaybackEvent::SubtitlesAdded);
     });
 }
 

@@ -16,3 +16,9 @@ panic = "abort"
 # iOS fell into the Linux-only SO_BINDTODEVICE branch; drop once upstream handles ios.
 [patch.crates-io]
 librqbit-dualstack-sockets = { path = "patches/librqbit-dualstack-sockets" }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

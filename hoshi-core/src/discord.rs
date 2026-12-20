@@ -429,7 +429,7 @@ pub async fn run_activity_bridge(state: Arc<AppState>) {
                 anchor = None;
                 state.discord_rpc.clear_activity();
             }
-            PlaybackEvent::Buffered(_) => {}
+            PlaybackEvent::Buffered(_) | PlaybackEvent::SubtitlesAdded => {}
         }
     }
 }
