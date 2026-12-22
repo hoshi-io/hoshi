@@ -10,16 +10,10 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platforms-Win_%7C_Mac_%7C_Linux_%7C_Android_%7C_iOS-2a2a2a?style=for-the-badge&logo=github" alt="Platforms" />
-  <a href="https://github.com/hoshi-io/hoshi/releases">
-    <img src="https://img.shields.io/github/v/release/hoshi-io/hoshi?style=for-the-badge&color=2a2a2a" alt="Latest Release" />
-  </a>
-  <a href="https://github.com/hoshi-io/hoshi/releases">
-    <img src="https://img.shields.io/github/downloads/hoshi-io/hoshi/total?style=for-the-badge&color=2a2a2a" alt="Downloads" />
-  </a>
-  <a href="https://github.com/hoshi-io/hoshi/blob/master/LICENSE">
-    <img src="https://img.shields.io/github/license/hoshi-io/hoshi?style=for-the-badge&color=2a2a2a" alt="License" />
-  </a>
+  <img src="https://img.shields.io/badge/Platforms-Win_Mac_Linux_Android_iOS-2a2a2a?style=for-the-badge" alt="Platforms" />
+  <a href="https://github.com/hoshi-io/hoshi/releases"><img src="https://img.shields.io/github/v/release/hoshi-io/hoshi?style=for-the-badge&color=2a2a2a" alt="Latest Release" /></a>
+  <a href="https://github.com/hoshi-io/hoshi/releases"><img src="https://img.shields.io/github/downloads/hoshi-io/hoshi/total?style=for-the-badge&color=2a2a2a" alt="Downloads" /></a>
+  <a href="https://github.com/hoshi-io/hoshi/blob/master/LICENSE"><img src="https://img.shields.io/github/license/hoshi-io/hoshi?style=for-the-badge&color=2a2a2a" alt="License" /></a>
 </p>
 
 <p align="center">
