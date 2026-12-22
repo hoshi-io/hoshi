@@ -44,11 +44,24 @@
 
 ## Preview
 
-<p align="center">
-  <img src="assets/desktop.png" alt="Hoshi Desktop" height="340" />
-  &nbsp;&nbsp;
-  <img src="assets/mobile.png" alt="Hoshi Mobile" height="340" />
-</p>
+<table align="center">
+  <tr>
+    <td align="center" colspan="2">
+      <img src="assets/desktop.png" alt="Hoshi Desktop" width="738" /><br>
+      <sub><b>Desktop</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="assets/tv.png" alt="Hoshi on Android TV" width="569" /><br>
+      <sub><b>Android TV</b></sub>
+    </td>
+    <td align="center">
+      <img src="assets/mobile.png" alt="Hoshi Mobile" width="143" /><br>
+      <sub><b>Mobile</b></sub>
+    </td>
+  </tr>
+</table>
 
 ## Under the Hood
 
