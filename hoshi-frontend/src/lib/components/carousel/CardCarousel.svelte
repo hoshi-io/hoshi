@@ -14,6 +14,9 @@
         actions?: Snippet;
     } = $props();
 
+    // Two digits only fit up to a top 10; "See all" has the rest.
+    const shown = $derived(ranked ? items.slice(0, 10) : items);
+
     let el = $state<HTMLElement | null>(null);
     let visible = $state(false);
 
@@ -40,11 +43,18 @@
                 class="w-full relative group/carousel px-1 md:px-6 md:-mx-5"
         >
             <Carousel.Content class="-ml-3 md:-ml-5 py-2 md:py-6">
-                {#each items as n, i (n.key)}
+                {#each shown as n, i (n.key)}
                     {#if ranked}
                         <Carousel.Item class="pl-3 md:pl-5 basis-[55%] sm:basis-[40%] md:basis-[30%] lg:basis-1/4 xl:basis-1/5 2xl:basis-[18%]">
                             <div class="relative pl-9 md:pl-12">
-                                <span class="rank-number pointer-events-none absolute bottom-8 left-0 select-none font-black leading-[0.75] tracking-tighter text-[5rem] md:text-[7rem]" aria-hidden="true">{i + 1}</span>
+                                <!-- Same box as the cover, so the title height can't move the number -->
+                                <div class="pointer-events-none absolute inset-x-0 top-0 pl-9 md:pl-12" aria-hidden="true">
+                                    <div class="relative aspect-[2/3]">
+                                        <span class="rank-number absolute bottom-1 right-full select-none whitespace-nowrap font-black leading-[0.75] {i < 9
+                                            ? '-mr-1.5 md:-mr-2 tracking-tighter text-[5rem] md:text-[7rem]'
+                                            : '-mr-1 tracking-[-0.08em] text-[3.25rem] md:text-[4.5rem]'}">{i + 1}</span>
+                                    </div>
+                                </div>
                                 <CardWrapper {...n} />
                             </div>
                         </Carousel.Item>
