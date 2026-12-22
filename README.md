@@ -22,6 +22,9 @@
   </a>
 </p>
 
+<p align="center">
+  <img src="assets/desktop.png" alt="Hoshi Desktop" width="764" />
+</p>
 
 ---
 ## Features
@@ -45,12 +48,6 @@
 ## Preview
 
 <table align="center">
-  <tr>
-    <td align="center" colspan="2">
-      <img src="assets/desktop.png" alt="Hoshi Desktop" width="738" /><br>
-      <sub><b>Desktop</b></sub>
-    </td>
-  </tr>
   <tr>
     <td align="center">
       <img src="assets/tv.png" alt="Hoshi on Android TV" width="569" /><br>
