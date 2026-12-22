@@ -105,16 +105,10 @@
                             href={readerState.chapterHref(row.chap)}
                             onclick={() => onSelect?.()}
                             aria-current={current ? "page" : undefined}
-                            class="absolute inset-x-0 flex items-center gap-3 rounded-sm px-2 transition-colors
+                            class="absolute inset-x-0 flex items-center rounded-sm px-3 transition-colors
                                    {current ? 'bg-primary/10' : 'hover:bg-muted/60'}"
                             style="top: {(start + i) * ROW}px; height: {ROW - 4}px;"
                     >
-                        <span
-                                class="flex h-9 min-w-9 shrink-0 items-center justify-center rounded-sm border px-1.5 font-mono text-xs font-bold tabular-nums
-                                       {current ? 'border-primary bg-primary text-primary-foreground' : 'border-border/50 bg-muted/40 text-muted-foreground'}"
-                        >
-                            {row.num}
-                        </span>
                         <span class="min-w-0 flex-1">
                             <span class="block truncate text-sm font-semibold {current ? 'text-primary' : ''}">{row.title}</span>
                             {#if row.subtitle || row.meta}
