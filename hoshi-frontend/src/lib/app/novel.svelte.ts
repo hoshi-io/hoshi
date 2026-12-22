@@ -60,6 +60,9 @@ export class NovelReaderState extends BaseReaderState {
     // ---- paged mode ----
     page      = $state(0);
     pageCount = $state(1);
+    /** Single book pages: a two-column spread (one `page`) holds two of them. */
+    columnCount    = $state(1);
+    columnsPerPage = $state(1);
     /** Width of one spread plus the gutter: how far one page turn moves. */
     private pageStep = 0;
     /** How far the text is shifted left (px). A transform, not scrolling: clipped
@@ -146,8 +149,16 @@ export class NovelReaderState extends BaseReaderState {
         const totalColumns = Math.max(1, Math.round((article.scrollWidth + gap) / (columnWidth + gap)));
 
         this.pageStep = spreadWidth + gap;
+        this.columnCount = totalColumns;
+        this.columnsPerPage = columns;
         this.pageCount = Math.max(1, Math.ceil(totalColumns / columns));
         this.goToPage(Math.round(fraction * (this.pageCount - 1)), false);
+    }
+
+    /** Book page numbers shown on a spread, e.g. [3, 4]. */
+    pageNumbers(page = this.page): number[] {
+        const first = page * this.columnsPerPage + 1;
+        return Array.from({ length: this.columnsPerPage }, (_, i) => first + i).filter((n) => n <= this.columnCount);
     }
 
     goToPage(target: number, smooth = true) {
@@ -233,6 +244,7 @@ export class NovelReaderState extends BaseReaderState {
         this.contentHtml = "";
         this.page = 0;
         this.pageCount = 1;
+        this.columnCount = 1;
         this.scrollProgress = 0;
 
         const container = this.container;

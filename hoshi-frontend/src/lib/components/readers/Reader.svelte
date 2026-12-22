@@ -4,6 +4,9 @@
         value: number;
         label: string;
         pages?: number;
+        /** What a stop is called when it isn't just its number (a two-page spread: "3–4"), and the number of real pages. */
+        pageLabel?: (index: number) => string;
+        total?: number;
         /** Right-to-left manga: the mobile slider runs the other way. */
         rtl?: boolean;
         seek: (ratio: number) => void;
@@ -265,6 +268,10 @@
         return progress?.pages ? Math.round(r * (progress.pages - 1)) : 0;
     }
 
+    function pageLabel(index: number) {
+        return progress?.pageLabel?.(index) ?? String(index + 1);
+    }
+
     function sliderSeek(r: number) {
         if (!progress) return;
         // Snap to the nearest page stop; `seek` expects the page's slice of the rail.
@@ -298,7 +305,7 @@
 
     function railLabel(r: number) {
         if (!progress) return "";
-        return progress.pages ? `${Math.floor(r * progress.pages) + 1} / ${progress.pages}` : `${Math.round(r * 100)}%`;
+        return progress.pages ? `${pageLabel(Math.floor(r * progress.pages))} / ${progress.total ?? progress.pages}` : `${Math.round(r * 100)}%`;
     }
 
     function onRailDown(e: PointerEvent) {
@@ -563,8 +570,8 @@
             </Button>
 
             <div class="flex h-11 min-w-0 flex-1 items-center gap-1 px-1 {footerPiece} {progress.rtl ? 'flex-row-reverse' : ''}">
-            <span class="w-9 shrink-0 text-center font-mono text-xs font-bold tabular-nums">
-                {progress.pages ? sliderPage(pos) + 1 : progress.label}
+            <span class="min-w-9 shrink-0 text-center font-mono text-xs font-bold tabular-nums">
+                {progress.pages ? pageLabel(sliderPage(pos)) : progress.label}
             </span>
 
             <div
@@ -593,8 +600,8 @@
                 ></div>
             </div>
 
-            <span class="w-9 shrink-0 text-center font-mono text-xs font-bold tabular-nums opacity-60">
-                {progress.pages ?? ''}
+            <span class="min-w-9 shrink-0 text-center font-mono text-xs font-bold tabular-nums opacity-60">
+                {progress.total ?? progress.pages ?? ''}
             </span>
             </div>
 

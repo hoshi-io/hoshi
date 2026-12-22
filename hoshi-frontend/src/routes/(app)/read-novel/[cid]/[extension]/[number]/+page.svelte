@@ -12,8 +12,10 @@
         readerState.paged
             ? {
                 value: (readerState.page + 1) / readerState.pageCount,
-                label: `${readerState.page + 1} / ${readerState.pageCount}`,
+                label: `${readerState.pageNumbers().join("–")} / ${readerState.columnCount}`,
                 pages: readerState.pageCount,
+                pageLabel: (i: number) => readerState.pageNumbers(i).join("–"),
+                total: readerState.columnCount,
                 seek: (r: number) => readerState.goToPage(Math.floor(r * readerState.pageCount)),
             }
             : {
@@ -163,10 +165,13 @@
                     {#if runningTitle}<span class="opacity-60">·</span><span class="shrink-0">{runningTitle}</span>{/if}
                 </div>
                 <div
-                        class="pointer-events-none absolute bottom-0 left-1/2 flex -translate-x-1/2 items-center justify-center font-mono text-xs tabular-nums opacity-45"
-                        style="height: {padBottom}px; width: {spreadWidth}px;"
+                        class="pointer-events-none absolute bottom-0 left-1/2 flex -translate-x-1/2 items-center font-mono text-xs tabular-nums opacity-45"
+                        style="height: {padBottom}px; width: {spreadWidth}px; gap: {gap}px;"
                 >
-                    {readerState.page + 1} / {readerState.pageCount}
+                    <!-- One number under each page, like a printed book. -->
+                    {#each readerState.pageNumbers() as n (n)}
+                        <span class="shrink-0 text-center" style="width: {columnWidth}px;">{n}</span>
+                    {/each}
                 </div>
             {/if}
 
