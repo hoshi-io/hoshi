@@ -69,16 +69,6 @@
 >
 
     <nav class="flex flex-col items-center space-y-4 w-full">
-        <div>
-            <div class="flex justify-center">
-                <img
-                        src="/128x128.png"
-                        alt="App Logo"
-                        draggable="false"
-                        class="size-8 opacity-80 select-none pointer-events-none rounded-lg"
-                />
-            </div>
-        </div>
         {#each mainRoutes as route}
             {@const Icon = route.icon}
             {@const active = isActive(route.path)}

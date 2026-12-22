@@ -19,13 +19,12 @@
 </script>
 
 <header class="lg:hidden flex items-center justify-between border-b border-border bg-background/90 backdrop-blur-md px-4 pb-3 pt-safe gap-3 shrink-0">
+    {#if layoutState.showBack || (!layoutState.headerAction && layoutState.title)}
     <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         {#if layoutState.showBack}
             <Button variant="ghost" size="icon" class="h-8 w-8 shrink-0 -ml-2 rounded-full" onclick={handleBack}>
                 <ChevronLeft class="size-5" />
             </Button>
-        {:else}
-            <img src="/128x128.png" alt="App Logo" class="h-7 w-7 object-contain opacity-90 pointer-events-none rounded-md" />
         {/if}
 
         {#if !layoutState.headerAction && layoutState.title}
@@ -34,6 +33,7 @@
 			</span>
         {/if}
     </div>
+    {/if}
 
     <div class="flex-1 flex justify-end items-center min-w-0">
         {#if layoutState.headerAction}

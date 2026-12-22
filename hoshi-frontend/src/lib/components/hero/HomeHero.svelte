@@ -198,7 +198,7 @@
                                 {#key currentIndex}
                                     <p
                                             in:fly={{ y: 8, duration: 400, delay: 180 }}
-                                            class="text-muted-foreground/95 text-sm md:text-base font-medium leading-relaxed tracking-normal w-full text-justify text-justify-inter-word line-clamp-4 md:line-clamp-5"
+                                            class="text-foreground/80 text-sm md:text-base font-medium leading-relaxed tracking-normal w-full text-left line-clamp-4 md:line-clamp-5"
                                     >
                                         {currentItem.synopsis || i18n.t('home.hero.no_synopsis')}
                                     </p>
@@ -253,11 +253,6 @@
         line-height: 1.1;
     }
 
-    .text-justify-inter-word {
-        text-justify: inter-word;
-        text-align: justify;
-    }
-
     .scale-up-bg {
         animation: subtleScale 9s cubic-bezier(0.25, 1, 0.5, 1) forwards;
     }
@@ -285,7 +280,7 @@
         background: linear-gradient(
                 to right,
                 var(--color-background) 0%,
-                color-mix(in srgb, var(--color-background) 40%, transparent) 40%,
+                color-mix(in srgb, var(--color-background) 65%, transparent) 40%,
                 transparent 80%
         ),
         linear-gradient(

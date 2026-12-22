@@ -37,10 +37,6 @@
            focus-within:w-64 hover:w-64 focus-within:shadow-2xl"
 >
     <nav class="flex w-full flex-col items-stretch gap-3 px-3">
-        <div class="mb-4 flex justify-center">
-            <img src="/128x128.png" alt="" draggable="false" class="size-9 rounded-lg opacity-90" />
-        </div>
-
         {#each mainRoutes as route}
             {@const Icon = route.icon}
             <a
