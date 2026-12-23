@@ -23,6 +23,9 @@ enum ViewControllerOverrides {
     let statusBarGetter: @convention(block) (AnyObject) -> Bool = { _ in
       ViewControllerOverrides.statusBarHidden
     }
+    let statusBarStyleGetter: @convention(block) (AnyObject) -> Int = { _ in
+      AppTheme.statusBarStyle.rawValue
+    }
     let homeIndicatorGetter: @convention(block) (AnyObject) -> Bool = { _ in
       ViewControllerOverrides.homeIndicatorHidden
     }
@@ -33,6 +36,7 @@ enum ViewControllerOverrides {
 
     replace(cls, #selector(getter: UIViewController.supportedInterfaceOrientations), "Q@:", orientationsGetter)
     replace(cls, #selector(getter: UIViewController.prefersStatusBarHidden), "B@:", statusBarGetter)
+    replace(cls, #selector(getter: UIViewController.preferredStatusBarStyle), "q@:", statusBarStyleGetter)
     replace(cls, #selector(getter: UIViewController.prefersHomeIndicatorAutoHidden), "B@:", homeIndicatorGetter)
     replace(
       cls, #selector(getter: UIViewController.preferredScreenEdgesDeferringSystemGestures), "Q@:",
@@ -47,6 +51,12 @@ enum ViewControllerOverrides {
   static func rootViewController() -> UIViewController? {
     let windows = UIApplication.shared.connectedScenes.flatMap { ($0 as? UIWindowScene)?.windows ?? [] }
     return (windows.first(where: { $0.isKeyWindow }) ?? windows.first)?.rootViewController
+  }
+
+  static func refreshStatusBar() {
+    guard let vc = rootViewController() else { return }
+    install(on: vc)
+    vc.setNeedsStatusBarAppearanceUpdate()
   }
 
   /// Applies the current values. Must run on the main thread.

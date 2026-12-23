@@ -11,10 +11,11 @@ class MainActivity : TauriActivity() {
     // Before any Rust code runs: HTTPS verification needs a context (see android_tls.rs).
     System.loadLibrary("hoshii_lib")
     initTls(applicationContext)
-    enableEdgeToEdge(
-      statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-      navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
-    )
+    setTheme(AppTheme.style(this))
+    val bars =
+      if (AppTheme.isLight(this)) SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+      else SystemBarStyle.dark(Color.TRANSPARENT)
+    enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
     super.onCreate(savedInstanceState)
   }
 

@@ -69,7 +69,8 @@ class PlayerSurfacePlugin: Plugin {
     try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
 
     webview.isOpaque = false
-    webview.backgroundColor = .clear
+    // Covers the black surface until the page has painted (ImmersivePlugin.setTheme clears it).
+    webview.backgroundColor = AppTheme.pageReady ? .clear : AppTheme.background
     webview.scrollView.backgroundColor = .clear
 
     surfaceView?.removeFromSuperview()

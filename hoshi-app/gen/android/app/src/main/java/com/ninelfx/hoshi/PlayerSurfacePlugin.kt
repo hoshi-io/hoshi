@@ -42,7 +42,8 @@ class PlayerSurfacePlugin(private val activity: Activity) : Plugin(activity) {
   // Android equivalent of grabbing an HWND during setup().
   override fun load(webView: WebView) {
     super.load(webView)
-    webView.setBackgroundColor(Color.TRANSPARENT)
+    // Covers the black surface until the page has painted; ImmersivePlugin.setTheme makes it transparent.
+    webView.setBackgroundColor(AppTheme.background(activity))
 
     activity.runOnUiThread {
       // A SurfaceView punches a hole through to whatever's behind the

@@ -11,6 +11,7 @@ import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import app.tauri.plugin.Invoke
 import android.view.WindowManager
+import android.webkit.WebView
 import android.media.AudioManager
 import android.graphics.Color
 import androidx.annotation.RequiresApi
@@ -21,6 +22,11 @@ private const val TAG = "ImmersivePlugin"
 @InvokeArg
 class LevelArgs {
   var level: Float = 0.5f
+}
+
+@InvokeArg
+class ThemeArgs {
+  var theme: String = "dark"
 }
 
 @TauriPlugin
@@ -46,6 +52,24 @@ class ImmersivePlugin(private val activity: android.app.Activity) : Plugin(activ
     )
 
   private var isImmersive = false
+  private var webView: WebView? = null
+
+  override fun load(webView: WebView) {
+    super.load(webView)
+    this.webView = webView
+  }
+
+  @Command
+  fun setTheme(invoke: Invoke) {
+    val args = invoke.parseArgs(ThemeArgs::class.java)
+    activity.runOnUiThread {
+      AppTheme.save(activity, args.theme)
+      if (!isImmersive) AppTheme.setBarIcons(activity, AppTheme.isLight(activity))
+      // The page paints its own background by now; the video needs to show through.
+      webView?.setBackgroundColor(Color.TRANSPARENT)
+      invoke.resolve(JSObject())
+    }
+  }
 
   @RequiresApi(Build.VERSION_CODES.P)
   @Command
@@ -102,6 +126,8 @@ class ImmersivePlugin(private val activity: android.app.Activity) : Plugin(activ
             }
           }
         }
+        // Bars swiped in over the video sit on a dark scrim.
+        AppTheme.setBarIcons(activity, false)
         invoke.resolve(JSObject())
       } catch (e: Exception) {
         invoke.reject("Error entering immersive mode: ${e.message}")
@@ -143,6 +169,8 @@ class ImmersivePlugin(private val activity: android.app.Activity) : Plugin(activ
 
         originalStatusBarColor?.let { activity.window.statusBarColor = it }
         originalNavigationBarColor?.let { activity.window.navigationBarColor = it }
+
+        AppTheme.setBarIcons(activity, AppTheme.isLight(activity))
 
         activity.window.decorView.requestApplyInsets()
 

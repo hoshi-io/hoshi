@@ -1,4 +1,5 @@
 import { fontStack } from '@/utils/fonts';
+import { invoke } from '@tauri-apps/api/core';
 
 async function loadSavedValue(key: string): Promise<string | null> {
     try {
@@ -32,6 +33,12 @@ async function persistValue(key: string, value: string | null): Promise<void> {
     } catch { /* ignore */ }
 }
 
+/** Copies app.html and the native side read at the next launch, plus the status bar icons now. */
+function syncTheme(theme: string) {
+    try { localStorage.setItem('app_theme', theme); } catch { /* ignore */ }
+    invoke('set_app_theme', { theme }).catch(() => {}); // mobile only
+}
+
 class ThemeManager {
     theme = $state<string>('dark');
     accentColor = $state<string | null>(null);
@@ -57,6 +64,7 @@ class ThemeManager {
         this.contrast = (await loadSavedValue('app_contrast')) === '1';
 
         this.applyToDOM();
+        syncTheme(this.theme);
     }
 
     async setPerformance(on: boolean) {
@@ -74,6 +82,7 @@ class ThemeManager {
     async setTheme(newTheme: string) {
         this.theme = newTheme;
         this.applyToDOM();
+        syncTheme(newTheme);
         await persistValue('app_theme', newTheme);
     }
 

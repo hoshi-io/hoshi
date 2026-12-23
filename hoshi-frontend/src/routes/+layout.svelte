@@ -41,6 +41,11 @@
         untrack(boot);
     });
 
+    // From app.html. Must go: the video plays behind the page.
+    $effect(() => {
+        if (ready) document.documentElement.style.backgroundColor = '';
+    });
+
     async function boot() {
         const appInit = initApp((v) => (layoutState.isTouchDevice = v));
         setupImportListener();

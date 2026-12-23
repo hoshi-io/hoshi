@@ -1,6 +1,14 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+    <!-- Follows the app's theme, not the system's (see AppTheme.kt). Dark is the app's default. -->
     <style name="Theme.hoshi_app" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <!-- Customize your theme here. -->
+        <item name="android:windowBackground">@color/background_dark</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <style name="Theme.hoshi_app.Oled">
+        <item name="android:windowBackground">@color/black</item>
+    </style>
+    <style name="Theme.hoshi_app.Light">
+        <item name="android:windowBackground">@color/background_light</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

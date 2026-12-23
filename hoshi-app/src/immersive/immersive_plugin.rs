@@ -19,6 +19,11 @@ struct LevelArgs {
     level: f32,
 }
 
+#[derive(Serialize)]
+struct ThemeArgs {
+    theme: String,
+}
+
 #[derive(Deserialize)]
 struct LevelResult {
     level: f32,
@@ -36,6 +41,12 @@ impl<R: Runtime> ImmersivePlugin<R> {
     pub fn exit(&self) -> Result<(), PluginInvokeError> {
         self.0
             .run_mobile_plugin::<Empty>("exit", Empty {})
+            .map(|_| ())
+    }
+
+    pub fn set_theme(&self, theme: String) -> Result<(), PluginInvokeError> {
+        self.0
+            .run_mobile_plugin::<Empty>("setTheme", ThemeArgs { theme })
             .map(|_| ())
     }
 
@@ -81,6 +92,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
         .invoke_handler(tauri::generate_handler![
             enter_fullscreen,
             exit_fullscreen,
+            set_app_theme,
             set_immersive_brightness,
             get_immersive_brightness,
             set_immersive_volume,
@@ -114,6 +126,14 @@ pub async fn exit_fullscreen<R: Runtime>(app: tauri::AppHandle<R>) -> Result<(),
     app.immersive_plugin()
         .exit()
         .map_err(|e| format!("Error exiting immersive mode: {}", e))
+}
+
+/// Status bar icons, and the splash/background colors of the next launch.
+#[tauri::command]
+pub async fn set_app_theme<R: Runtime>(app: tauri::AppHandle<R>, theme: String) -> Result<(), String> {
+    app.immersive_plugin()
+        .set_theme(theme)
+        .map_err(|e| format!("Error setting theme: {}", e))
 }
 
 #[tauri::command]

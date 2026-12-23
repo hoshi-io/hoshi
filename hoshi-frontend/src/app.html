@@ -4,6 +4,18 @@
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 	<meta name="theme-color" content="#000000" />
+	<!-- Before the first paint: the real settings load async (theme.svelte.ts keeps this copy).
+	     The background is dropped by the root layout once the UI is up. -->
+	<script>
+		(() => {
+			let theme = null;
+			try { theme = localStorage.getItem('app_theme'); } catch {}
+			theme ??= 'dark';
+			const html = document.documentElement;
+			if (theme !== 'light') html.classList.add(theme);
+			html.style.backgroundColor = { light: '#fff', oled: '#000' }[theme] ?? '#0a0a0a';
+		})();
+	</script>
 
 	%sveltekit.head%
 </head>

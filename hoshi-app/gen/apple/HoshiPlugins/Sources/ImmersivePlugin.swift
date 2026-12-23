@@ -2,12 +2,34 @@ import AVFoundation
 import MediaPlayer
 import Tauri
 import UIKit
+import WebKit
 
 private struct LevelArgs: Decodable {
   let level: Float
 }
 
+private struct ThemeArgs: Decodable {
+  let theme: String
+}
+
 class ImmersivePlugin: Plugin {
+  private weak var webview: WKWebView?
+
+  override func load(webview: WKWebView) {
+    self.webview = webview
+  }
+
+  @objc public func setTheme(_ invoke: Invoke) throws {
+    let args = try invoke.parseArgs(ThemeArgs.self)
+    DispatchQueue.main.async {
+      AppTheme.current = args.theme
+      AppTheme.pageReady = true
+      self.webview?.backgroundColor = .clear
+      ViewControllerOverrides.refreshStatusBar()
+      invoke.resolveEmpty()
+    }
+  }
+
   // Android's window brightness resets when the player closes; UIScreen's is global,
   // so remember the user's value and put it back on exit.
   private var originalBrightness: CGFloat?

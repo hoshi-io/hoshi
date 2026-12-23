@@ -56,6 +56,8 @@ pub fn generate_handlers() -> impl Fn(tauri::ipc::Invoke) -> bool {
         #[cfg(mobile)]
         crate::immersive::immersive_plugin::exit_fullscreen,
         #[cfg(mobile)]
+        crate::immersive::immersive_plugin::set_app_theme,
+        #[cfg(mobile)]
         crate::immersive::immersive_plugin::get_immersive_brightness,
         #[cfg(mobile)]
         crate::immersive::immersive_plugin::set_immersive_brightness,
