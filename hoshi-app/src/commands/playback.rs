@@ -186,6 +186,11 @@ pub async fn load_stream(
     if is_replace {
         let st = state.inner().clone();
         tauri::async_runtime::spawn(async move {
+            // Opening HTTPS from two mpv cores at once can crash Android's mbedtls.
+            if cfg!(target_os = "android") {
+                st.thumbnails.close().await; // don't serve the previous file meanwhile
+                if !st.playback.wait_opened(&thumb_spec.url).await { return; }
+            }
             match ConfigService::get_config(&st, user_id).await {
                 Ok(cfg) => {
                     let ok = st.thumbnails.open(thumb_spec, &cfg.player).await;
