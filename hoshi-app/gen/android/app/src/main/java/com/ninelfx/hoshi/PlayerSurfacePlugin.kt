@@ -7,15 +7,35 @@ import android.graphics.drawable.ColorDrawable
 import android.util.Log
 import android.view.ViewGroup
 import android.webkit.WebView
+import app.tauri.annotation.Command
+import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.TauriPlugin
+import app.tauri.plugin.Invoke
 import app.tauri.plugin.Plugin
 
 private const val TAG = "PlayerSurfacePlugin"
+
+@InvokeArg
+class KeepAwakeArgs {
+  var on: Boolean = false
+}
 
 @TauriPlugin
 class PlayerSurfacePlugin(private val activity: Activity) : Plugin(activity) {
 
   private var surfaceView: PlayerSurfaceView? = null
+  private var keepAwake = false
+
+  // Set on the view, not the window: ImmersivePlugin.exit restores the window's flags.
+  @Command
+  fun setKeepAwake(invoke: Invoke) {
+    val args = invoke.parseArgs(KeepAwakeArgs::class.java)
+    activity.runOnUiThread {
+      keepAwake = args.on
+      surfaceView?.keepScreenOn = args.on
+      invoke.resolve()
+    }
+  }
 
   // Tauri calls this once the WebView it manages is ready. It's the
   // first point we have any view to anchor against at all — there's no
@@ -43,6 +63,7 @@ class PlayerSurfacePlugin(private val activity: Activity) : Plugin(activity) {
       }
 
       val view = PlayerSurfaceView(activity)
+      view.keepScreenOn = keepAwake
       surfaceView = view
       container.addView(view, 0, ViewGroup.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT

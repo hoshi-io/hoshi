@@ -176,6 +176,10 @@ pub fn run_inner() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                 #[cfg(mobile)]
                 {
                     player_surface::flush_pending_surface();
+                    player_surface::plugin::spawn_keep_awake(
+                        app.handle().clone(),
+                        app.state::<std::sync::Arc<hoshi_core::AppState>>().inner().clone(),
+                    );
                 }
 
                 Ok::<(), CoreError>(())

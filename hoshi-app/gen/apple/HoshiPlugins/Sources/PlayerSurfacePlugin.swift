@@ -39,6 +39,10 @@ final class PlayerMetalView: UIView {
   }
 }
 
+private struct KeepAwakeArgs: Decodable {
+  let on: Bool
+}
+
 class PlayerSurfacePlugin: Plugin {
   private var surfaceView: PlayerMetalView?
   private var attached = false
@@ -87,6 +91,14 @@ class PlayerSurfacePlugin: Plugin {
         forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main
       ) { [weak self] _ in self?.attach() },
     ]
+  }
+
+  @objc public func setKeepAwake(_ invoke: Invoke) throws {
+    let args = try invoke.parseArgs(KeepAwakeArgs.self)
+    DispatchQueue.main.async {
+      UIApplication.shared.isIdleTimerDisabled = args.on
+      invoke.resolveEmpty()
+    }
   }
 
   private func attach() {

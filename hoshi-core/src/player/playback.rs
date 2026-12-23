@@ -149,6 +149,7 @@ pub struct PlaybackHandle {
     /// EOF and playback errors, so surfaces that keep their last buffer
     /// (GtkGLArea) can clear it; back on when a file loads.
     surface_visible: Arc<watch::Sender<bool>>,
+    paused: Arc<watch::Sender<bool>>,
 }
 
 impl PlaybackHandle {
@@ -166,6 +167,7 @@ impl PlaybackHandle {
             events: broadcast::channel(64).0,
             protocol_hooks: Arc::new(Mutex::new(vec![])),
             surface_visible: Arc::new(watch::channel(false).0),
+            paused: Arc::new(watch::channel(false).0),
         }
     }
 
@@ -183,6 +185,10 @@ impl PlaybackHandle {
 
     pub fn subscribe_surface(&self) -> watch::Receiver<bool> {
         self.surface_visible.subscribe()
+    }
+
+    pub fn subscribe_paused(&self) -> watch::Receiver<bool> {
+        self.paused.subscribe()
     }
 
     /// Waits until `url` and its subtitles are open, so another mpv can connect
@@ -248,6 +254,7 @@ impl PlaybackHandle {
             mpv,
             self.events.clone(),
             self.surface_visible.clone(),
+            self.paused.clone(),
             self.now_playing.clone(),
             self.queued_now_playing.clone(),
             self.pending_subtitles.clone(),
@@ -660,6 +667,7 @@ fn spawn_event_loop(
     mpv: Arc<Mpv>,
     events: broadcast::Sender<PlaybackEvent>,
     surface_visible: Arc<watch::Sender<bool>>,
+    paused_state: Arc<watch::Sender<bool>>,
     now_playing: Arc<Mutex<Option<NowPlaying>>>,
     queued_now_playing: Arc<Mutex<HashMap<String, NowPlaying>>>,
     pending_subtitles: Arc<Mutex<HashMap<String, Vec<ExternalSubtitle>>>>,
@@ -705,6 +713,7 @@ fn spawn_event_loop(
                             change: libmpv2::events::PropertyData::Flag(paused),
                             ..
                         })) => {
+                    paused_state.send_replace(paused);
                     let _ = events.send(PlaybackEvent::PauseChanged(paused));
                 }
                 Some(Ok(libmpv2::events::Event::PropertyChange {
