@@ -73,6 +73,15 @@ impl CacheRepository {
         Ok(())
     }
 
+    pub async fn delete_by_type(pool: &SqlitePool, source: &str, query_type: &str) -> CoreResult<()> {
+        sqlx::query("DELETE FROM cache_metadata WHERE source = ? AND query_type = ?")
+            .bind(source)
+            .bind(query_type)
+            .execute(pool)
+            .await?;
+        Ok(())
+    }
+
     #[instrument(skip(pool))]
     pub async fn cleanup(pool: &SqlitePool) -> CoreResult<()> {
         let now = Utc::now().timestamp();

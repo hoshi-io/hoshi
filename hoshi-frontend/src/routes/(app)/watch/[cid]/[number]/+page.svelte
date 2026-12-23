@@ -410,9 +410,10 @@
             </div>
 
             <LoadingError
-                    isLoading={pageState.isLoadingMeta || pageState.isLoadingPlay}
+                    isLoading={pageState.isLoadingMeta || pageState.isLoadingPlay || (pageState.isBuffering && !pageState.error)}
                     error={pageState.error}
                     onFixMatch={pageState.isNoMatchError ? () => (pageState.showMatchDialog = true) : undefined}
+                    onRetry={pageState.selectedExtension ? () => pageState.retry() : undefined}
             />
 
             <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -498,9 +499,10 @@
             <LevelIndicator show={showVolumeOverlay} value={volume} type="volume" side="right" />
 
             <LoadingError
-                    isLoading={pageState.isLoadingMeta || pageState.isLoadingPlay}
+                    isLoading={pageState.isLoadingMeta || pageState.isLoadingPlay || (pageState.isBuffering && !pageState.error)}
                     error={pageState.error}
                     onFixMatch={pageState.isNoMatchError ? () => (pageState.showMatchDialog = true) : undefined}
+                    onRetry={pageState.selectedExtension ? () => pageState.retry() : undefined}
             />
 
             <MobileControls

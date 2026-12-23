@@ -17,7 +17,7 @@
 
     let box = $state<HTMLElement | undefined>();
 
-    const loading = $derived((pageState.isLoadingMeta || pageState.isLoadingPlay) && !pageState.error);
+    const loading = $derived((pageState.isLoadingMeta || pageState.isLoadingPlay || pageState.isBuffering) && !pageState.error);
 
     // The error card appears on its own, so it takes focus (Retry first).
     $effect(() => {
@@ -40,7 +40,7 @@
             <AlertCircle class="size-16 text-destructive/80" />
             <p class="text-2xl font-bold">{i18n.t(pageState.error.key || 'error.system.unknown')}</p>
             <div class="flex flex-wrap justify-center gap-3">
-                <button type="button" data-sn class={btn} onclick={() => pageState.loadPlay()}>
+                <button type="button" data-sn class={btn} onclick={() => pageState.retry()}>
                     <RefreshCw class="size-5" />
                     {i18n.t('content.retry')}
                 </button>

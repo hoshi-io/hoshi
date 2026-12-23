@@ -7,11 +7,13 @@
         isLoading,
         error,
         onFixMatch,
+        onRetry,
     }: {
         isLoading: boolean;
         error?: { key?: string; message?: string } | null;
         /** Shown as a button when the extension couldn't match this title. */
         onFixMatch?: () => void;
+        onRetry?: () => void;
     } = $props();
 </script>
 
@@ -41,6 +43,14 @@
                             class="mt-2 rounded-sm bg-destructive/20 px-2.5 py-1 font-semibold text-destructive hover:bg-destructive/30 transition-colors"
                     >
                         {i18n.t('watch.fix_match')}
+                    </button>
+                {:else if onRetry}
+                    <button
+                            type="button"
+                            onclick={onRetry}
+                            class="mt-2 rounded-sm bg-destructive/20 px-2.5 py-1 font-semibold text-destructive hover:bg-destructive/30 transition-colors"
+                    >
+                        {i18n.t('content.retry')}
                     </button>
                 {/if}
             </div>

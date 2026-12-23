@@ -87,6 +87,13 @@ impl ExtensionService {
         }
     }
 
+    /// Drops cached stream links, e.g. after one stopped working.
+    pub async fn invalidate_streams(pool: &SqlitePool, ext_name: &str) {
+        if let Err(e) = CacheRepository::delete_by_type(pool, ext_name, "play_anime").await {
+            warn!(ext = %ext_name, error = ?e, "Failed to invalidate cached streams");
+        }
+    }
+
     #[instrument(skip(state))]
     pub async fn get_content_items(
         state: &Arc<AppState>,

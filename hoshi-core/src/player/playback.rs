@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use libmpv2::{Mpv, MpvInitializer};
 use serde::{Deserialize, Serialize};
@@ -104,6 +105,86 @@ pub enum PlaybackEvent {
     Error(String),
     /// External subtitles were added after the file loaded; the track list changed.
     SubtitlesAdded,
+    /// mpv is waiting for data (opening, seeking or an empty buffer).
+    Buffering(bool),
+    /// The stream broke and mpv won't recover alone: no data for `STALL_TIMEOUT`, or
+    /// it gave up on the rest of the file (sent instead of `Eof`). Load it again.
+    Interrupted,
+}
+
+/// Short waits (most seeks) aren't worth a spinner.
+const BUFFERING_DELAY: Duration = Duration::from_millis(500);
+/// Longer than mpv's network-timeout, so its own reconnect gets a chance first.
+const STALL_TIMEOUT: Duration = Duration::from_secs(20);
+
+/// Tracks how long mpv has been waiting for data.
+#[derive(Default)]
+struct StallWatch {
+    opening: bool,
+    seeking: bool,
+    cache_empty: bool,
+    paused: bool,
+    since: Option<Instant>,
+    announced: bool,
+    last_poll: Option<Instant>,
+    /// Waiting time added up across short bursts of playback.
+    waited: Duration,
+    played: Duration,
+    cache_mark: f64,
+    reported: bool,
+}
+
+impl StallWatch {
+    fn waiting(&self) -> bool {
+        self.opening || self.seeking || self.cache_empty
+    }
+
+    fn recovered(&mut self) {
+        self.waited = Duration::ZERO;
+        self.reported = false;
+    }
+
+    /// Data still arriving means slow, not stuck.
+    fn on_cache_time(&mut self, time: f64) {
+        if (time - self.cache_mark).abs() >= 1.0 {
+            self.cache_mark = time;
+            self.recovered();
+        }
+    }
+
+    /// (new buffering state to announce, stream just got stuck)
+    fn poll(&mut self) -> (Option<bool>, bool) {
+        let now = Instant::now();
+        let elapsed = self.last_poll.replace(now).map_or(Duration::ZERO, |t| now - t);
+
+        if !self.waiting() {
+            self.since = None;
+            self.played += elapsed;
+            if self.played >= Duration::from_secs(5) { self.recovered(); }
+            return (std::mem::take(&mut self.announced).then_some(false), false);
+        }
+        self.played = Duration::ZERO;
+        // Opening is bounded by mpv's own timeouts and ends in an error.
+        if !self.opening && !self.paused { self.waited += elapsed; }
+
+        let since = *self.since.get_or_insert(now);
+        let announce = !self.announced && now - since >= BUFFERING_DELAY;
+        self.announced |= announce;
+        let stuck = !self.reported && self.waited >= STALL_TIMEOUT;
+        self.reported |= stuck;
+        (announce.then_some(true), stuck)
+    }
+}
+
+/// Only remote streams can be fixed by requesting them again.
+fn is_remote(mpv: &Mpv) -> bool {
+    mpv.get_property::<String>("path").is_ok_and(|p| p.starts_with("http"))
+}
+
+/// Failed segments are skipped, so a dead connection looks like the end of the video.
+fn ended_early(mpv: &Mpv, position: f64) -> bool {
+    let left = mpv.get_property::<f64>("duration").unwrap_or(0.0) - position;
+    is_remote(mpv) && left > 30.0 && left > (left + position) * 0.05
 }
 
 // Opening subtitles together with the video can crash libmpv-android's mbedtls.
@@ -688,6 +769,10 @@ fn spawn_event_loop(
             warn!(?e, "failed to observe eof-reached, eof events disabled");
         }
 
+        for (id, name) in [(20, "seeking"), (21, "paused-for-cache")] {
+            let _ = mpv.observe_property(name, libmpv2::Format::Flag, id);
+        }
+
         for (id, (name, format)) in [
             ("video-codec", libmpv2::Format::String),
             ("hwdec-current", libmpv2::Format::String),
@@ -699,13 +784,33 @@ fn spawn_event_loop(
 
         let mut video: HashMap<&str, String> = HashMap::new();
         let mut last_video = None;
+        let mut stall = StallWatch::default();
+        let mut position = 0.0;
         loop {
-            match mpv.wait_event(1.0) {
+            let (buffering, stuck) = stall.poll();
+            if let Some(on) = buffering {
+                let _ = events.send(PlaybackEvent::Buffering(on));
+            }
+            if stuck && is_remote(&mpv) {
+                warn!(position, "stream stalled");
+                let _ = events.send(PlaybackEvent::Interrupted);
+            }
+            match mpv.wait_event(if stall.waiting() { 0.25 } else { 1.0 }) {
+                Some(Ok(libmpv2::events::Event::PropertyChange { name: name @ ("seeking" | "paused-for-cache"), change, .. })) => {
+                    let on = matches!(change, libmpv2::events::PropertyData::Flag(true));
+                    if name == "seeking" { stall.seeking = on } else { stall.cache_empty = on }
+                }
+                Some(Ok(libmpv2::events::Event::StartFile)) => {
+                    stall = StallWatch { opening: true, paused: stall.paused, announced: stall.announced, ..Default::default() };
+                    position = 0.0;
+                }
+                Some(Ok(libmpv2::events::Event::EndFile(_))) => stall.opening = false,
                 Some(Ok(libmpv2::events::Event::PropertyChange {
                             name: "time-pos",
                             change: libmpv2::events::PropertyData::Double(pos),
                             ..
                         })) => {
+                    position = pos;
                     let _ = events.send(PlaybackEvent::Position(pos));
                 }
                 Some(Ok(libmpv2::events::Event::PropertyChange {
@@ -713,6 +818,7 @@ fn spawn_event_loop(
                             change: libmpv2::events::PropertyData::Flag(paused),
                             ..
                         })) => {
+                    stall.paused = paused;
                     paused_state.send_replace(paused);
                     let _ = events.send(PlaybackEvent::PauseChanged(paused));
                 }
@@ -721,6 +827,7 @@ fn spawn_event_loop(
                             change: libmpv2::events::PropertyData::Double(cache_time),
                             ..
                         })) => {
+                    stall.on_cache_time(cache_time);
                     if cache_time >= 0.0 {
                         let _ = events.send(PlaybackEvent::Buffered(cache_time));
                     }
@@ -732,12 +839,16 @@ fn spawn_event_loop(
                         })) => {
                     // keep-open leaves the last frame up; seeking back un-sets eof.
                     surface_visible.send_replace(!eof);
-                    if eof {
+                    if eof && ended_early(&mpv, position) {
+                        warn!(position, "stream ended early");
+                        let _ = events.send(PlaybackEvent::Interrupted);
+                    } else if eof {
                         let _ = events.send(PlaybackEvent::Eof);
                     }
                 }
                 // A queued (appended) entry just started: it is now what's playing.
                 Some(Ok(libmpv2::events::Event::FileLoaded)) => {
+                    stall.opening = false;
                     surface_visible.send_replace(true);
                     if let Ok(path) = mpv.get_property::<String>("path") {
                         if let Some(np) = queued_now_playing.lock().unwrap().remove(&path) {
@@ -774,6 +885,7 @@ fn spawn_event_loop(
                 Some(Ok(libmpv2::events::Event::Shutdown)) => break,
                 Some(Err(e)) => {
                     warn!(?e, "mpv event error");
+                    stall.opening = false;
                     surface_visible.send_replace(false);
                     let _ = events.send(PlaybackEvent::Error(format!("{e:?}")));
                 }
@@ -841,7 +953,9 @@ fn build_mpv(target: RenderTarget) -> libmpv2::Result<Mpv> {
         set_opt(&init, "deband", "yes")?;
         // Only exists in mpv builds with Lua (MPVKit's iOS build has none).
         let _ = init.set_option("ytdl", "no");
-        set_opt(&init, "demuxer-lavf-o", "multiple_requests=1")?;
+        set_opt(&init, "demuxer-lavf-o", "multiple_requests=1,seg_max_retry=3")?;
+        // The default minute reads as a frozen player when a phone switches networks.
+        set_opt(&init, "network-timeout", 15i64)?;
 
         Ok(())
     })

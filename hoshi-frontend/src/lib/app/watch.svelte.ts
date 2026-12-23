@@ -49,6 +49,9 @@ interface PlayVideoData {
     headers?: Record<string, string>;
 }
 
+/** Wait before each automatic reload of a broken stream; an error is shown after the last. */
+const RECOVERY_DELAYS = [0, 3000, 8000, 15000];
+
 /** What either resolver (extension or torrent) hands to `loadPlay()`. */
 interface ResolvedStream {
     url: string;
@@ -137,6 +140,7 @@ export class WatchState {
     speed       = $state(1);
     tracks      = $state<PlaybackTrack[]>([]);
 
+    isBuffering  = $state(false);
     bufferedTime = $state(0);
     bufferedFraction = $derived(
         this.currentDuration > 0 ? Math.min(this.bufferedTime / this.currentDuration, 1) : 0
@@ -176,6 +180,10 @@ export class WatchState {
     /// pack switch reuses the loaded torrent instead of re-fetching its metadata.
     private retiredSessions: string[] = [];
     private nextPrefetchedFor = -1;
+    /// Set while a broken stream is being reloaded, until it plays past where it broke.
+    private recovery: { position: number; attempts: number; waiting: boolean } | null = null;
+    /// What was selected when the stream broke, to select it again.
+    private tracksToRestore: { audio?: PlaybackTrack; sub?: PlaybackTrack } | null = null;
 
     // reset on every load
     private durationFetchInFlight = false;
@@ -264,6 +272,8 @@ export class WatchState {
             register<void>("player://eof", () => this.handleEof()),
             register<boolean>("player://pause-changed", (p) => { this.isPaused = p; }),
             register<string>("player://error", (p) => this.handlePlayerError(p)),
+            register<boolean>("player://buffering", (p) => { this.isBuffering = p; }),
+            register<void>("player://interrupted", () => { if (this.isStreamLoaded) void this.recover(); }),
             register<void>("player://subtitles-added", () => this.handleSubtitlesAdded()),
             // OS media keys / media flyout
             register<void>("player://next", () => { if (this.hasNext) this.goToEpisode(this.epNumber + 1); }),
@@ -276,6 +286,7 @@ export class WatchState {
     private async handleSubtitlesAdded() {
         if (!this.isStreamLoaded) return;
         await this.refreshTracks();
+        if (this.tracksToRestore) return this.restoreTracks();
         if (this.subtitleTracks.some((t) => t.selected)) return;
         const preferredId = this.pickPreferredSubtitleTrack();
         if (preferredId !== null) await this.setSubtitleTrack(preferredId);
@@ -283,9 +294,67 @@ export class WatchState {
 
     private handlePlayerError(raw: string) {
         console.error("Player error", raw);
+        // Broke while playing, or a reload failed: try again before giving up.
+        if (this.recovery?.waiting) return;
+        if (this.recovery || (this.isStreamLoaded && this.currentTime > 0 && !this.isTorrent)) {
+            void this.recover();
+            return;
+        }
         this.error = { key: "watch.stream_load_failed", message: raw };
         this.isLoadingPlay = false;
         this.isStreamLoaded = false;
+    }
+
+    /// Gets a fresh link from the extension and continues where the stream broke.
+    private async recover() {
+        const r = this.recovery ??= { position: 0, attempts: 0, waiting: false };
+        r.position = this.currentTime || r.position || this.initialTime;
+        // Without its external subtitles yet, "none selected" isn't the user's choice.
+        if (this.tracks.length > 0 && (this.subtitleTracks.length > 0 || this.subtitles.length === 0)) {
+            this.tracksToRestore = {
+                audio: this.audioTracks.find(t => t.selected),
+                sub: this.subtitleTracks.find(t => t.selected),
+            };
+        }
+
+        const { cid, epNumber } = this;
+        const token = ++this.loadToken;
+        this.isStreamLoaded = false;
+
+        if (r.attempts >= RECOVERY_DELAYS.length) {
+            this.isLoadingPlay = false;
+            this.error = { key: "watch.stream_load_failed" };
+            await this.haltCurrentPlayback();
+            return;
+        }
+
+        this.isLoadingPlay = true;
+        r.waiting = true;
+        await new Promise((resolve) => setTimeout(resolve, RECOVERY_DELAYS[r.attempts++]));
+        r.waiting = false;
+        if (token !== this.loadToken || cid !== this.cid || epNumber !== this.epNumber) return;
+        await this.loadPlay(r.position);
+    }
+
+    /// Retry button: continues from where it broke, if it was playing.
+    async retry() {
+        const position = this.recovery?.position;
+        if (!position) return this.loadPlay();
+        this.recovery = { position, attempts: 0, waiting: false };
+        await this.loadPlay(position);
+    }
+
+    private async restoreTracks() {
+        const saved = this.tracksToRestore;
+        if (!saved) return;
+        const same = (a: PlaybackTrack) => (b: PlaybackTrack) => a.title === b.title && a.lang === b.lang;
+
+        const audio = saved.audio && this.audioTracks.find(same(saved.audio));
+        if (audio && !audio.selected) await this.setAudioTrack(audio.id);
+
+        const sub = saved.sub && this.subtitleTracks.find(same(saved.sub));
+        if (sub && !sub.selected) await this.setSubtitleTrack(sub.id);
+        else if (!saved.sub && this.subtitleTracks.some(t => t.selected)) await this.setSubtitleTrack(null);
     }
 
     // ---- transport controls ---------------------------------------------
@@ -443,13 +512,16 @@ export class WatchState {
         if (!this.isStreamLoaded) return;
 
         this.currentTime = currentTime;
+        if (this.recovery && currentTime > this.recovery.position + 15) this.recovery = null;
 
         // The first tick means mpv has opened the file, so its tracks and
         // chapters are known. Don't tie this to duration: it can stay
         // unavailable for a while on streamed files.
         if (!this.tracksFetchedThisLoad) {
             this.tracksFetchedThisLoad = true;
-            void this.refreshTracks().then(() => this.refreshEmbeddedChapters());
+            void this.refreshTracks()
+                .then(() => this.restoreTracks())
+                .then(() => this.refreshEmbeddedChapters());
         }
 
         // duration is unavailable (mpv error -10, PROPERTY_UNAVAILABLE)
@@ -730,8 +802,8 @@ export class WatchState {
         } catch {}
     }
 
-    private async resolveAnimeStream(): Promise<ResolvedStream> {
-        const res = await contentApi.play(this.cid, this.selectedExtension!, this.epNumber, this.streamOpts());
+    private async resolveAnimeStream(refresh = false): Promise<ResolvedStream> {
+        const res = await contentApi.play(this.cid, this.selectedExtension!, this.epNumber, { ...this.streamOpts(), refresh });
         if (res.type?.toLowerCase() !== "video") throw { key: "watch.no_stream" } as CoreError;
 
         const data = res.data as unknown as PlayVideoData;
@@ -858,9 +930,14 @@ export class WatchState {
 
     /// Core flow: get the resume position, ask the extension for a source,
     /// then hand url + headers + subtitles + chapters + start position to
-    /// mpv in one `load_stream` call.
-    async loadPlay() {
+    /// mpv in one `load_stream` call. `resumeAt` reloads a broken stream (see `recover`).
+    async loadPlay(resumeAt?: number) {
         if (!this.selectedExtension) return;
+        const recovering = resumeAt !== undefined;
+        if (!recovering) {
+            this.recovery = null;
+            this.tracksToRestore = null;
+        }
 
         this.resetPlaybackState();
         const token = ++this.loadToken;
@@ -873,12 +950,12 @@ export class WatchState {
         if (token !== this.loadToken) return;
 
         try {
-            const initialTime = await this.fetchResumeTime();
+            const initialTime = resumeAt ?? await this.fetchResumeTime();
             this.initialTime = initialTime;
 
             const stream = this.isTorrent
                 ? await this.resolveTorrentStream(token)
-                : await this.resolveAnimeStream();
+                : await this.resolveAnimeStream(recovering);
 
             if (!stream || token !== this.loadToken) return;
 
@@ -890,7 +967,7 @@ export class WatchState {
             await invoke("wait_for_player_ready").catch(() => {});
             if (token !== this.loadToken) return;
             // mpv keeps speed across files; each episode starts at normal speed.
-            if (this.speed !== 1) await this.setSpeed(1);
+            if (!recovering && this.speed !== 1) await this.setSpeed(1);
             if (token !== this.loadToken) return;
             await invoke("load_stream", {
                 url: stream.url,
@@ -909,12 +986,17 @@ export class WatchState {
 
             this.isStreamLoaded = true;
             await this.refreshTracks();
+            if (this.tracksToRestore) return; // done on the first tick
 
             const preferredId = this.pickPreferredSubtitleTrack();
             if (preferredId !== null) await this.setSubtitleTrack(preferredId);
         } catch (e: any) {
             console.error("loadPlay failed", e);
             if (token !== this.loadToken) return;
+            if (recovering && !this.isTorrent) {
+                void this.recover();
+                return;
+            }
             this.error = e?.key ? e : { key: "error.system.unknown" };
 
             if (this.isTorrent && (e?.key === "watch.no_torrent_match" || this.isMappingError)) {
