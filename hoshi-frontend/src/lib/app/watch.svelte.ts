@@ -84,6 +84,11 @@ interface NowPlaying {
     totalEpisodes: number;
 }
 
+/// Changing episode remounts the page; this keeps the title and episode list up meanwhile.
+let lastContent: FullContent | null = null;
+/// On an episode change the new page starts before the old one is destroyed.
+let openPlayers = 0;
+
 export class WatchState {
     params      = $derived(page.params as Record<string, string>);
     cid         = $derived(this.params.cid || "");
@@ -105,6 +110,15 @@ export class WatchState {
         const meta = primaryMetadata(this.animeData);
         return meta?.epsOrChapters || 0;
     });
+
+    /** Highest episode known from metadata, the episode list or the URL. */
+    episodeCount = $derived.by(() => {
+        const units = (this.animeData?.contentUnits ?? [])
+            .filter((u) => u.contentType?.toLowerCase() === "episode")
+            .map((u) => u.unitNumber);
+        return Math.max(this.totalEpisodes, this.epNumber || 0, ...units);
+    });
+    hasEpisodeList = $derived(!!this.animeData && this.episodeCount > 1);
 
     hasNext = $derived(this.totalEpisodes > 0 && this.epNumber < this.totalEpisodes);
     hasPrev = $derived(this.epNumber > 1);
@@ -203,6 +217,7 @@ export class WatchState {
     isScrubbing = $state(false);
 
     constructor() {
+        openPlayers++;
         invoke("lock_orientation", { orientation: "landscape" }).catch(() => {});
         invoke("enter_fullscreen").catch(() => {});
 
@@ -691,6 +706,10 @@ export class WatchState {
         try {
             this.forcedTorrent = null;
             this.currentLoadedEp = targetEp;
+            if (!this.animeData && lastContent?.content.cid === targetCid) {
+                this.animeData = lastContent;
+                this.updateEpisodeTitle(targetEp);
+            }
             const stale = () => this.cid !== targetCid || this.epNumber !== targetEp;
 
             if (!extensionsStore.initialized) {
@@ -710,7 +729,7 @@ export class WatchState {
                 this.isLoadingMeta = true;
                 const contentRes = await contentApi.get_by_cid(targetCid);
                 if (stale()) return;
-                this.animeData = contentRes;
+                this.animeData = lastContent = contentRes;
                 this.updateEpisodeTitle(targetEp);
 
                 const lastExtension = await progressApi.getContentProgress(targetCid)
@@ -1069,9 +1088,11 @@ export class WatchState {
         this.torrentSessionId = null;
         this.releaseRetiredSessions();
 
-        invoke("unlock_orientation").catch(() => {});
-        invoke("exit_fullscreen").catch(() => {});
-        invoke("clear_activity").catch(() => {});
+        if (--openPlayers === 0) {
+            invoke("unlock_orientation").catch(() => {});
+            invoke("exit_fullscreen").catch(() => {});
+            invoke("clear_activity").catch(() => {});
+        }
         invoke("stop_playback")
             .catch(() => {})
             .finally(() => { if (sessionId) void this.stopTorrentSession(sessionId); });

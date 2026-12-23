@@ -1,7 +1,7 @@
 <script lang="ts">
     import ChevronRight from 'phosphor-svelte/lib/CaretRightIcon';
     import type { Component } from "svelte";
-    import SettingsIconTile from "@/components/player/settings/SettingsIconTile.svelte";
+    import SettingsIcon from "@/components/player/settings/SettingsIcon.svelte";
 
     let {
         icon,
@@ -21,7 +21,7 @@
         class="group flex items-center justify-between gap-3 w-full min-h-11 px-3 py-1.5 rounded-sm hover:bg-accent focus-visible:bg-accent outline-none transition-colors text-left"
 >
     <span class="flex items-center gap-3 min-w-0">
-        <SettingsIconTile {icon} />
+        <SettingsIcon {icon} />
         <span class="text-sm font-medium text-foreground truncate">{label}</span>
     </span>
     <span class="flex items-center gap-2 shrink-0">

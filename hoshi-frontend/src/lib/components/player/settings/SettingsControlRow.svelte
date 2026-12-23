@@ -1,9 +1,9 @@
 <script lang="ts">
     import type { Component, Snippet } from "svelte";
-    import SettingsIconTile from "@/components/player/settings/SettingsIconTile.svelte";
+    import SettingsIcon from "@/components/player/settings/SettingsIcon.svelte";
 
     // Shared shell for every non-navigating row (switch, slider, color).
-    // Same height, padding, icon tile, label style and hover as SettingsRow.
+    // Same height, padding, icon, label style and hover as SettingsRow.
     let {
         icon,
         label,
@@ -23,12 +23,12 @@
 </script>
 
 <label
-        class="group flex flex-col justify-center w-full min-h-11 py-1.5 pr-3 rounded-sm hover:bg-accent transition-colors cursor-pointer {nested ? 'pl-[3.25rem]' : 'pl-3'}"
+        class="group flex flex-col justify-center w-full min-h-11 py-1.5 pr-3 rounded-sm hover:bg-accent transition-colors cursor-pointer {nested ? 'pl-11' : 'pl-3'}"
 >
     <span class="flex items-center justify-between gap-3">
         <span class="flex items-center gap-3 min-w-0">
             {#if icon}
-                <SettingsIconTile {icon} />
+                <SettingsIcon {icon} />
             {/if}
             <span class="text-sm font-medium truncate {nested ? 'text-muted-foreground' : 'text-foreground'}">{label}</span>
         </span>
@@ -37,6 +37,6 @@
         {/if}
     </span>
     {#if below}
-        <span class="block mt-1.5 pl-10">{@render below()}</span>
+        <span class="block mt-1.5 pl-8">{@render below()}</span>
     {/if}
 </label>

@@ -1,15 +1,12 @@
 <script lang="ts">
     import { tick, untrack } from "svelte";
-    import X from 'phosphor-svelte/lib/XIcon';
     import Play from 'phosphor-svelte/lib/PlayIcon';
     import type { WatchState } from "@/app/watch.svelte.js";
     import { progressApi } from "@/api/progress/progress";
     import type { AnimeProgress } from "@/api/progress/types";
-    import { primaryMetadata } from "@/api/content/types";
     import { i18n } from "@/stores/i18n.svelte";
     import { appConfig } from "@/stores/config.svelte.js";
     import { layoutState } from "@/stores/layout.svelte.js";
-    import * as Carousel from "@/components/ui/carousel";
     import SmartImage from "@/components/common/SmartImage.svelte";
 
     let {
@@ -49,11 +46,7 @@
             if (u.unitNumber >= 1) units.set(u.unitNumber, u);
         }
 
-        const maxUnit = units.size ? Math.max(...units.keys()) : 0;
-        const meta = primaryMetadata(data);
-        const total = Math.max(meta?.epsOrChapters ?? 0, maxUnit, pageState.epNumber || 0);
-
-        return Array.from({ length: total }, (_, i) => {
+        return Array.from({ length: pageState.episodeCount }, (_, i) => {
             const n = i + 1;
             const u = units.get(n);
             const generic = u?.title?.trim().toLowerCase() === `episode ${n}`;
@@ -84,7 +77,6 @@
     );
 
     const visible = $derived(items.slice(activeRange * chunkSize, (activeRange + 1) * chunkSize));
-    const currentIndex = $derived(pageState.epNumber - 1 - activeRange * chunkSize);
 
     function rangeLabel(r: number) {
         const start = r * chunkSize + 1;
@@ -131,20 +123,17 @@
         void activeRange;
         void items.length;
         tick().then(() => {
-            scroller?.querySelector('[data-current="true"]')?.scrollIntoView({ block: "center" });
+            const current = scroller?.querySelector<HTMLElement>('[data-current="true"]');
+            if (!scroller || !current) return;
+            // scrollIntoView would also scroll the player to the sheet hidden below the screen.
+            if (isMobile) scroller.scrollLeft = (current.parentElement?.offsetLeft ?? 0) - 32;
+            else current.scrollIntoView({ block: "center" });
         });
-    });
-
-    // Mobile: Embla carousel.
-    let api = $state<{ scrollTo: (index: number, jump?: boolean) => void } | undefined>();
-    $effect(() => {
-        const a = api;
-        const idx = currentIndex;
-        if (a && idx >= 0 && idx < visible.length) a.scrollTo(idx);
     });
 
     function select(n: number) {
         pageState.goToEpisode(n);
+        if (isMobile) onClose?.();
     }
 
     function formatDuration(seconds: number | null): string {
@@ -168,7 +157,7 @@
 </script>
 
 {#snippet tabs()}
-    <div class="flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
+    <div class="flex min-w-0 flex-1 touch-pan-x gap-1.5 overflow-x-auto">
         {#each Array.from({ length: rangeCount }, (_, r) => r) as r (r)}
             <button
                     class="shrink-0 rounded-sm border px-2.5 py-0.5 text-xs transition-colors
@@ -227,10 +216,10 @@
         {/if}
 
         <div class="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-2.5 pb-2 pt-6">
-            <p class="line-clamp-2 font-medium leading-snug text-white {isMobile ? 'text-xs sm:text-sm' : 'text-sm'}">
+            <p class="line-clamp-2 font-medium leading-snug text-white text-sm">
                 {label(item)}
             </p>
-            {#if !isMobile && formatDate(item.releasedAt)}
+            {#if formatDate(item.releasedAt)}
                 <p class="mt-0.5 text-xs text-white/70">{formatDate(item.releasedAt)}</p>
             {/if}
         </div>
@@ -240,6 +229,38 @@
                 <div class="h-full bg-primary" style="width: {frac * 100}%"></div>
             </div>
         {/if}
+    </button>
+{/snippet}
+
+{#snippet mobileCard(item: EpisodeItem)}
+    {@const current = item.number === pageState.epNumber}
+    {@const frac = fractionFor(item.number)}
+    {@const watched = isWatched(item.number)}
+    <button data-current={current} class="flex w-full flex-col gap-1.5 text-left" onclick={() => select(item.number)}>
+        <div class="relative aspect-video w-full overflow-hidden rounded-md bg-foreground/10">
+            {#if item.thumbnail}
+                <SmartImage src={item.thumbnail} {shouldBlur} class="h-full w-full {watched && !current ? 'opacity-50' : ''}" />
+            {:else}
+                <div class="flex h-full w-full items-center justify-center text-2xl font-semibold text-white/40">{item.number}</div>
+            {/if}
+
+            {#if watched || formatDuration(item.duration)}
+                <span class="absolute bottom-1.5 right-1.5 rounded-sm bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                    {watched ? "✓" : formatDuration(item.duration)}
+                </span>
+            {/if}
+            {#if frac > 0 && !watched}
+                <div class="absolute inset-x-0 bottom-0 h-1 bg-black/50">
+                    <div class="h-full bg-primary" style="width: {frac * 100}%"></div>
+                </div>
+            {/if}
+            {#if current}
+                <div class="absolute inset-0 rounded-md ring-2 ring-inset ring-primary"></div>
+            {/if}
+        </div>
+        <p class="truncate text-xs font-medium {current ? 'text-white' : 'text-white/75'}">
+            {item.title ? `${item.number}. ${item.title}` : label(item)}
+        </p>
     </button>
 {/snippet}
 
@@ -272,23 +293,10 @@
     </button>
 {/snippet}
 
-<div class="flex min-h-0 flex-col {isMobile ? 'h-full gap-2 px-3 pb-2 pt-2' : 'h-full'}">
+<div class="flex min-h-0 flex-col {isMobile ? 'gap-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-1' : 'h-full'}">
 
-    {#if isMobile}
-        <div class="flex shrink-0 items-center gap-2">
-            {@render tabs()}
-            {#if onClose}
-                <button
-                        class="shrink-0 rounded-full p-1 text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
-                        onclick={onClose}
-                        aria-label="Close"
-                >
-                    <X class="size-4" />
-                </button>
-            {/if}
-        </div>
-    {:else if rangeCount > 1}
-        <div class="flex px-4 pb-2">{@render tabs()}</div>
+    {#if rangeCount > 1}
+        <div class="flex shrink-0 {isMobile ? 'px-8' : 'px-4 pb-2'}">{@render tabs()}</div>
     {/if}
 
     <!-- body -->
@@ -296,28 +304,20 @@
         <p class="px-2 py-6 text-center text-sm text-muted-foreground">…</p>
 
     {:else if isMobile}
-        <!-- Horizontal carousel, vertically centered in the space between header and bottom bar -->
-        <div class="flex min-h-0 flex-1 items-center">
-            {#key activeRange}
-                <Carousel.Root
-                        opts={{ align: "start", dragFree: true, startIndex: Math.max(0, currentIndex) }}
-                        setApi={(a) => (api = a)}
-                        class="w-full touch-pan-y select-none"
-                >
-                    <Carousel.Content class="-ml-3">
-                        {#each visible as item (item.number)}
-                            <Carousel.Item class="pl-3 {mode === 'rich' ? 'basis-[75%] sm:basis-[45%]' : 'basis-20'}">
-                                {#if mode === "rich"}
-                                    {@render card(item)}
-                                {:else}
-                                    {@render chip(item)}
-                                {/if}
-                            </Carousel.Item>
-                        {/each}
-                    </Carousel.Content>
-                </Carousel.Root>
-            {/key}
-        </div>
+        {#key activeRange}
+            <!-- Native scrolling: Embla drops the drag when touchmove isn't cancelable, as in Android's WebView. Vertical swipes go to the sheet. -->
+            <div bind:this={scroller} class="relative flex touch-pan-x gap-3 overflow-x-auto px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {#each visible as item (item.number)}
+                    <div class="shrink-0 {mode === 'rich' ? 'w-[clamp(11rem,24vw,18rem)]' : 'w-16'}">
+                        {#if mode === "rich"}
+                            {@render mobileCard(item)}
+                        {:else}
+                            {@render chip(item)}
+                        {/if}
+                    </div>
+                {/each}
+            </div>
+        {/key}
 
     {:else}
         <div

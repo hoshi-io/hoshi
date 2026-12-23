@@ -18,6 +18,7 @@
     import TorrentPickerDialog from "@/components/player/TorrentPickerDialog.svelte";
     import { setWindowFullscreen, isWindowFullscreen } from "@/utils/fullscreen";
     import EpisodeList from "@/components/player/EpisodeList.svelte";
+    import { EpisodeSheet } from "@/components/player/episodeSheet.svelte.js";
     import { fly } from "svelte/transition";
     import ExtensionManager from "@/components/settings/ExtensionManager.svelte";
     import { primaryMetadata } from "@/api/content/types";
@@ -55,7 +56,7 @@
             showSettings ||
             pageState.showTorrentPicker ||
             pageState.showMatchDialog ||
-            showEpisodes ||
+            sheet.open ||
             isHoveringControls
         ) {
             return;
@@ -134,7 +135,7 @@
                 if (!e.repeat) takeScreenshot(!e.shiftKey);
                 break;
             case "e": toggleEpisodes(); break;
-            case "escape": if (showEpisodes) showEpisodes = false; else if (showSettings) showSettings = false; break;
+            case "escape": if (sheet.open) sheet.open = false; else if (showSettings) showSettings = false; break;
         }
     }
 
@@ -186,17 +187,18 @@
     let brightnessOverlayTimer: ReturnType<typeof setTimeout> | null = null;
     let volumeOverlayTimer: ReturnType<typeof setTimeout> | null = null;
 
-    let showEpisodes = $state(false);
+    const sheet = new EpisodeSheet();
 
     // Settings and the episode list are mutually exclusive: opening one closes the other.
     function toggleEpisodes() {
-        showEpisodes = !showEpisodes;
-        if (showEpisodes) showSettings = false;
+        if (!pageState.hasEpisodeList) return;
+        sheet.toggle();
+        if (sheet.open) showSettings = false;
     }
 
     function toggleSettings() {
         showSettings = !showSettings;
-        if (showSettings) showEpisodes = false;
+        if (showSettings) sheet.open = false;
     }
 
     const SWIPE_SENSITIVITY = 4;
@@ -242,8 +244,8 @@
     }
 
     function toggleControlsTap() {
-        if (showEpisodes) {
-            showEpisodes = false;
+        if (sheet.open) {
+            sheet.open = false;
             return;
         }
         showControls = !showControls;
@@ -279,8 +281,8 @@
 
             lastTapTime = now;
         } else {
-            if (showEpisodes) {
-                showEpisodes = false;
+            if (sheet.open) {
+                sheet.open = false;
             } else {
                 showControls = !showControls;
                 if (showControls) handleActivity();
@@ -289,11 +291,25 @@
         }
     }
 
-    function handleTouchStart(e: TouchEvent) {
+    // The middle and the bottom edge swipe the episode list up; the sides are brightness/volume.
+    // While it's open, any swipe down closes it.
+    let swipingSheet = false;
+
+    function handleTouchStart(e: TouchEvent, side?: 'left' | 'right') {
         touchStartY = e.touches[0].clientY;
+        swipingSheet = pageState.hasEpisodeList && (!side || sheet.open || touchStartY > window.innerHeight * 0.75);
+        if (swipingSheet) sheet.touchStart(e);
     }
 
-    function handleTouchMove(e: TouchEvent, side: 'left' | 'right') {
+    function handleTouchMove(e: TouchEvent, side?: 'left' | 'right') {
+        if (swipingSheet) {
+            if (sheet.touchMove(e)) {
+                showSettings = false;
+                handleActivity();
+            }
+            return;
+        }
+        if (!side) return;
         const currentY = e.touches[0].clientY;
         const diff = touchStartY - currentY;
 
@@ -309,7 +325,7 @@
     $effect(() => {
         const paused = pageState.isPaused;
         const scrubbing = pageState.isScrubbing;
-        const settingsOpen = showSettings || showEpisodes;
+        const settingsOpen = showSettings || sheet.open || sheet.dragging;
 
         if (paused || scrubbing || settingsOpen) {
             showControls = true;
@@ -371,7 +387,7 @@
 <div class="relative w-full h-screen overflow-hidden font-sans select-none text-foreground {showControls ? '' : 'cursor-none'}">
 
     {#if pageState.manualSkipChapter}
-        <div class="absolute bottom-28 right-4 md:bottom-24 md:right-8 z-50 transition-opacity duration-300 {showControls ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}">
+        <div class="absolute bottom-28 right-4 md:bottom-24 md:right-8 z-50 transition-opacity duration-300 {showControls && !(layoutState.isMobile && sheet.reveal > 0) ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}">
             <button
                     class="bg-background/80 hover:bg-background text-foreground px-6 py-2 rounded-md border border-border font-semibold shadow-lg backdrop-blur-md transition-all"
                     onclick={(e) => {
@@ -391,7 +407,7 @@
         <TorrentBanner
                 torrent={pageState.selectedTorrent}
                 sessionId={pageState.torrentSessionId}
-                visible={showControls}
+                visible={showControls && !(layoutState.isMobile && sheet.reveal > 0)}
                 onChange={() => pageState.showTorrentPicker = true}
         />
     {/if}
@@ -434,19 +450,19 @@
                         {isFullscreen}
                         {showSettings}
                         onToggleSettings={toggleSettings}
-                        onToggleEpisodes={toggleEpisodes}
+                        onToggleEpisodes={pageState.hasEpisodeList ? toggleEpisodes : undefined}
                         onToggleFullscreen={toggleFullscreen}
                         {formatTime}
                 />
             </div>
         </div>
 
-        {#if showEpisodes}
+        {#if sheet.open}
             <aside
                     transition:fly={{ x: "100%", duration: 300 }}
                     class="dark fixed right-0 top-0 bottom-28 z-[60] w-80 bg-gradient-to-l from-black/85 via-black/50 to-transparent pointer-events-auto"
             >
-                <EpisodeList {pageState} onClose={() => (showEpisodes = false)} />
+                <EpisodeList {pageState} onClose={() => (sheet.open = false)} />
             </aside>
         {/if}
 
@@ -457,30 +473,42 @@
             <!-- Gesture & Click Invisible Zones -->
             <div class="absolute inset-0 z-10 flex pointer-events-auto">
                 <div
-                        class="w-[30%] h-full"
-                        ontouchstart={handleTouchStart}
+                        class="w-[30%] h-full touch-none"
+                        ontouchstart={(e) => handleTouchStart(e, 'left')}
                         ontouchmove={(e) => handleTouchMove(e, 'left')}
+                        ontouchend={() => sheet.touchEnd()}
+                        ontouchcancel={() => sheet.touchEnd()}
                         onclick={() => handleMobileTap('left')}
                         role="button"
                         tabindex="0"
                 ></div>
                 <div
-                        class="w-[40%] h-full"
+                        class="w-[40%] h-full touch-none"
+                        ontouchstart={(e) => handleTouchStart(e)}
+                        ontouchmove={(e) => handleTouchMove(e)}
+                        ontouchend={() => sheet.touchEnd()}
+                        ontouchcancel={() => sheet.touchEnd()}
                         onclick={toggleControlsTap}
                         role="button"
                         tabindex="0"
                 ></div>
                 <div
-                        class="w-[30%] h-full"
-                        ontouchstart={handleTouchStart}
+                        class="w-[30%] h-full touch-none"
+                        ontouchstart={(e) => handleTouchStart(e, 'right')}
                         ontouchmove={(e) => handleTouchMove(e, 'right')}
+                        ontouchend={() => sheet.touchEnd()}
+                        ontouchcancel={() => sheet.touchEnd()}
                         onclick={() => handleMobileTap('right')}
                         role="button"
                         tabindex="0"
                 ></div>
             </div>
 
-            <div class="transition-opacity duration-300 ease-out {showControls ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}">
+            <!-- Makes room for the time bar as the episode list pushes it up. -->
+            <div
+                    class="{sheet.dragging ? '' : 'transition-opacity duration-300 ease-out'} {showControls && !sheet.open ? 'pointer-events-auto' : 'pointer-events-none'}"
+                    style:opacity={showControls ? 1 - sheet.fraction : 0}
+            >
                 <PlayerHeader
                         cid={pageState.cid}
                         title={pageState.animeTitle}
@@ -489,7 +517,6 @@
                         isMobile={true}
                         onScreenshotClick={pageState.isStreamLoaded ? () => takeScreenshot(true) : undefined}
                         onSettingsClick={toggleSettings}
-                        onEpisodesClick={toggleEpisodes}
                 />
             </div>
 
@@ -499,7 +526,7 @@
             <LevelIndicator show={showVolumeOverlay} value={volume} type="volume" side="right" />
 
             <LoadingError
-                    isLoading={pageState.isLoadingMeta || pageState.isLoadingPlay || (pageState.isBuffering && !pageState.error)}
+                    isLoading={!sheet.open && (pageState.isLoadingMeta || pageState.isLoadingPlay || (pageState.isBuffering && !pageState.error))}
                     error={pageState.error}
                     onFixMatch={pageState.isNoMatchError ? () => (pageState.showMatchDialog = true) : undefined}
                     onRetry={pageState.selectedExtension ? () => pageState.retry() : undefined}
@@ -508,8 +535,7 @@
             <MobileControls
                     {pageState}
                     {showControls}
-                    {showEpisodes}
-                    onCloseEpisodes={() => (showEpisodes = false)}
+                    {sheet}
                     {formatTime}
             />
         </div>
@@ -520,8 +546,8 @@
                     class="bg-popover border-border text-popover-foreground z-[100] mx-auto w-full {layoutState.isCompact ? 'max-w-md' : 'max-w-2xl'}"
             >
                 <div class="px-4 pb-8 overflow-y-auto {layoutState.isCompact ? 'max-h-[60vh]' : 'max-h-[80vh]'}" data-vaul-no-drag>
-                    <!-- Tablets: the same menu, scaled up to match the bigger screen. -->
-                    <div style:zoom={layoutState.isCompact ? undefined : 1.5}>
+                    <!-- Tablets and phones in landscape: the same menu, scaled up to match the bigger screen. -->
+                    <div style:zoom={layoutState.isCompact ? undefined : 1.25}>
                         <SettingsMenu {pageState} isMobile={true} />
                     </div>
                 </div>

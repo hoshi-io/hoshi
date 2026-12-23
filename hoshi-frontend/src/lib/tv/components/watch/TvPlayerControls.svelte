@@ -93,7 +93,7 @@
     </div>
 
     <div class="flex items-center justify-end gap-3">
-        {#if pageState.animeData}
+        {#if pageState.hasEpisodeList}
             {@render btn(List, i18n.t('content.episodes_title'), i18n.t('content.episodes_title'), () => onopen('episodes'))}
         {/if}
         {#if pageState.supportsDub}
