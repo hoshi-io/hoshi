@@ -45,22 +45,25 @@ impl ProgressRepository {
         user_id: i32,
         body: &UpdateChapterProgressBody,
     ) -> CoreResult<()> {
+        // Looking back at a finished chapter doesn't touch last_accessed, so Continue stays where it was.
         sqlx::query(
             r#"
             INSERT INTO ChapterProgress
-                (user_id, cid, chapter, completed, extension, last_accessed)
+                (user_id, cid, chapter, completed, position, extension, last_accessed)
             VALUES
-                (?, ?, ?, ?, ?, unixepoch())
+                (?1, ?2, ?3, COALESCE(?4, 0), ?5, ?6, unixepoch())
             ON CONFLICT(user_id, cid, chapter) DO UPDATE SET
-                completed     = excluded.completed,
+                completed     = COALESCE(?4, completed),
+                position      = COALESCE(excluded.position, position),
                 extension     = COALESCE(excluded.extension, extension),
-                last_accessed = unixepoch()
+                last_accessed = CASE WHEN completed AND ?4 IS NULL THEN last_accessed ELSE unixepoch() END
             "#,
         )
             .bind(user_id)
             .bind(&body.cid)
             .bind(body.chapter)
-            .bind(body.completed.unwrap_or(false))
+            .bind(body.completed)
+            .bind(body.position)
             .bind(&body.extension)
             .execute(pool)
             .await?;
@@ -105,7 +108,7 @@ impl ProgressRepository {
         let rows = sqlx::query_as(
             r#"
             SELECT cp.id, cp.user_id, cp.cid, CAST(cp.chapter AS REAL) AS chapter,
-                   cp.completed, cp.extension, cp.last_accessed
+                   cp.completed, cp.position, cp.extension, cp.last_accessed
             FROM ChapterProgress cp
             INNER JOIN (
                 SELECT cid, MAX(last_accessed) AS max_accessed
@@ -141,7 +144,7 @@ impl ProgressRepository {
             .await?;
 
         let chapters = sqlx::query_as(
-            "SELECT id, user_id, cid, CAST(chapter AS REAL) AS chapter, completed, extension, last_accessed
+            "SELECT id, user_id, cid, CAST(chapter AS REAL) AS chapter, completed, position, extension, last_accessed
                FROM ChapterProgress WHERE user_id = ? AND cid = ? ORDER BY chapter ASC",
         )
             .bind(user_id)

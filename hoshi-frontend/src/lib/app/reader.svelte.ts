@@ -1,6 +1,6 @@
 import { page } from "$app/state";
 import { goto } from "$app/navigation";
-import { untrack } from "svelte";
+import { tick, untrack } from "svelte";
 
 import { contentApi } from "@/api/content/content";
 import { primaryMetadata, type PlayResponse } from "@/api/content/types";
@@ -12,6 +12,9 @@ import {invoke} from "@tauri-apps/api/core";
 import { chapterHref, chapterNum, collapseByNumber, type ChapterLike } from "@/utils/chapterVariants";
 
 export type ChapterItem = ChapterLike;
+
+/** Latest position save, awaited before reading positions back. */
+let lastSave: Promise<unknown> = Promise.resolve();
 
 export abstract class BaseReaderState {
 
@@ -70,6 +73,17 @@ export abstract class BaseReaderState {
         });
 
         $effect(() => {
+            const flush = () => this.flushPosition();
+            window.addEventListener("pagehide", flush);
+            document.addEventListener("visibilitychange", flush);
+            return () => {
+                window.removeEventListener("pagehide", flush);
+                document.removeEventListener("visibilitychange", flush);
+                flush();
+            };
+        });
+
+        $effect(() => {
             this.chapterNumber;
             untrack(() => {
                 this.hasUpdatedList = false;
@@ -92,6 +106,7 @@ export abstract class BaseReaderState {
     private async load(currentId: string) {
         if (this.loadedId === currentId) return;
         this.loadedId = currentId;
+        this.flushPosition();
         if (page.url.searchParams.has("next") && await this.openNextChapter()) return;
         await this.loadChapter(this.cid, this.extension, this.chapterNumber);
     }
@@ -146,6 +161,95 @@ export abstract class BaseReaderState {
     }
     protected abstract loadChapter(cid: string, ext: string, chapterNum: number): Promise<void>;
 
+    // ---- reading position ----
+    /**
+     * Share of the chapter (0..1) before the top of the view: images for manga, characters for novels.
+     * Not a page number: it has to survive another layout, pages per view, font or window size.
+     */
+    protected position = 0;
+    /** Chapter the position belongs to; the route may already point at the next one. */
+    private opened: { cid: string; chapter: number; extension: string } | null = null;
+    private unsaved = false;
+    private saveTimer: ReturnType<typeof setTimeout> | undefined;
+
+    /** Where to open a chapter. Finishing it resets this to the start. */
+    protected async savedPosition(cid: string, chapter: number): Promise<number> {
+        try {
+            await lastSave;
+            const { chapterProgress } = await progressApi.getContentProgress(cid);
+            const row = chapterProgress.find(p => Math.abs(p.chapter - chapter) < 1e-6);
+            return row?.position ?? 0;
+        } catch {
+            return 0;
+        }
+    }
+
+    /** Records the chapter as opened, at `position`. */
+    protected markOpened(cid: string, chapter: number, extension: string) {
+        this.opened = { cid, chapter, extension };
+        this.unsaved = false;
+        progressApi
+            .updateChapterProgress({ ...this.opened, position: this.position })
+            .catch(e => console.error("History sync failed", e));
+    }
+
+    protected recordPosition(position: number) {
+        if (this.isLoading || !this.opened) return;
+        this.position = Math.min(1, Math.max(0, position));
+        if (this.hasMarkedCompleted) return;
+        this.unsaved = true;
+        clearTimeout(this.saveTimer);
+        this.saveTimer = setTimeout(() => this.flushPosition(), 1000);
+    }
+
+    private flushPosition() {
+        clearTimeout(this.saveTimer);
+        if (!this.unsaved || !this.opened) return;
+        this.unsaved = false;
+        lastSave = progressApi
+            .updateChapterProgress({ ...this.opened, position: this.position })
+            .catch(e => console.error("Position save failed", e));
+    }
+
+    /** Where our own scroll left the container, to tell it apart from the user's. */
+    private ownScrollTop = -1;
+
+    /** Scroll layouts: false for the event our own restore caused. */
+    protected isUserScroll(el: HTMLElement): boolean {
+        if (Math.abs(el.scrollTop - this.ownScrollTop) <= 1) return false;
+        this.ownScrollTop = -1;
+        return true;
+    }
+
+    /**
+     * Scroll layouts: goes to `position` and stays there while the content changes height
+     * (images loading above, font size). `target` is the scrollTop for the current position.
+     */
+    protected keepScrollPosition(containerId: string, target: (el: HTMLElement) => number) {
+        let observer: ResizeObserver | undefined;
+        let cancelled = false;
+        tick().then(() => {
+            const el = document.getElementById(containerId);
+            if (cancelled || !el) return;
+            const apply = () => {
+                if (this.position <= 0) return;
+                const top = target(el);
+                if (Math.abs(el.scrollTop - top) <= 1) return;
+                el.scrollTop = top;
+                this.ownScrollTop = el.scrollTop;
+            };
+            el.scrollTop = 0;
+            apply();
+            observer = new ResizeObserver(apply);
+            observer.observe(el);
+            if (el.firstElementChild) observer.observe(el.firstElementChild);
+        });
+        return () => {
+            cancelled = true;
+            observer?.disconnect();
+        };
+    }
+
     // ---- next chapter preload ----
     // play_content caches results in the backend, so asking once is enough:
     // opening the next chapter is then served from that cache.
@@ -175,8 +279,9 @@ export abstract class BaseReaderState {
 
         if (!this.hasMarkedCompleted && ratio >= 0.9) {
             this.hasMarkedCompleted = true;
+            this.unsaved = false;
             progressApi
-                .updateChapterProgress({ cid: this.cid, chapter: this.chapterNumber, completed: true, extension: this.extension })
+                .updateChapterProgress({ cid: this.cid, chapter: this.chapterNumber, completed: true, position: 0, extension: this.extension })
                 .catch(e => console.error("History completion sync failed", e));
         }
 

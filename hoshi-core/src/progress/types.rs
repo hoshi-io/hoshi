@@ -26,10 +26,12 @@ pub struct ChapterProgress {
     pub cid: String,
     pub chapter: f64,
     pub completed: bool,
+    /// How far into the chapter the reader was, 0..1.
+    pub position: Option<f64>,
     pub extension: Option<String>,
     pub last_accessed: i64,
 }
-impl_from_row!(ChapterProgress { id, user_id, cid, chapter, completed, extension, last_accessed });
+impl_from_row!(ChapterProgress { id, user_id, cid, chapter, completed, position, extension, last_accessed });
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -48,7 +50,10 @@ pub struct UpdateAnimeProgressBody {
 pub struct UpdateChapterProgressBody {
     pub cid: String,
     pub chapter: f64,
+    /// Missing = keep what is stored.
     pub completed: Option<bool>,
+    #[serde(default)]
+    pub position: Option<f64>,
     #[serde(default)]
     pub extension: Option<String>,
 }

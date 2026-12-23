@@ -1,7 +1,7 @@
+import { untrack } from "svelte";
 import { goto } from "$app/navigation";
 import { buildTauriProxyUrl } from "@/api/proxy";
 import { appConfig } from "@/stores/config.svelte.js";
-import { progressApi } from "@/api/progress/progress";
 import { contentApi } from "@/api/content/content";
 import type { MangaConfig } from "@/api/config/types";
 
@@ -74,6 +74,19 @@ export class MangaReaderState extends BaseReaderState {
             return () => window.removeEventListener("keydown", handler);
         });
 
+        // Go to the reading position on load and when the layout changes.
+        // Before the progress effect: an old page index must not count as progress in the new layout.
+        $effect(() => {
+            const { layout } = this;
+            void this.pagesPerView;
+            if (this.isLoading || this.images.length === 0) return;
+            return untrack(() => {
+                if (layout !== "paged") return this.keepScrollPosition("reader-main-container", (el) => this.scrollTarget(el));
+                this.skipAnimation = true;
+                this.currentGroupIndex = this.positionRow().row;
+            });
+        });
+
         // Progress on page turn (paged mode)
         $effect(() => {
             if (this.layout === "paged" && this.groupedImages.length > 0) {
@@ -129,11 +142,13 @@ export class MangaReaderState extends BaseReaderState {
         document.getElementById("reader-main-container")?.scrollTo(0, 0);
 
         try {
-            const [, playRes] = await Promise.all([
+            const [, playRes, position] = await Promise.all([
                 this.fetchShared(currentCid, currentExt, currentChapterNum, stale),
                 contentApi.play(currentCid, currentExt, currentChapterNum, { itemId: this.variantId || undefined }),
+                this.savedPosition(currentCid, currentChapterNum),
             ]);
             if (stale()) return;
+            this.position = position;
 
             if (playRes.type.toLowerCase() !== "reader") {
                 throw { key: "reader.no_data" } as import("@/api/client").CoreError;
@@ -145,9 +160,7 @@ export class MangaReaderState extends BaseReaderState {
                 throw { key: "reader.no_images" } as import("@/api/client").CoreError;
             }
 
-            progressApi
-                .updateChapterProgress({ cid: currentCid, chapter: currentChapterNum, completed: false, extension: currentExt })
-                .catch(e => console.error("History sync failed", e));
+            this.markOpened(currentCid, currentChapterNum, currentExt);
         } catch (e: any) {
             if (!stale()) this.error = e;
         } finally {
@@ -222,6 +235,29 @@ export class MangaReaderState extends BaseReaderState {
         }
     }
 
+    /** Row holding `position` (counted in images, so it fits any pages per view) and how far into it. */
+    private positionRow() {
+        const image = this.position * this.images.length;
+        const last = Math.max(0, this.groupedImages.length - 1);
+        const row = Math.min(last, Math.floor(image / this.pagesPerView + 1e-6));
+        const first = row * this.pagesPerView;
+        const inRow = Math.min(this.pagesPerView, this.images.length - first) || 1;
+        return { row, within: Math.min(1, Math.max(0, (image - first) / inRow)) };
+    }
+
+    private positionOf(row: number, within = 0) {
+        const first = row * this.pagesPerView;
+        const inRow = Math.min(this.pagesPerView, this.images.length - first);
+        return (first + within * inRow) / this.images.length;
+    }
+
+    private scrollTarget(el: HTMLElement) {
+        const { row, within } = this.positionRow();
+        const rect = el.querySelectorAll<HTMLElement>(".scroll-row")[row]?.getBoundingClientRect();
+        if (!rect) return 0;
+        return el.scrollTop + rect.top - el.getBoundingClientRect().top + within * rect.height;
+    }
+
     /** Scroll-layout progress. Unloaded pages have no height, so a row only counts once loaded and in view. */
     onScroll(e: Event) {
         if (this.layout !== "scroll" || this.isLoading || this.images.length === 0) return;
@@ -234,6 +270,17 @@ export class MangaReaderState extends BaseReaderState {
             const viewBottom = view.bottom;
             const viewMiddle = view.top + view.height / 2;
 
+            if (this.isUserScroll(container)) {
+                let top = 0;
+                for (let i = 0; i < rows.length; i++) {
+                    if (rows[i].getBoundingClientRect().top > view.top) break;
+                    top = i;
+                }
+                const rect = rows[top].getBoundingClientRect();
+                const within = rect.height > 0 ? (view.top - rect.top) / rect.height : 0;
+                this.recordPosition(this.positionOf(top, Math.min(1, Math.max(0, within))));
+            }
+
             let row = 0;
             for (let i = 0; i < rows.length; i++) {
                 if (rows[i].getBoundingClientRect().top > viewMiddle) break;
@@ -243,8 +290,10 @@ export class MangaReaderState extends BaseReaderState {
 
             let seen = 0;
             for (let i = 0; i < rows.length; i++) {
-                if (rows[i].getBoundingClientRect().top >= viewBottom) break;
-                const loaded = (this.groupedImages[i] ?? []).every(
+                const rect = rows[i].getBoundingClientRect();
+                if (rect.top >= viewBottom) break;
+                // Rows above the view may never load when the chapter opened further down.
+                const loaded = rect.bottom <= view.top || (this.groupedImages[i] ?? []).every(
                     img => !img || this.imageStatus[img.id] === "loaded"
                 );
                 if (!loaded) break;
@@ -313,6 +362,7 @@ export class MangaReaderState extends BaseReaderState {
         const fromRight = this.direction === "rtl" ? !isForward : isForward;
         this.animDir = fromRight ? 1 : -1;
         this.currentGroupIndex = newIndex;
+        this.recordPosition(this.positionOf(newIndex));
     }
 
     turnPage(dir: "next" | "prev") {

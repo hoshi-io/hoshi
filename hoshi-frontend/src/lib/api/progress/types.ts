@@ -20,6 +20,8 @@ export interface ChapterProgress {
     cid: string;
     chapter: number;
     completed: boolean;
+    /** How far into the chapter the reader was, 0..1. */
+    position?: number | null;
     extension?: string | null;
     lastAccessed: number;
 }
@@ -36,7 +38,9 @@ export interface UpdateAnimeProgressBody {
 export interface UpdateChapterProgressBody {
     cid: string;
     chapter: number;
+    /** Missing = keep what is stored. */
     completed?: boolean;
+    position?: number;
     extension?: string;
 }
 

@@ -1,5 +1,4 @@
 import { appConfig } from "@/stores/config.svelte";
-import { progressApi } from "@/api/progress/progress";
 import { contentApi } from "@/api/content/content";
 import type { NovelConfig } from "@/api/config/types";
 import type { CoreError } from "@/api/client";
@@ -8,6 +7,7 @@ import { goto } from "$app/navigation";
 
 import { BaseReaderState } from "./reader.svelte";
 import { sanitizeHtml } from "@/utils/sanitizeHtml";
+import { textPosition, textRect } from "@/utils/textPosition";
 
 export const NOVEL_THEMES = {
     light: { bg: "#fdfdfd", text: "#1a1a1a", border: "#e5e7eb" },
@@ -65,6 +65,8 @@ export class NovelReaderState extends BaseReaderState {
     columnsPerPage = $state(1);
     /** Width of one spread plus the gutter: how far one page turn moves. */
     private pageStep = 0;
+    /** From the start of one column to the next. */
+    private columnStep = 1;
     /** How far the text is shifted left (px). A transform, not scrolling: clipped
      *  containers don't scroll reliably in mobile webviews, and smooth scroll slides the text. */
     pageOffset = $state(0);
@@ -101,6 +103,12 @@ export class NovelReaderState extends BaseReaderState {
             this.debounceTimer = setTimeout(() => {
                 untrack(() => this.updateNovelConfig(patch));
             }, 500);
+        });
+
+        // Scroll layout: go to the reading position on load and when switching to it (paged does it in relayout).
+        $effect(() => {
+            if (this.paged || this.isLoading || !this.contentHtml) return;
+            return untrack(() => this.keepScrollPosition("novel-main-container", (el) => this.scrollTarget(el)));
         });
 
         $effect(() => {
@@ -144,15 +152,21 @@ export class NovelReaderState extends BaseReaderState {
         const article = this.article;
         if (!article || spreadWidth <= 0) return;
 
-        const fraction = this.pageCount > 1 ? this.page / (this.pageCount - 1) : 0;
         const columnWidth = (spreadWidth - (columns - 1) * gap) / columns;
         const totalColumns = Math.max(1, Math.round((article.scrollWidth + gap) / (columnWidth + gap)));
 
         this.pageStep = spreadWidth + gap;
+        this.columnStep = columnWidth + gap;
         this.columnCount = totalColumns;
         this.columnsPerPage = columns;
         this.pageCount = Math.max(1, Math.ceil(totalColumns / columns));
-        this.goToPage(Math.round(fraction * (this.pageCount - 1)), false);
+        const rect = this.position > 0 ? textRect(article, this.position) : null;
+        const column = rect ? this.columnOf(article, rect) : Math.floor(this.position * totalColumns + 1e-4);
+        this.goToPage(Math.floor(column / columns), false);
+    }
+
+    private columnOf(article: Element, rect: DOMRect) {
+        return Math.floor((rect.left - article.getBoundingClientRect().left + 1) / this.columnStep);
     }
 
     /** Book page numbers shown on a spread, e.g. [3, 4]. */
@@ -175,6 +189,14 @@ export class NovelReaderState extends BaseReaderState {
 
         // An empty or still-loading chapter measures as one page: that isn't progress.
         if (this.isLoading || !this.contentHtml) return;
+        // Re-measuring isn't moving: the position stays, so repeated reflows don't drift.
+        if (smooth) {
+            const column = page * this.columnsPerPage;
+            const article = this.article;
+            this.recordPosition(
+                (article && textPosition(article, (r) => this.columnOf(article, r) >= column)) ?? column / this.columnCount
+            );
+        }
         this.scrollProgress = this.pageCount > 1 ? (page / (this.pageCount - 1)) * 100 : 100;
         this.handleProgress((page + 1) / this.pageCount);
     }
@@ -252,11 +274,13 @@ export class NovelReaderState extends BaseReaderState {
         this.pageOffset = 0;
 
         try {
-            const [, playRes] = await Promise.all([
+            const [, playRes, position] = await Promise.all([
                 this.fetchShared(currentCid, currentExt, currentChapterNum, stale),
                 contentApi.play(currentCid, currentExt, currentChapterNum, { itemId: this.variantId || undefined }),
+                this.savedPosition(currentCid, currentChapterNum),
             ]);
             if (stale()) return;
+            this.position = position;
             if (playRes.type.toLowerCase() !== "novel" || !playRes.data) {
                 throw { key: "reader.no_data" } as CoreError;
             }
@@ -272,9 +296,7 @@ export class NovelReaderState extends BaseReaderState {
                 throw { key: "reader.no_content" } as CoreError;
             }
 
-            progressApi
-                .updateChapterProgress({ cid: currentCid, chapter: currentChapterNum, completed: false, extension: currentExt })
-                .catch(e => console.error("History sync failed", e));
+            this.markOpened(currentCid, currentChapterNum, currentExt);
         } catch (e: any) {
             if (!stale()) this.error = e?.key ? e : { key: "error.system.unknown" };
         } finally {
@@ -291,9 +313,25 @@ export class NovelReaderState extends BaseReaderState {
         }
     }
 
+    private scrollTarget(el: HTMLElement) {
+        const text = el.querySelector(".novel-content");
+        if (!text) return 0;
+        const offset = el.scrollTop - el.getBoundingClientRect().top;
+        const line = textRect(text, this.position);
+        if (line) return offset + line.top;
+        const { top, height } = text.getBoundingClientRect();
+        return offset + top + this.position * height;
+    }
+
     onScroll(e: Event) {
-        if (this.paged) return;
+        if (this.paged || this.isLoading || !this.contentHtml) return;
         const target = e.currentTarget as HTMLElement;
+        const text = target.querySelector(".novel-content");
+        if (text && this.isUserScroll(target)) {
+            const viewTop = target.getBoundingClientRect().top;
+            const box = text.getBoundingClientRect();
+            this.recordPosition(textPosition(text, (r) => r.bottom > viewTop + 1) ?? (viewTop - box.top) / (box.height || 1));
+        }
         const scrollHeight = target.scrollHeight - target.clientHeight;
         this.scrollProgress = scrollHeight > 0 ? (target.scrollTop / scrollHeight) * 100 : 100;
         if (target.scrollHeight > 0) {
