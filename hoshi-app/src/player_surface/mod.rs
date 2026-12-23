@@ -33,3 +33,6 @@ pub mod plugin;
 pub mod macos;
 #[cfg(target_os = "macos")]
 pub use macos::attach;
+
+#[cfg(not(windows))]
+pub mod keep_awake;
