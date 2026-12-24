@@ -37,7 +37,7 @@
 
     $effect(() => {
         layoutState.showBack = true;
-        layoutState.backUrl = "/";
+        layoutState.backUrl = null;
         layoutState.headerAction = headerAction;
     });
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { afterNavigate } from '$app/navigation';
+    import { afterNavigate, beforeNavigate } from '$app/navigation';
     import { page } from '$app/state';
     import { slide, fade, type SlideParams } from 'svelte/transition';
     import HouseIcon from 'phosphor-svelte/lib/HouseIcon';
@@ -9,6 +9,7 @@
     import GearSixIcon from 'phosphor-svelte/lib/GearSixIcon';
 
     import { handleDiscordActivity } from '@/app/app';
+    import { restoreScroll, saveScroll, trackNavigation } from '@/app/navTrail';
     import { auth } from '@/stores/auth.svelte.js';
     import { i18n } from '@/stores/i18n.svelte.js';
     import { layoutState } from '@/stores/layout.svelte';
@@ -51,13 +52,24 @@
 
     const showNav = $derived(auth.user !== null && !isViewer);
 
-    let lastScrollY = $state(0);
+    /** Scrolling less than this isn't a direction yet, just a resting finger. */
+    const SCROLL_THRESHOLD = 10;
+    let lastScrollY = 0;
+    let stopRestoring: (() => void) | null = null;
     let isNavHidden = $state(false);
     let mainElement: HTMLElement | null = $state(null);
     let mobileTopHeight = $state(0);
 
-    afterNavigate(() => {
-        mainElement?.scrollTo(0, 0);
+    beforeNavigate((nav) => saveScroll(nav, mainElement));
+
+    afterNavigate((nav) => {
+        const top = trackNavigation(nav);
+        stopRestoring?.();
+        isNavHidden = false;
+        lastScrollY = 0;
+        if (!mainElement) return;
+        if (top > 0) stopRestoring = restoreScroll(mainElement, top, () => (stopRestoring = null));
+        else mainElement.scrollTo(0, 0);
     });
 
     function handleScroll(e: Event) {
@@ -69,8 +81,11 @@
         const currentScroll = (e.target as HTMLElement).scrollTop;
         if (currentScroll < 0) return;
 
-        if (currentScroll > lastScrollY && currentScroll > 50) isNavHidden = true;
-        else if (currentScroll < lastScrollY) isNavHidden = false;
+        if (!stopRestoring) {
+            if (currentScroll <= 50) isNavHidden = false;
+            else if (Math.abs(currentScroll - lastScrollY) < SCROLL_THRESHOLD) return;
+            else isNavHidden = currentScroll > lastScrollY;
+        }
 
         lastScrollY = currentScroll;
     }
@@ -127,7 +142,7 @@
                     onscroll={handleScroll}
             >
                 {#key pathname}
-                    <div class="h-full" in:fade={{ duration: 150, delay: 50 }}>
+                    <div class="h-full" in:fade={{ duration: 120 }}>
                         {@render children()}
                     </div>
                 {/key}

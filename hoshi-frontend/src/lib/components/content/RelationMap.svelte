@@ -96,7 +96,7 @@
         if (node.cid) {
             goto(`/c/${node.cid}`);
         } else if (node.trackerName && node.trackerId) {
-            goto(`/${node.trackerName}/${btoa(node.trackerId)}`);
+            goto(`/c/${node.trackerName}/${btoa(node.trackerId)}`);
         }
         onNavigate?.();
     }

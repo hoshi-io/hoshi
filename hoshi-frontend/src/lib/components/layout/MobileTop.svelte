@@ -2,6 +2,8 @@
     import { auth } from '@/stores/auth.svelte.js';
     import ChevronLeft from 'phosphor-svelte/lib/CaretLeftIcon';
     import { goto } from '$app/navigation';
+    import { page } from '$app/state';
+    import { goBack } from '@/app/navTrail';
     import { layoutState } from '@/stores/layout.svelte.js';
     import * as Avatar from '@/components/ui/avatar';
     import { Button } from '@/components/ui/button';
@@ -10,7 +12,9 @@
     let { showSwitchProfileModal = $bindable(false) } = $props();
 
     function handleBack() {
-        if (layoutState.backUrl) {
+        if (page.url.pathname.startsWith('/c/')) {
+            goBack();
+        } else if (layoutState.backUrl) {
             goto(layoutState.backUrl);
         } else {
             window.history.back();

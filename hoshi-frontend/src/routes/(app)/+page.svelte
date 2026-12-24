@@ -3,6 +3,7 @@
     import HomeHero from '@/components/hero/HomeHero.svelte';
     import HomeSectionView from '@/components/home/HomeSectionView.svelte';
     import { tabIcon } from '@/components/home/icons';
+    import { onMount } from 'svelte';
     import { crossfade, fade, slide } from 'svelte/transition';
     import { cubicOut } from 'svelte/easing';
     import type { Action } from 'svelte/action';
@@ -24,13 +25,17 @@
         fallback: (node) => fade(node, { duration: 300 })
     });
 
+    // Coming back to a loaded home shows it at once; only the first load and tab switches animate.
+    let skipReveal = homeState.hasData;
+    onMount(() => { skipReveal = false; });
+
     const reveal: Action<HTMLElement, { delay?: number } | undefined> = (node, params) => {
-        if (prefersReducedMotion) return;
+        if (prefersReducedMotion || skipReveal) return;
 
         const delay = params?.delay ?? 0;
         node.style.opacity = '0';
-        node.style.transform = 'translateY(16px)';
-        node.style.transition = `opacity 600ms cubic-bezier(.22,1,.36,1) ${delay}ms, transform 600ms cubic-bezier(.22,1,.36,1) ${delay}ms`;
+        node.style.transform = 'translateY(10px)';
+        node.style.transition = `opacity 300ms cubic-bezier(.22,1,.36,1) ${delay}ms, transform 300ms cubic-bezier(.22,1,.36,1) ${delay}ms`;
         void node.offsetHeight; // commit the start state so the transition actually runs
 
         const io = new IntersectionObserver(([entry]) => {
@@ -218,7 +223,7 @@
                 {#key activeTab.id}
                     <div class="space-y-2 md:space-y-4">
                         {#each visibleSections as section, i (section.id)}
-                            <div use:reveal={{ delay: Math.min(i, 2) * 70 }}>
+                            <div use:reveal={{ delay: Math.min(i, 2) * 40 }}>
                                 <HomeSectionView {section} />
                             </div>
                         {/each}

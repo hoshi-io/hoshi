@@ -3,7 +3,7 @@
     import { fly, fade } from "svelte/transition";
     import { cubicOut } from "svelte/easing";
     import type { Snippet } from "svelte";
-    import { tick } from "svelte";
+    import { tick, untrack } from "svelte";
     import { Skeleton } from "@/components/ui/skeleton";
     import Check from 'phosphor-svelte/lib/CheckIcon';
 
@@ -120,11 +120,12 @@
     const prefersReducedMotion =
         typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const STAGGER_MS = 30;   // gap between consecutive cards
-    const STAGGER_CAP = 14;  // ...but never more than ~420ms in total, so long lists don't crawl
+    const STAGGER_MS = 20;   // gap between consecutive cards
+    const STAGGER_CAP = 8;   // ...but never more than ~160ms in total, so long lists don't crawl
 
     // Keys that were already on screen after the last render (plain variable on purpose: not reactive).
-    let seen = new Set<string | number>();
+    // Starts with what's already loaded, so reopening a page doesn't replay the entrance.
+    let seen = new Set<string | number>(untrack(() => items.map(keyFn)));
 
     // Position of each *new* card within its batch: 0, 1, 2... Cards that were already there aren't listed.
     // So the first page staggers from 0, and a "load more" batch staggers from 0 as well
@@ -167,7 +168,7 @@
         {#each items as item (keyFn(item))}
             <div
                     animate:flip={{ duration: 350, easing: cubicOut }}
-                    in:premiumPop|global={{ delay: Math.min(entrance.get(keyFn(item)) ?? 0, STAGGER_CAP) * STAGGER_MS, duration: 200 }}
+                    in:premiumPop|global={{ delay: Math.min(entrance.get(keyFn(item)) ?? 0, STAGGER_CAP) * STAGGER_MS, duration: entrance.has(keyFn(item)) ? 200 : 0 }}
                     out:fly={{ y: -10, duration: 150 }}
                     class="group relative will-change-transform {onLongPress ? 'select-none [-webkit-touch-callout:none]' : ''}"
                     onpointerdown={(e) => onPressStart(e, item)}
