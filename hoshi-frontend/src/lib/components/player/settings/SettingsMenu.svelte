@@ -18,6 +18,7 @@
     import SlidersHorizontal from 'phosphor-svelte/lib/SlidersHorizontalIcon';
     import Maximize from 'phosphor-svelte/lib/CornersOutIcon';
     import Maximize2 from 'phosphor-svelte/lib/ArrowsOutSimpleIcon';
+    import FrameCorners from 'phosphor-svelte/lib/FrameCornersIcon';
     import Baseline from 'phosphor-svelte/lib/TextUnderlineIcon';
     import Brush from 'phosphor-svelte/lib/PaintBrushIcon';
     import Ruler from 'phosphor-svelte/lib/RulerIcon';
@@ -44,7 +45,7 @@
     let { pageState, isMobile = false }: { pageState: WatchState, isMobile?: boolean } = $props();
 
     type SectionId = "source" | "server" | "audio" | "subtitles" | "quality" | "speed" | "video" | "subtitleStyle";
-    type OptionId = "hwdec" | "scaleAlgorithm" | "font" | "fontSize" | "alignment" | "anime4kTier" | "anime4kMode";
+    type OptionId = "hwdec" | "scaleAlgorithm" | "videoFit" | "font" | "fontSize" | "alignment" | "anime4kTier" | "anime4kMode";
 
     let activeSection = $state<SectionId | null>(null);
     let activeOption = $state<OptionId | null>(null);
@@ -171,6 +172,11 @@
         { id: "spline36", label: i18n.t("watch.settings.video_section.scale_balanced") },
         { id: "ewa_lanczossharp", label: i18n.t("watch.settings.video_section.scale_sharp") }
     ];
+    const fitOptions = [
+        { id: "contain", label: i18n.t("watch.settings.video_section.fit_contain") },
+        { id: "cover", label: i18n.t("watch.settings.video_section.fit_cover") },
+        { id: "fill", label: i18n.t("watch.settings.video_section.fit_fill") }
+    ];
     const fontOptions = [
         { id: "sans-serif", label: "Sans-serif" },
         { id: "serif", label: "Serif" },
@@ -201,6 +207,7 @@
 
     const currentHwdec = $derived(labelFor(hwdecOptions, appConfig.data?.player.hwdec, "Auto (safe)"));
     const currentScale = $derived(labelFor(scaleOptions, appConfig.data?.player.scaleAlgorithm, "Balanced"));
+    const currentFit = $derived(labelFor(fitOptions, appConfig.data?.player.videoFit, fitOptions[0].label));
     const currentAnime4kMode = $derived(labelFor(anime4kModeOptions, appConfig.data?.player.anime4kMode, "Off"));
     const currentAnime4kTier = $derived(labelFor(anime4kTierOptions, appConfig.data?.player.anime4kTier, "Fast"));
     const currentFont = $derived(labelFor(fontOptions, appConfig.data?.subtitles.font, appConfig.data?.subtitles.font ?? "Sans-serif"));
@@ -256,6 +263,8 @@
                 return { title: i18n.t("watch.settings.video_section.hardware_decoding"), options: hwdecOptions, activeId: cfg.player.hwdec, apply: (id) => appConfig.update({ player: { hwdec: id } }) };
             case "scaleAlgorithm":
                 return { title: i18n.t("watch.settings.video_section.upscale_quality"), options: scaleOptions, activeId: cfg.player.scaleAlgorithm, apply: (id) => appConfig.update({ player: { scaleAlgorithm: id } }) };
+            case "videoFit":
+                return { title: i18n.t("watch.settings.video_section.video_fit"), options: fitOptions, activeId: cfg.player.videoFit, apply: (id) => appConfig.update({ player: { videoFit: id } }) };
             case "anime4kTier":
                 return { title: "Anime4K Tier", options: anime4kTierOptions, activeId: cfg.player.anime4kTier, apply: (id) => appConfig.update({ player: { anime4kTier: id } }) };
             case "anime4kMode":
@@ -373,6 +382,7 @@
 
                 {:else if activeSection === "video" && appConfig.data}
                     {@const player = appConfig.data.player}
+                    <SettingsRow icon={FrameCorners} label={i18n.t("watch.settings.video_section.video_fit")} value={currentFit} onclick={() => activeOption = "videoFit"} />
                     <SettingsRow icon={Cpu} label={i18n.t("watch.settings.video_section.hardware_decoding")} value={currentHwdec} onclick={() => activeOption = "hwdec"} />
                     <SettingsRow icon={Maximize} label={i18n.t("watch.settings.video_section.upscale_quality")} value={currentScale} onclick={() => activeOption = "scaleAlgorithm"} />
 

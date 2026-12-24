@@ -36,6 +36,12 @@
         { value: 'ewa_lanczossharp', label: i18n.t('watch.settings.video_section.scale_sharp') }
     ]);
 
+    const fitOptions = $derived([
+        { value: 'contain', label: i18n.t('watch.settings.video_section.fit_contain') },
+        { value: 'cover', label: i18n.t('watch.settings.video_section.fit_cover') },
+        { value: 'fill', label: i18n.t('watch.settings.video_section.fit_fill') }
+    ]);
+
     const anime4kTierOptions = $derived([
         { value: 'off', label: i18n.t('settings.player_section.anime4k_off') },
         { value: 'fast', label: i18n.t('settings.player_section.anime4k_fast') },
@@ -154,6 +160,19 @@
 
             <TvSettingRow label={i18n.t('settings.player_section.auto_skip_outro')} description={i18n.t('settings.player_section.auto_skip_outro_desc')}>
                 <TvSwitch label={i18n.t('settings.player_section.auto_skip_outro')} bind:checked={playerConfig.autoSkipOutro} onchange={save} />
+            </TvSettingRow>
+
+            <TvSettingRow
+                    stacked
+                    label={i18n.t('watch.settings.video_section.video_fit')}
+                    description={i18n.t('settings.player_section.video_fit_desc')}
+            >
+                <TvSegmented
+                        label={i18n.t('watch.settings.video_section.video_fit')}
+                        value={playerConfig.videoFit}
+                        options={fitOptions}
+                        onchange={(v) => { playerConfig.videoFit = v; onSave(); }}
+                />
             </TvSettingRow>
 
             <TvSettingRow

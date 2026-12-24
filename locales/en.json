@@ -634,6 +634,10 @@
       "track_fallback": "Track {{num}}",
 
       "video_section": {
+        "video_fit": "Video fit",
+        "fit_contain": "Fit",
+        "fit_cover": "Crop",
+        "fit_fill": "Stretch",
         "hardware_decoding": "Hardware decoding",
         "hwdec_auto_safe": "Auto (safe)",
         "hwdec_auto": "Auto",
@@ -1039,6 +1043,7 @@
       "auto_skip_intro_desc": "Automatically skip episode openings",
       "auto_skip_outro": "Auto Skip Outro",
       "auto_skip_outro_desc": "Automatically skip episode endings",
+      "video_fit_desc": "Fit shows the whole video, Crop fills the screen by cutting the edges, Stretch fills it by distorting the picture",
       "hwdec": "Hardware Decoding",
       "hwdec_desc": "Video decoding method (e.g., auto, no, vaapi)",
       "scale_algorithm": "Scaling Algorithm",

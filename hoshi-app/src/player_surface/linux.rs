@@ -260,6 +260,12 @@ async fn create_render_context(
         Ok(mut ctx) => {
             info!("mpv render context created successfully");
 
+            // We render on the GTK main thread, so mpv must not sleep in render() until the
+            // frame's display time.
+            if let Err(e) = mpv_static.set_property("video-timing-offset", 0.0) {
+                warn!(error = ?e, "failed to set video-timing-offset");
+            }
+
             let area_weak: glib::SendWeakRef<gtk::GLArea> = area.downgrade().into();
             crate::player_surface::gl_capture::set_wake(Some(Box::new({
                 let area_weak = area_weak.clone();

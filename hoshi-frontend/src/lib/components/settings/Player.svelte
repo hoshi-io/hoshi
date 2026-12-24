@@ -47,6 +47,12 @@
         { value: "ewa_lanczossharp", label: i18n.t("watch.settings.video_section.scale_sharp") }
     ];
 
+    const fitOptions = [
+        { value: "contain", label: i18n.t("watch.settings.video_section.fit_contain") },
+        { value: "cover", label: i18n.t("watch.settings.video_section.fit_cover") },
+        { value: "fill", label: i18n.t("watch.settings.video_section.fit_fill") }
+    ];
+
     const fontOptions = [
         { value: "sans-serif", label: "Sans-serif" },
         { value: "serif", label: "Serif" },
@@ -148,6 +154,11 @@
 
     function handleScaleChange(val: string) {
         playerConfig.scaleAlgorithm = val;
+        onSave();
+    }
+
+    function handleFitChange(val: string) {
+        playerConfig.videoFit = val;
         onSave();
     }
 
@@ -267,6 +278,15 @@
 
                     <!-- Video -->
                     <div>
+                        <SettingRow label={i18n.t('watch.settings.video_section.video_fit')} description={i18n.t('settings.player_section.video_fit_desc')}>
+                            <SegmentedControl
+                                    label={i18n.t('watch.settings.video_section.video_fit')}
+                                    value={playerConfig.videoFit}
+                                    options={fitOptions}
+                                    onValueChange={handleFitChange}
+                            />
+                        </SettingRow>
+
                         <SettingRow label={i18n.t('settings.player_section.hwdec')} description={i18n.t('settings.player_section.hwdec_desc')}>
                             <div class="w-full sm:w-60">
                                 <ResponsiveSelect value={playerConfig.hwdec} items={hwdecOptions} class="rounded-sm h-11" onValueChange={handleHwdecChange} />

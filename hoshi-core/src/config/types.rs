@@ -216,6 +216,8 @@ pub struct PlayerConfig {
     pub resume_from_last_pos: bool,
     pub hwdec: String,
     pub scale_algorithm: String,
+    /// "contain" (whole picture), "cover" (cropped) or "fill" (stretched).
+    pub video_fit: String,
     pub interpolation: bool,
     pub deband: bool,
     pub anime4k_mode: String,
@@ -243,6 +245,7 @@ impl Default for PlayerConfig {
             resume_from_last_pos: true,
             hwdec: "auto-safe".to_string(),
             scale_algorithm: "bilinear".to_string(),
+            video_fit: "contain".to_string(),
             interpolation: false,
             deband: true,
             anime4k_mode: "A".to_string(),

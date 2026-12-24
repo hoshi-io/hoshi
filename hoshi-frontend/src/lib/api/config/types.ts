@@ -70,6 +70,7 @@ export interface PlayerConfig {
     resumeFromLastPos: boolean;
     hwdec: string,
     scaleAlgorithm: string,
+    videoFit: string, // contain | cover | fill
     interpolation: boolean,
     deband: boolean,
     anime4kMode: string,

@@ -629,7 +629,7 @@ export class WatchState {
     private async applyVideoOptions(player: PlayerConfig) {
         const key = JSON.stringify([
             player.hwdec, player.scaleAlgorithm, player.interpolation, player.deband,
-            player.anime4kMode, player.anime4kTier,
+            player.anime4kMode, player.anime4kTier, player.videoFit,
         ]);
         if (key === this.appliedVideoKey) return;
         this.appliedVideoKey = key;
@@ -640,6 +640,8 @@ export class WatchState {
                     ["hwdec", player.hwdec],
                     ["scale", player.scaleAlgorithm],
                     ["cscale", player.scaleAlgorithm],
+                    ["keepaspect", player.videoFit === "fill" ? "no" : "yes"],
+                    ["panscan", player.videoFit === "cover" ? "1" : "0"],
                     ["interpolation", player.interpolation ? "yes" : "no"],
                     ["deband", player.deband ? "yes" : "no"],
                     ["anime4kMode", player.anime4kMode],
