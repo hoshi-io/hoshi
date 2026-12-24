@@ -31,7 +31,7 @@
     const PAD_BOTTOM_MOBILE = 88;
 
     let innerWidth = $state(0);
-    /** Desktop: the auto-hiding header (titlebar 32 + bar 56) gets its own strip, so it never covers text. */
+    /** Desktop: the top bar (titlebar 32 + bar 56) gets its own strip, so it never covers text. */
     const PAD_TOP_DESKTOP = 88 + 24;
     const padBottom = $derived(innerWidth < 1024 ? PAD_BOTTOM_MOBILE : PAD_Y);
     const padTop = $derived(innerWidth < 1024 ? PAD_Y : PAD_TOP_DESKTOP);
@@ -51,6 +51,8 @@
     const spreadWidth = $derived(Math.min(available, columns * readerState.maxWidth + (columns - 1) * gap));
     /** An explicit width keeps one-column mode paginated: WebKit drops multicol for `column-count: 1`. */
     const columnWidth = $derived(Math.max(1, (spreadWidth - (columns - 1) * gap) / columns));
+    /** Centered between the top bar's buttons, which lose their labels under 896px (Reader.svelte). */
+    const headerWidth = $derived(Math.max(0, Math.min(spreadWidth, mainW - (mainW >= 896 ? 640 : 320))));
     const pageHeight = $derived(Math.max(120, mainH - padTop - padBottom));
 
     const typography = $derived(`
@@ -156,13 +158,13 @@
             </div>
 
             {#if desktop}
-                <!-- Book-style running header and folio: the strip above the page belongs to the reader's top bar. -->
+                <!-- Book-style running header and folio, in line with the reader's top bar buttons. -->
                 <div
                         class="pointer-events-none absolute left-1/2 flex -translate-x-1/2 items-center justify-center gap-2 truncate text-xs tracking-wide opacity-45"
-                        style="top: 32px; height: {padTop - 32}px; width: {spreadWidth}px;"
+                        style="top: 32px; height: 56px; width: {headerWidth}px;"
                 >
                     <span class="min-w-0 truncate">{readerState.title}</span>
-                    {#if runningTitle}<span class="opacity-60">·</span><span class="shrink-0">{runningTitle}</span>{/if}
+                    {#if runningTitle}<span class="opacity-60">·</span><span class="min-w-0 truncate">{runningTitle}</span>{/if}
                 </div>
                 <div
                         class="pointer-events-none absolute bottom-0 left-1/2 flex -translate-x-1/2 items-center font-mono text-xs tabular-nums opacity-45"

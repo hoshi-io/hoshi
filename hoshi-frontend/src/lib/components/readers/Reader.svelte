@@ -141,7 +141,7 @@
     let idleTimeout: ReturnType<typeof setTimeout>;
     let headerTimeout: ReturnType<typeof setTimeout> | undefined;
 
-    /** The header lingers a while after the mouse leaves the top edge. */
+    /** The header stays fully visible a while after the mouse leaves the top edge. */
     function setNearTop(near: boolean) {
         if (near) {
             clearTimeout(headerTimeout);
@@ -158,7 +158,9 @@
     const ready = $derived(!readerState.isLoading && !readerState.error && !readerState.isEmpty);
     let touchUi = $state(true);
     const touchShown = $derived(immersive ? !!(readerState as any).showOverlay : touchUi);
-    const headerShown = $derived(!ready || (touch ? touchShown : nearTop || hoveringHeader));
+    // With a mouse the top bar is always there, only faded while unused; on touch a tap toggles it.
+    const headerShown = $derived(!ready || !touch || touchShown);
+    const headerActive = $derived(!ready || touch || nearTop || hoveringHeader);
     const toolsShown = $derived(touch ? touchShown : !idle || hoveringTools);
 
     /** Touch, desktop chrome: a tap in the middle of the page shows/hides the bars (the sides turn pages).
@@ -174,7 +176,7 @@
 
     let rootEl = $state<HTMLDivElement>();
 
-    // On the window, not the reader: the titlebar sits above it and must keep the header up.
+    // On the window, not the reader: the titlebar sits above it and must keep the header lit.
     function handleMouseMove(e: MouseEvent) {
         if (isMobile || !rootEl) return;
         const rect = rootEl.getBoundingClientRect();
@@ -325,6 +327,24 @@
         railEl?.releasePointerCapture(e.pointerId);
     }
 
+    // ---- desktop top bar ----
+    /** Paged novels print their own running title and keep the text clear of the bar. */
+    const bookHeader = $derived(contentType === "novel" && !!(readerState as any).paged);
+    const novelColors = $derived(contentType === "novel" && ready ? (readerState as any).themeColors : null);
+    // The fade goes on each group, not the bar: opacity on a parent would disable their backdrop blur.
+    const barGroup = $derived(
+        `pointer-events-auto flex items-center gap-1 rounded-sm p-1 transition-opacity duration-300 focus-within:opacity-100 ${
+            headerActive ? "opacity-100" : "opacity-60"
+        } ${bookHeader ? "" : `backdrop-blur-md ${novelColors ? "" : "bg-background/75"}`}`
+    );
+    const barGroupStyle = $derived(
+        novelColors
+            ? `color: ${novelColors.text};${bookHeader ? "" : ` background-color: color-mix(in srgb, ${novelColors.bg} 80%, transparent);`}`
+            : ""
+    );
+    // Inherits the group's color, so it follows the novel theme.
+    const barButton = "h-9 rounded-sm hover:bg-current/10 hover:text-inherit dark:hover:bg-current/10";
+
     const chapterGroup = $derived(readerState.currentChapter ? scanlatorLabel(readerState.currentChapter) : null);
 </script>
 
@@ -371,7 +391,7 @@
     {/if}
 
     <div class="flex flex-1 min-h-0 relative">
-        <div class="relative flex min-w-0 flex-1 flex-col {!isMobile && !touch && !toolsShown && !headerShown ? 'cursor-none' : ''}">
+        <div class="relative flex min-w-0 flex-1 flex-col {!isMobile && !touch && !toolsShown && !headerActive ? 'cursor-none' : ''}">
             {#if readerState.isLoading}
                 <div transition:fade class="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 bg-background">
                     <Spinner class="w-10 h-10 text-primary" />
@@ -397,42 +417,48 @@
             {/if}
 
             {#if !isMobile}
-                <!-- Top bar -->
+                <!-- Top bar: transparent, and clicks between the groups go through to the page. -->
                 <div
                         role="toolbar"
                         tabindex="-1"
-                        class="absolute inset-x-0 top-0 z-40 border-b border-border/40 bg-background/90 {topPad} backdrop-blur-xl transition-all duration-300 ease-out
-                               {headerShown ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-full opacity-0'}"
+                        inert={!headerShown}
+                        class="@container pointer-events-none absolute inset-x-0 top-0 z-40 {topPad} transition-all duration-300 ease-out
+                               {headerShown ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0'}"
                         onmouseenter={() => (hoveringHeader = true)}
                         onmouseleave={() => (hoveringHeader = false)}
                 >
-                    <div class="grid h-14 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-4 px-4">
-                        <div class="flex items-center gap-2">
-                            <Button variant="secondary" size="icon" href={`/c/${readerState.cid}`} class="size-9 rounded-sm" aria-label={i18n.t('reader.back')}>
+                    <div class="flex h-14 items-center justify-between gap-4 px-4">
+                        <div class="{barGroup} min-w-0 max-w-md" style={barGroupStyle}>
+                            <Button variant="ghost" size="icon" href={`/c/${readerState.cid}`} class="{barButton} w-9" title={i18n.t('reader.back')} aria-label={i18n.t('reader.back')}>
                                 <ArrowLeft class="size-4" />
                             </Button>
-                            {#if prevChapter}
-                                <Button variant="ghost" href={getChapterUrl(prevChapter)} class="h-9 gap-1 rounded-sm px-3 text-sm font-semibold text-muted-foreground hover:text-foreground">
-                                    <ChevronLeft class="size-4" />
-                                    {i18n.t('reader.prev_chapter')}
-                                </Button>
+                            {#if !bookHeader}
+                                <div class="min-w-0 px-2">
+                                    <p class="truncate text-sm font-bold leading-tight">{readerState.title || i18n.t('reader.loading')}</p>
+                                    <p class="mt-0.5 flex gap-1 text-xs leading-tight opacity-70">
+                                        <span class="truncate">{displayChapterText}{#if chapterGroup}{' · '}{chapterGroup}{/if}</span>
+                                        {#if ready && progress}<span class="shrink-0">·</span><span class="shrink-0 font-mono tabular-nums">{progress.label}</span>{/if}
+                                    </p>
+                                </div>
                             {/if}
                         </div>
 
-                        <div class="min-w-0 text-center">
-                            <p class="truncate text-sm font-bold leading-tight">{readerState.title || i18n.t('reader.loading')}</p>
-                            <p class="mt-0.5 truncate text-xs text-muted-foreground">
-                                {displayChapterText}
-                                {#if chapterGroup}<span class="opacity-50"> · </span>{chapterGroup}{/if}
-                                {#if ready && progress}<span class="opacity-50"> · </span><span class="font-mono tabular-nums">{progress.label}</span>{/if}
-                            </p>
-                        </div>
-
-                        <div class="flex items-center justify-end gap-2">
+                        <div class="{barGroup} shrink-0" style={barGroupStyle}>
                             <Button
-                                    variant={showChapters ? "secondary" : "ghost"}
+                                    variant="ghost"
+                                    href={prevChapter ? getChapterUrl(prevChapter) : undefined}
+                                    disabled={!prevChapter}
+                                    class="{barButton} gap-1 px-2.5 font-semibold"
+                                    title="{i18n.t('reader.prev_chapter')} ([)"
+                                    aria-label={i18n.t('reader.prev_chapter')}
+                            >
+                                <ChevronLeft class="size-4" />
+                                <span class="hidden @4xl:inline">{i18n.t('reader.prev_chapter')}</span>
+                            </Button>
+                            <Button
+                                    variant="ghost"
                                     size="icon"
-                                    class="size-9 rounded-sm"
+                                    class="{barButton} w-9 {showChapters ? 'bg-current/10' : ''}"
                                     disabled={readerState.isLoading || sortedChapters.length === 0}
                                     title="{i18n.t('reader.select_chapter')} (C)"
                                     aria-label={i18n.t('reader.select_chapter')}
@@ -440,12 +466,17 @@
                             >
                                 <ListBullets class="size-4" />
                             </Button>
-                            {#if nextChapter}
-                                <Button variant="secondary" href={getChapterUrl(nextChapter)} class="h-9 gap-1 rounded-sm px-3.5 text-sm font-semibold">
-                                    {i18n.t('reader.next_chapter')}
-                                    <ChevronRight class="size-4" />
-                                </Button>
-                            {/if}
+                            <Button
+                                    variant="ghost"
+                                    href={nextChapter ? getChapterUrl(nextChapter) : undefined}
+                                    disabled={!nextChapter}
+                                    class="{barButton} gap-1 px-2.5 font-semibold"
+                                    title="{i18n.t('reader.next_chapter')} (])"
+                                    aria-label={i18n.t('reader.next_chapter')}
+                            >
+                                <span class="hidden @4xl:inline">{i18n.t('reader.next_chapter')}</span>
+                                <ChevronRight class="size-4" />
+                            </Button>
                         </div>
                     </div>
                 </div>
