@@ -208,8 +208,8 @@
     const currentHwdec = $derived(labelFor(hwdecOptions, appConfig.data?.player.hwdec, "Auto (safe)"));
     const currentScale = $derived(labelFor(scaleOptions, appConfig.data?.player.scaleAlgorithm, "Balanced"));
     const currentFit = $derived(labelFor(fitOptions, appConfig.data?.player.videoFit, fitOptions[0].label));
-    const currentAnime4kMode = $derived(labelFor(anime4kModeOptions, appConfig.data?.player.anime4kMode, "Off"));
-    const currentAnime4kTier = $derived(labelFor(anime4kTierOptions, appConfig.data?.player.anime4kTier, "Fast"));
+    const currentAnime4kMode = $derived(labelFor(anime4kModeOptions, appConfig.data?.player.anime4kMode, "A"));
+    const currentAnime4kTier = $derived(labelFor(anime4kTierOptions, appConfig.data?.player.anime4kTier, "Off"));
     const currentFont = $derived(labelFor(fontOptions, appConfig.data?.subtitles.font, appConfig.data?.subtitles.font ?? "Sans-serif"));
     const currentFontSize = $derived(labelFor(fontSizeOptions, String(appConfig.data?.subtitles.fontSize ?? ""), "Medium"));
     const currentAlignment = $derived(labelFor(alignmentOptions, appConfig.data?.subtitles.justify, "Auto"));

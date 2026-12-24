@@ -248,7 +248,7 @@ impl Default for PlayerConfig {
             video_fit: "contain".to_string(),
             interpolation: false,
             deband: true,
-            anime4k_mode: "A".to_string(),
+            anime4k_mode: "a".to_string(),
             anime4k_tier: "off".to_string(),
             thumbnails_enabled: true,
             thumbnail_interval_seconds: 10,
