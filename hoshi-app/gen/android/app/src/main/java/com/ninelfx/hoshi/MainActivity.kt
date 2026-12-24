@@ -15,7 +15,8 @@ class MainActivity : TauriActivity() {
     val bars =
       if (AppTheme.isLight(this)) SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
       else SystemBarStyle.dark(Color.TRANSPARENT)
-    enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+    if (AppTheme.drawsBehindBars) enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+    else AppTheme.styleBars(this)
     super.onCreate(savedInstanceState)
   }
 

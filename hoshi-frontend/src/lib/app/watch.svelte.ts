@@ -293,22 +293,10 @@ export class WatchState {
             register<string>("player://error", (p) => this.handlePlayerError(p)),
             register<boolean>("player://buffering", (p) => { this.isBuffering = p; }),
             register<void>("player://interrupted", () => { if (this.isStreamLoaded) void this.recover(); }),
-            register<void>("player://subtitles-added", () => this.handleSubtitlesAdded()),
             // OS media keys / media flyout
             register<void>("player://next", () => { if (this.hasNext) this.goToEpisode(this.epNumber + 1); }),
             register<void>("player://previous", () => { if (this.hasPrev) this.goToEpisode(this.epNumber - 1); }),
         ]);
-    }
-
-    // External subtitles are added after the file opens, so the track list read
-    // at load time can miss them. Don't override a subtitle the user already picked.
-    private async handleSubtitlesAdded() {
-        if (!this.isStreamLoaded) return;
-        await this.refreshTracks();
-        if (this.tracksToRestore) return this.restoreTracks();
-        if (this.subtitleTracks.some((t) => t.selected)) return;
-        const preferredId = this.pickPreferredSubtitleTrack();
-        if (preferredId !== null) await this.setSubtitleTrack(preferredId);
     }
 
     private handlePlayerError(raw: string) {

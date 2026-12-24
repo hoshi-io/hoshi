@@ -14,7 +14,6 @@ import android.view.WindowManager
 import android.webkit.WebView
 import android.media.AudioManager
 import android.graphics.Color
-import androidx.annotation.RequiresApi
 import androidx.core.view.WindowCompat
 
 private const val TAG = "ImmersivePlugin"
@@ -64,14 +63,13 @@ class ImmersivePlugin(private val activity: android.app.Activity) : Plugin(activ
     val args = invoke.parseArgs(ThemeArgs::class.java)
     activity.runOnUiThread {
       AppTheme.save(activity, args.theme)
-      if (!isImmersive) AppTheme.setBarIcons(activity, AppTheme.isLight(activity))
+      if (!isImmersive) AppTheme.styleBars(activity)
       // The page paints its own background by now; the video needs to show through.
       webView?.setBackgroundColor(Color.TRANSPARENT)
       invoke.resolve(JSObject())
     }
   }
 
-  @RequiresApi(Build.VERSION_CODES.P)
   @Command
   fun enter(invoke: Invoke) {
     activity.runOnUiThread {
@@ -101,8 +99,11 @@ class ImmersivePlugin(private val activity: android.app.Activity) : Plugin(activ
         WindowCompat.setDecorFitsSystemWindows(activity.window, false)
 
         val attrs = activity.window.attributes
-        attrs.layoutInDisplayCutoutMode =
-          WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        // The field doesn't exist before Android 9: touching it crashes the app.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+          attrs.layoutInDisplayCutoutMode =
+            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
         activity.window.attributes = attrs
 
         activity.window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
@@ -135,7 +136,6 @@ class ImmersivePlugin(private val activity: android.app.Activity) : Plugin(activ
     }
   }
 
-  @RequiresApi(Build.VERSION_CODES.P)
   @Command
   fun exit(invoke: Invoke) {
     activity.runOnUiThread {
@@ -158,7 +158,9 @@ class ImmersivePlugin(private val activity: android.app.Activity) : Plugin(activ
         originalLayoutParams?.let { saved ->
           val attrs = activity.window.attributes
           attrs.flags = saved.flags
-          attrs.layoutInDisplayCutoutMode = saved.layoutInDisplayCutoutMode
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            attrs.layoutInDisplayCutoutMode = saved.layoutInDisplayCutoutMode
+          }
           activity.window.attributes = attrs
         }
 
@@ -170,7 +172,7 @@ class ImmersivePlugin(private val activity: android.app.Activity) : Plugin(activ
         originalStatusBarColor?.let { activity.window.statusBarColor = it }
         originalNavigationBarColor?.let { activity.window.navigationBarColor = it }
 
-        AppTheme.setBarIcons(activity, AppTheme.isLight(activity))
+        AppTheme.styleBars(activity)
 
         activity.window.decorView.requestApplyInsets()
 

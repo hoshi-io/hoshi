@@ -11,6 +11,9 @@ object AppTheme {
   private const val PREFS = "app_theme"
   private const val KEY = "theme"
 
+  /** Before Android 9 the page can't know the bars' height (env(safe-area-inset-*) is 0). */
+  val drawsBehindBars = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+
   private fun current(context: Context) =
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: "dark"
 
@@ -34,6 +37,16 @@ object AppTheme {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
       activity.splashScreen.setSplashScreenTheme(style(activity))
     }
+  }
+
+  fun styleBars(activity: Activity) {
+    val light = isLight(activity)
+    setBarIcons(activity, light)
+    if (drawsBehindBars) return
+    activity.window.statusBarColor = background(activity)
+    // Before Android 8 the navigation buttons are always white.
+    activity.window.navigationBarColor =
+      if (light && Build.VERSION.SDK_INT < Build.VERSION_CODES.O) Color.BLACK else background(activity)
   }
 
   fun setBarIcons(activity: Activity, dark: Boolean) {

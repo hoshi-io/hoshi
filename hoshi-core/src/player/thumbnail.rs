@@ -301,6 +301,7 @@ fn build_thumb_mpv(hooks: &Arc<Mutex<Vec<ProtocolHook>>>) -> libmpv2::Result<Mpv
         i.set_option("demuxer-readahead-secs", "2")?;
         i.set_option("audio-display", "no")?;
         i.set_option("demuxer-lavf-o", "multiple_requests=1")?;
+        crate::player::playback::set_compat_opts(&i);
         Ok(())
     })?;
     for h in hooks.lock().unwrap().iter() { h(&mpv)?; }

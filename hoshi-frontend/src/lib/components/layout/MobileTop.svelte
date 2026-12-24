@@ -9,6 +9,9 @@
     import { Button } from '@/components/ui/button';
     import HistoryMenu from '@/components/history/HistoryMenu.svelte';
 
+    // Before Android 9 the status bar is outside the page (see AppTheme.kt), so it needs no room here.
+    const barOutside = Number(navigator.userAgent.match(/Android (\d+)/)?.[1] ?? 9) < 9;
+
     let { showSwitchProfileModal = $bindable(false) } = $props();
 
     function handleBack() {
@@ -22,7 +25,7 @@
     }
 </script>
 
-<header class="lg:hidden flex items-center justify-between border-b border-border bg-background/90 backdrop-blur-md px-4 pb-3 pt-safe gap-3 shrink-0">
+<header class="lg:hidden flex items-center justify-between border-b border-border bg-background/90 backdrop-blur-md px-4 pb-3 {barOutside ? 'pt-3' : 'pt-safe'} gap-3 shrink-0">
     {#if layoutState.showBack || (!layoutState.headerAction && layoutState.title)}
     <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         {#if layoutState.showBack}

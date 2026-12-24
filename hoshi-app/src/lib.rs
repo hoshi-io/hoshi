@@ -64,7 +64,6 @@ fn spawn_player_event_listener(app_handle: tauri::AppHandle, state: std::sync::A
                 hoshi_core::player::playback::PlaybackEvent::PauseChanged(paused) => app_handle.emit("player://pause-changed", paused),
                 hoshi_core::player::playback::PlaybackEvent::Error(msg) => app_handle.emit("player://error", msg),
                 hoshi_core::player::playback::PlaybackEvent::Buffered(t) => app_handle.emit("player://buffered", t),
-                hoshi_core::player::playback::PlaybackEvent::SubtitlesAdded => app_handle.emit("player://subtitles-added", ()),
                 hoshi_core::player::playback::PlaybackEvent::Buffering(on) => app_handle.emit("player://buffering", on),
                 hoshi_core::player::playback::PlaybackEvent::Interrupted => app_handle.emit("player://interrupted", ()),
             };

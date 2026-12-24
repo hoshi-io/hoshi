@@ -213,7 +213,7 @@ jobs:
 
       - name: Setup libmpv for Android
         run: |
-          curl -sL "https://github.com/jarnedemeulemeester/libmpv-android/releases/download/v1.0.0/libmpv-release.aar" -o libmpv-release.aar
+          curl -sL "https://github.com/hoshi-io/libmpv-android/releases/download/v1.0.0-hoshi.1/libmpv-release.aar" -o libmpv-release.aar
           mkdir -p ext_libmpv
           unzip -o libmpv-release.aar -d ext_libmpv
           
@@ -316,7 +316,7 @@ jobs:
 
       - name: Setup libmpv for Android
         run: |
-          curl -sL "https://github.com/jarnedemeulemeester/libmpv-android/releases/download/v1.0.0/libmpv-release.aar" -o libmpv-release.aar
+          curl -sL "https://github.com/hoshi-io/libmpv-android/releases/download/v1.0.0-hoshi.1/libmpv-release.aar" -o libmpv-release.aar
           mkdir -p ext_libmpv
           unzip -o libmpv-release.aar -d ext_libmpv
 
