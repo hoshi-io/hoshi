@@ -141,12 +141,6 @@
         "data-[state=inactive]:md:hover:bg-muted/40 data-[state=inactive]:active:bg-muted/40 " +
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
 
-    const chipClass =
-        "grid shrink-0 place-items-center size-9 md:size-8 rounded-lg bg-muted/60 md:bg-transparent text-muted-foreground " +
-        "transition-colors duration-200 " +
-        "group-hover:text-foreground " +
-        "group-data-[state=active]:md:bg-transparent group-data-[state=active]:md:text-foreground";
-
     onMount(() => {
         const mediaQuery = window.matchMedia('(min-width: 768px)');
         isDesktop = mediaQuery.matches;
@@ -310,7 +304,7 @@
                                     <div class="nav-item w-full" style="--i: {item.n}">
                                         <Tabs.Trigger value={item.id} data-nav-id={item.id} data-pill class={triggerClass}>
                                             <div class="relative flex items-center gap-3.5">
-                                                <span class={chipClass}>
+                                                <span>
                                                     <item.icon class="size-[1.1rem] md:size-4 transition-transform duration-300 {item.hover}" />
                                                 </span>
                                                 {item.label}
