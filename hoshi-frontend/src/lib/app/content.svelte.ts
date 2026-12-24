@@ -8,6 +8,7 @@ import type { FullContent } from "@/api/content/types";
 import { layoutState } from '@/stores/layout.svelte.js';
 import { appConfig } from "@/stores/config.svelte.js";
 import {type NormalizedRelation, normalizeRelationCard} from "@/utils/normalize";
+import { decodeContentId } from "@/utils/contentId";
 import {historyStore} from "@/stores/history.svelte";
 
 /** Where the details page's Continue button goes: the next episode/chapter to watch or read. */
@@ -23,7 +24,7 @@ export class ContentDetailState {
     params = $derived(page.params as Record<string, string>);
     pathParts = $derived(this.params.path ? this.params.path.split('/') : []);
     source = $derived(this.pathParts.length === 2 ? this.pathParts[0] : "");
-    id = $derived(this.pathParts.length === 2 ? safeAtob(this.pathParts[1]) : "");
+    id = $derived(this.pathParts.length === 2 ? decodeContentId(this.pathParts[1]) : "");
     private routeCid = $derived(this.pathParts.length === 1 ? this.pathParts[0] : "");
     cid = $derived(this.routeCid || this.fullContent?.content.cid || "");
     headers = $state<Record<string, string> | undefined>(undefined);
@@ -115,13 +116,5 @@ export class ContentDetailState {
         } else if (this.source && this.id) {
             this.loadContent(this.source, this.id);
         }
-    }
-}
-
-function safeAtob(value: string): string {
-    try {
-        return atob(value);
-    } catch {
-        return "";
     }
 }

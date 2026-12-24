@@ -295,8 +295,19 @@ export abstract class BaseReaderState {
         }
     }
 
+    /** Set by `retry`: skip the backend's cached chapter, which may be the broken one. */
+    private refreshNext = false;
+
+    protected playChapter(cid: string, ext: string, chapter: number) {
+        const refresh = this.refreshNext;
+        this.refreshNext = false;
+        return contentApi.play(cid, ext, chapter, { itemId: this.variantId || undefined, refresh });
+    }
+
     retry() {
         this.loadedId = "";
+        this.flushPosition();
+        this.refreshNext = true;
         this.loadChapter(this.cid, this.extension, this.chapterNumber);
     }
 }

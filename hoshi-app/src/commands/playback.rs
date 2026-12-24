@@ -259,6 +259,11 @@ pub async fn get_volume(state: State<'_, Arc<AppState>>) -> Result<f64, CoreErro
 }
 
 #[tauri::command]
+pub async fn get_muted(state: State<'_, Arc<AppState>>) -> Result<bool, CoreError> {
+    state.playback.muted().await
+}
+
+#[tauri::command]
 pub async fn set_muted(state: State<'_, Arc<AppState>>, muted: bool) -> Result<(), CoreError> {
     state.playback.set_muted(muted).await
 }

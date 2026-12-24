@@ -2,7 +2,6 @@ import { untrack } from "svelte";
 import { goto } from "$app/navigation";
 import { buildTauriProxyUrl } from "@/api/proxy";
 import { appConfig } from "@/stores/config.svelte.js";
-import { contentApi } from "@/api/content/content";
 import type { MangaConfig } from "@/api/config/types";
 
 import { BaseReaderState } from "./reader.svelte";
@@ -144,7 +143,7 @@ export class MangaReaderState extends BaseReaderState {
         try {
             const [, playRes, position] = await Promise.all([
                 this.fetchShared(currentCid, currentExt, currentChapterNum, stale),
-                contentApi.play(currentCid, currentExt, currentChapterNum, { itemId: this.variantId || undefined }),
+                this.playChapter(currentCid, currentExt, currentChapterNum),
                 this.savedPosition(currentCid, currentChapterNum),
             ]);
             if (stale()) return;

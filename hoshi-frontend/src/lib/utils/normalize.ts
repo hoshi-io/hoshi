@@ -1,5 +1,6 @@
 import type { ContentType, ExtensionSearchResult, FullContent, TrackerMedia } from "@/api/content/types";
 import { themeManager } from "@/stores/theme.svelte";
+import { encodeContentId } from "@/utils/contentId";
 import type { DiscoverItem } from "@/api/home/types";
 import { primaryMetadata } from "@/api/content/types";
 import { appConfig } from "@/stores/config.svelte.js";
@@ -147,7 +148,7 @@ export function normalizeTrackerMedia(item: TrackerMedia, tracker: string): Norm
         trailerUrlRaw: item.trailerUrl ?? null,
         episodeCount: item.episodeCount ?? item.chapterCount ?? null,
         contentType: item.contentType,
-        href: `${contentBase()}/${tracker}/${btoa(item.trackerId)}`,
+        href: `${contentBase()}/${tracker}/${encodeContentId(item.trackerId)}`,
     };
 }
 
@@ -179,7 +180,7 @@ export function normalizeExtensionResult(
         trailerUrlRaw: null,
         episodeCount: null,
         contentType,
-        href: `${contentBase()}/${extensionId}/${btoa(item.id)}`,
+        href: `${contentBase()}/${extensionId}/${encodeContentId(item.id)}`,
         imageHeaders: undefined,
     };
 }
@@ -225,7 +226,7 @@ export function normalizeRelationCard(relation: {
 }): NormalizedCard {
     const href = relation.targetCid
         ? `${contentBase()}/${relation.targetCid}`
-        : `${contentBase()}/${relation.targetTrackerName}/${btoa(relation.targetTrackerId)}`;
+        : `${contentBase()}/${relation.targetTrackerName}/${encodeContentId(relation.targetTrackerId)}`;
 
     return {
         cid: relation.targetCid,

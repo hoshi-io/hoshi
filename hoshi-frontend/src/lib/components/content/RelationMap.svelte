@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { encodeContentId } from "@/utils/contentId";
     import { goto } from '$app/navigation';
     import { scale as scaleTransition, draw } from 'svelte/transition';
     import { cubicOut } from 'svelte/easing';
@@ -96,7 +97,7 @@
         if (node.cid) {
             goto(`/c/${node.cid}`);
         } else if (node.trackerName && node.trackerId) {
-            goto(`/c/${node.trackerName}/${btoa(node.trackerId)}`);
+            goto(`/c/${node.trackerName}/${encodeContentId(node.trackerId)}`);
         }
         onNavigate?.();
     }

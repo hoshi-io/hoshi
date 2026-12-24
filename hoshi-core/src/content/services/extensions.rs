@@ -94,6 +94,34 @@ impl ExtensionService {
         }
     }
 
+    /// Drops one cached manga/novel chapter, so the next `play_content` asks the extension again.
+    pub async fn invalidate_chapter(
+        state: &Arc<AppState>,
+        cid: &str,
+        ext_name: &str,
+        number: f64,
+        item_id: Option<&str>,
+    ) {
+        let Ok(items) = Self::get_content_items(state, cid, ext_name).await else { return };
+        if !matches!(items, ContentItems::Chapters(_)) {
+            return;
+        }
+        let Some(id) = Self::find_item_id(&items, number, item_id) else { return };
+        for key in [Self::manga_cache_key(ext_name, &id), Self::novel_cache_key(ext_name, &id)] {
+            if let Err(e) = CacheRepository::delete(&state.pool, &key).await {
+                warn!(ext = %ext_name, id = %id, error = ?e, "Failed to invalidate cached chapter");
+            }
+        }
+    }
+
+    fn manga_cache_key(ext_name: &str, item_id: &str) -> String {
+        format!("play:manga:{}:{}", ext_name, item_id)
+    }
+
+    fn novel_cache_key(ext_name: &str, item_id: &str) -> String {
+        format!("play:novel:{}:{}", ext_name, item_id)
+    }
+
     #[instrument(skip(state))]
     pub async fn get_content_items(
         state: &Arc<AppState>,
@@ -169,7 +197,7 @@ impl ExtensionService {
             }
 
             ContentType::Manga => {
-                let cache_key = format!("play:manga:{}:{}", ext_name, real_id);
+                let cache_key = Self::manga_cache_key(ext_name, &real_id);
 
                 Self::cached_or(&state.pool, &cache_key, ext_name, "play_manga", || async {
                     debug!(ext = %ext_name, id = %real_id, "Fetching chapter pages");
@@ -179,7 +207,7 @@ impl ExtensionService {
             }
 
             ContentType::Novel => {
-                let cache_key = format!("play:novel:{}:{}", ext_name, real_id);
+                let cache_key = Self::novel_cache_key(ext_name, &real_id);
 
                 Self::cached_or(&state.pool, &cache_key, ext_name, "play_novel", || async {
                     debug!(ext = %ext_name, id = %real_id, "Fetching novel HTML");

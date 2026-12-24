@@ -19,7 +19,7 @@
     import GitMerge from 'phosphor-svelte/lib/GitMergeIcon';
     import AlertTriangle from 'phosphor-svelte/lib/WarningIcon';
     import { Spinner } from "@/components/ui/spinner";
-    import { onMount } from "svelte";
+    import { onMount, untrack } from "svelte";
     import {
         CalendarDate,
         DateFormatter,
@@ -136,6 +136,8 @@
     let status = $state<ListStatus>("PLANNING");
     let progress = $state<number>(0);
     let score = $state<number | string>("");
+    /** The score as loaded: the display format rounds, so an untouched one is saved back as it was. */
+    let loadedScore: { shown: string; stored: number | null } | null = null;
     let repeatCount = $state<number>(0);
     let notes = $state<string>("");
     let isPrivate = $state<boolean>(false);
@@ -189,7 +191,9 @@
 
     $effect(() => {
         if (open && cid) {
-            loadEntry();
+            // Reload only for these: a background list sync must not wipe unsaved edits.
+            void listStore.isInitialized;
+            untrack(loadEntry);
         } else if (!open) {
             resetForm();
         }
@@ -209,6 +213,7 @@
                 status = existing.status;
                 progress = existing.progress;
                 score = existing.score != null ? toDisplayScore(existing.score) : "";
+                loadedScore = { shown: String(score), stored: existing.score ?? null };
                 startValue = existing.startDate ? parseDate(existing.startDate.split('T')[0]) : undefined;
                 endValue = existing.endDate ? parseDate(existing.endDate.split('T')[0]) : undefined;
                 repeatCount = existing.repeatCount ?? 0;
@@ -235,6 +240,8 @@
         status = "PLANNING";
         progress = 0;
         score = "";
+        loadedScore = null;
+        totalUnits = null;
         startValue = undefined;
         endValue = undefined;
         repeatCount = 0;
@@ -246,6 +253,11 @@
         showSources = false;
     }
 
+    function scoreToSave(): number | null {
+        if (loadedScore && String(score ?? "") === loadedScore.shown) return loadedScore.stored;
+        return toStoredScore(score) ?? null;
+    }
+
     async function handleSubmit(e: Event) {
         e.preventDefault();
         submitting = true;
@@ -255,7 +267,7 @@
                 cid,
                 status,
                 progress: progress || 0,
-                score: toStoredScore(score) ?? null,
+                score: scoreToSave(),
                 startDate: startValue?.toString() ?? null,
                 endDate: endValue?.toString() ?? null,
                 repeatCount: repeatCount || 0,
@@ -326,7 +338,7 @@
         switch (field) {
             case "status":      return status;
             case "progress":    return String(progress);
-            case "score": return score !== "" ? String(toStoredScore(score) ?? "—") : "—";
+            case "score": return String(scoreToSave() ?? "—");
             case "startDate":   return startValue?.toString() ?? "—";
             case "endDate":     return endValue?.toString() ?? "—";
             case "repeatCount": return String(repeatCount);

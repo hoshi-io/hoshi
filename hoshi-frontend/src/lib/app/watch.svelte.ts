@@ -120,7 +120,8 @@ export class WatchState {
     });
     hasEpisodeList = $derived(!!this.animeData && this.episodeCount > 1);
 
-    hasNext = $derived(this.totalEpisodes > 0 && this.epNumber < this.totalEpisodes);
+    // Not the total alone: it is unknown for many airing shows.
+    hasNext = $derived(this.epNumber < this.episodeCount);
     hasPrev = $derived(this.epNumber > 1);
 
     extensions = $state<Extension[]>([]);
@@ -210,6 +211,9 @@ export class WatchState {
     private unlistenFns: UnlistenFn[] = [];
 
     // config -> mpv property sync, each deduped independently
+    /// The user changed it before mpv's value arrived.
+    private volumeTouched = false;
+
     private appliedLangPrefs: string | null = null;
     private appliedVideoKey: string | null = null;
     private appliedSubStyleKey: string | null = null;
@@ -382,7 +386,23 @@ export class WatchState {
         }
     }
 
+    /** mpv outlives this page, and keeps its volume when the episode changes. Needs a ready player. */
+    private async syncVolume() {
+        try {
+            const [volume, muted] = await Promise.all([
+                invoke<number>("get_volume"),
+                invoke<boolean>("get_muted"),
+            ]);
+            if (this.volumeTouched) return;
+            this.volume = Math.round(volume);
+            this.isMuted = muted;
+        } catch (e) {
+            console.error("Failed to read volume", e);
+        }
+    }
+
     async setVolume(volume: number) {
+        this.volumeTouched = true;
         this.volume = volume;
         try {
             await invoke("set_volume", { volume });
@@ -422,6 +442,7 @@ export class WatchState {
     }
 
     async toggleMute() {
+        this.volumeTouched = true;
         this.isMuted = !this.isMuted;
         try {
             await invoke("set_muted", { muted: this.isMuted });
@@ -685,7 +706,7 @@ export class WatchState {
 
     goToEpisode(episode: number) {
         if (!Number.isFinite(episode) || episode < 1) return;
-        if (this.totalEpisodes > 0 && episode > this.totalEpisodes) return;
+        if (this.totalEpisodes > 0 && episode > this.episodeCount) return;
         if (episode === this.epNumber) return;
 
         const segments = page.url.pathname.split("/");
@@ -987,8 +1008,10 @@ export class WatchState {
 
             await invoke("wait_for_player_ready").catch(() => {});
             if (token !== this.loadToken) return;
+            await this.syncVolume();
+            if (token !== this.loadToken) return;
             // mpv keeps speed across files; each episode starts at normal speed.
-            if (!recovering && this.speed !== 1) await this.setSpeed(1);
+            if (!recovering) await this.setSpeed(1);
             if (token !== this.loadToken) return;
             await invoke("load_stream", {
                 url: stream.url,

@@ -117,6 +117,7 @@ pub async fn play_content_by_number(
 ) -> Result<PlayContentResult, CoreError> {
     if refresh.unwrap_or(false) {
         ExtensionService::invalidate_streams(&state.pool, &ext_name).await;
+        ExtensionService::invalidate_chapter(state.inner(), &cid, &ext_name, number, item_id.as_deref()).await;
     }
     let res = ExtensionService::play_content(state.inner(), &cid, &ext_name, number, item_id, server, category).await?;
 

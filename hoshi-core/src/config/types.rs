@@ -238,7 +238,7 @@ impl Default for PlayerConfig {
         Self {
             autoplay_next_episode: true,
             preferred_sub_lang: "en".into(),
-            preferred_dub_lang: "jp".into(),
+            preferred_dub_lang: "ja".into(),
             auto_skip_intro: false,
             auto_skip_outro: false,
             seek_step: 10,
