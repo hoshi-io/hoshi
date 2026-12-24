@@ -184,7 +184,9 @@ impl ExtensionService {
                 Self::cached_or(&state.pool, &cache_key, ext_name, "play_novel", || async {
                     debug!(ext = %ext_name, id = %real_id, "Fetching novel HTML");
                     let html = manager.find_novel_html(ext_name, &real_id).await?;
-                    Ok((PlayContentResult::Novel(html), 86400))
+                    // The text itself, not links, so it can live longer. Blank chapters expire at once.
+                    let ttl = if html.trim().is_empty() { 0 } else { 3 * 86400 };
+                    Ok((PlayContentResult::Novel(html), ttl))
                 }).await
             }
         }
