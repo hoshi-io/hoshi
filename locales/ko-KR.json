@@ -619,6 +619,10 @@
       "speed_normal": "보통",
       "track_fallback": "트랙 {{num}}",
       "video_section": {
+        "video_fit": "화면 맞춤",
+        "fit_contain": "맞춤",
+        "fit_cover": "자르기",
+        "fit_fill": "늘리기",
         "hardware_decoding": "하드웨어 디코딩",
         "hwdec_auto_safe": "자동 (안전)",
         "hwdec_auto": "자동",
@@ -1013,6 +1017,7 @@
       "auto_skip_intro_desc": "에피소드 시작 부분을 자동으로 건너뜁니다",
       "auto_skip_outro": "아웃트로 자동 건너뛰기",
       "auto_skip_outro_desc": "에피소드 끝부분을 자동으로 건너뜁니다",
+      "video_fit_desc": "맞춤: 영상 전체를 표시합니다. 자르기: 가장자리를 잘라 화면을 채웁니다. 늘리기: 영상 비율을 바꿔 화면을 채웁니다",
       "hwdec": "하드웨어 디코딩",
       "hwdec_desc": "비디오 디코딩 방식 (예: auto, no, vaapi)",
       "scale_algorithm": "스케일링 알고리즘",

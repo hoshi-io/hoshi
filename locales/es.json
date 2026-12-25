@@ -619,6 +619,10 @@
       "speed_normal": "Normal",
       "track_fallback": "Pista {{num}}",
       "video_section": {
+        "video_fit": "Ajuste de vídeo",
+        "fit_contain": "Ajustar",
+        "fit_cover": "Recortar",
+        "fit_fill": "Estirar",
         "hardware_decoding": "Decodificación por hardware",
         "hwdec_auto_safe": "Automático (seguro)",
         "hwdec_auto": "Automático",
@@ -1013,6 +1017,7 @@
       "auto_skip_intro_desc": "Saltar automáticamente las introducciones de los episodios",
       "auto_skip_outro": "Saltar créditos automáticamente",
       "auto_skip_outro_desc": "Saltar automáticamente los finales de los episodios",
+      "video_fit_desc": "Ajustar muestra el vídeo completo, Recortar llena la pantalla cortando los bordes, Estirar la llena deformando la imagen",
       "hwdec": "Decodificación por hardware",
       "hwdec_desc": "Método de decodificación de vídeo (p. ej., auto, no, vaapi)",
       "scale_algorithm": "Algoritmo de escalado",

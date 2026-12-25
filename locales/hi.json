@@ -619,6 +619,10 @@
       "speed_normal": "सामान्य",
       "track_fallback": "ट्रैक {{num}}",
       "video_section": {
+        "video_fit": "वीडियो फ़िट",
+        "fit_contain": "फ़िट",
+        "fit_cover": "क्रॉप",
+        "fit_fill": "स्ट्रेच",
         "hardware_decoding": "हार्डवेयर डिकोडिंग",
         "hwdec_auto_safe": "स्वचालित (सुरक्षित)",
         "hwdec_auto": "स्वचालित",
@@ -1013,6 +1017,7 @@
       "auto_skip_intro_desc": "एपिसोड की शुरुआत स्वचालित रूप से छोड़ें",
       "auto_skip_outro": "आउट्रो स्वचालित रूप से छोड़ें",
       "auto_skip_outro_desc": "एपिसोड का अंत स्वचालित रूप से छोड़ें",
+      "video_fit_desc": "फ़िट पूरा वीडियो दिखाता है, क्रॉप किनारे काटकर स्क्रीन भरता है, स्ट्रेच तस्वीर को खींचकर स्क्रीन भरता है",
       "hwdec": "हार्डवेयर डिकोडिंग",
       "hwdec_desc": "वीडियो डिकोडिंग विधि (जैसे auto, no, vaapi)",
       "scale_algorithm": "स्केलिंग एल्गोरिदम",

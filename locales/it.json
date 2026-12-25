@@ -619,6 +619,10 @@
       "speed_normal": "Normale",
       "track_fallback": "Traccia {{num}}",
       "video_section": {
+        "video_fit": "Adattamento video",
+        "fit_contain": "Adatta",
+        "fit_cover": "Ritaglia",
+        "fit_fill": "Allunga",
         "hardware_decoding": "Decodifica hardware",
         "hwdec_auto_safe": "Automatico (sicuro)",
         "hwdec_auto": "Automatico",
@@ -1013,6 +1017,7 @@
       "auto_skip_intro_desc": "Salta automaticamente le sigle iniziali degli episodi",
       "auto_skip_outro": "Salta automaticamente i titoli di coda",
       "auto_skip_outro_desc": "Salta automaticamente le parti finali degli episodi",
+      "video_fit_desc": "Adatta mostra tutto il video, Ritaglia riempie lo schermo tagliando i bordi, Allunga lo riempie deformando l'immagine",
       "hwdec": "Decodifica hardware",
       "hwdec_desc": "Metodo di decodifica video (es. auto, no, vaapi)",
       "scale_algorithm": "Algoritmo di ridimensionamento",

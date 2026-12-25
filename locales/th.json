@@ -619,6 +619,10 @@
       "speed_normal": "ปกติ",
       "track_fallback": "แทร็ก {{num}}",
       "video_section": {
+        "video_fit": "การปรับขนาดวิดีโอ",
+        "fit_contain": "พอดี",
+        "fit_cover": "ครอบตัด",
+        "fit_fill": "ยืด",
         "hardware_decoding": "การถอดรหัสด้วยฮาร์ดแวร์",
         "hwdec_auto_safe": "อัตโนมัติ (ปลอดภัย)",
         "hwdec_auto": "อัตโนมัติ",
@@ -1013,6 +1017,7 @@
       "auto_skip_intro_desc": "ข้ามเพลงเปิดอัตโนมัติหากตรวจพบ",
       "auto_skip_outro": "ข้าม Outro อัตโนมัติ",
       "auto_skip_outro_desc": "ข้ามเพลงปิดอัตโนมัติหากตรวจพบ",
+      "video_fit_desc": "พอดี แสดงวิดีโอทั้งหมด ครอบตัด เติมเต็มหน้าจอโดยตัดขอบออก ยืด เติมเต็มหน้าจอโดยยืดภาพให้ผิดสัดส่วน",
       "hwdec": "การถอดรหัสด้วยฮาร์ดแวร์",
       "hwdec_desc": "วิธีถอดรหัสวิดีโอ (เช่น auto, no, vaapi)",
       "scale_algorithm": "อัลกอริทึมการปรับขนาด",

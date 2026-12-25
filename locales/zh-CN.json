@@ -619,6 +619,10 @@
       "speed_normal": "正常",
       "track_fallback": "轨道 {{num}}",
       "video_section": {
+        "video_fit": "视频适配",
+        "fit_contain": "适应",
+        "fit_cover": "裁剪",
+        "fit_fill": "拉伸",
         "hardware_decoding": "硬件解码",
         "hwdec_auto_safe": "自动（安全）",
         "hwdec_auto": "自动",
@@ -1013,6 +1017,7 @@
       "auto_skip_intro_desc": "自动跳过剧集片头",
       "auto_skip_outro": "自动跳过片尾",
       "auto_skip_outro_desc": "自动跳过剧集片尾",
+      "video_fit_desc": "“适应”显示完整画面，“裁剪”裁掉边缘以填满屏幕，“拉伸”拉伸画面以填满屏幕，会导致变形",
       "hwdec": "硬件解码",
       "hwdec_desc": "视频解码方式（例如：auto、no、vaapi）",
       "scale_algorithm": "缩放算法",

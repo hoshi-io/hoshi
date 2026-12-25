@@ -619,6 +619,10 @@
       "speed_normal": "Normal",
       "track_fallback": "Track {{num}}",
       "video_section": {
+        "video_fit": "Sukat ng video",
+        "fit_contain": "Isakto",
+        "fit_cover": "I-crop",
+        "fit_fill": "I-stretch",
         "hardware_decoding": "Hardware decoding",
         "hwdec_auto_safe": "Auto (ligtas)",
         "hwdec_auto": "Auto",
@@ -1013,6 +1017,7 @@
       "auto_skip_intro_desc": "Awtomatikong laktawan ang mga opening theme kung ma-de-detect.",
       "auto_skip_outro": "Auto-Skip ng mga Outro",
       "auto_skip_outro_desc": "Awtomatikong laktawan ang mga ending theme kung ma-de-detect.",
+      "video_fit_desc": "Ipinapakita ng Isakto ang buong video, pinupuno ng I-crop ang screen sa pagputol ng mga gilid, at pinupuno ito ng I-stretch sa pagbanat ng larawan",
       "hwdec": "Hardware Decoding",
       "hwdec_desc": "Paraan ng pag-decode ng video (hal., auto, no, vaapi)",
       "scale_algorithm": "Scaling Algorithm",

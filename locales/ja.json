@@ -619,6 +619,10 @@
       "speed_normal": "標準",
       "track_fallback": "トラック{{num}}",
       "video_section": {
+        "video_fit": "映像の表示方法",
+        "fit_contain": "全体表示",
+        "fit_cover": "切り抜き",
+        "fit_fill": "引き伸ばし",
         "hardware_decoding": "ハードウェアデコード",
         "hwdec_auto_safe": "自動（安全）",
         "hwdec_auto": "自動",
@@ -1013,6 +1017,7 @@
       "auto_skip_intro_desc": "エピソードのオープニングを自動的にスキップします",
       "auto_skip_outro": "エンディングを自動スキップ",
       "auto_skip_outro_desc": "エピソードのエンディングを自動的にスキップします",
+      "video_fit_desc": "「全体表示」は映像全体を表示し、「切り抜き」は端を切り取って画面いっぱいに、「引き伸ばし」は映像を変形させて画面いっぱいに表示します",
       "hwdec": "ハードウェアデコード",
       "hwdec_desc": "映像のデコード方式（例: auto, no, vaapi）",
       "scale_algorithm": "スケーリングアルゴリズム",

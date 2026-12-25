@@ -619,6 +619,10 @@
       "speed_normal": "Normal",
       "track_fallback": "Trek {{num}}",
       "video_section": {
+        "video_fit": "Penyesuaian video",
+        "fit_contain": "Paskan",
+        "fit_cover": "Potong",
+        "fit_fill": "Regangkan",
         "hardware_decoding": "Dekode perangkat keras",
         "hwdec_auto_safe": "Otomatis (aman)",
         "hwdec_auto": "Otomatis",
@@ -1013,6 +1017,7 @@
       "auto_skip_intro_desc": "Secara otomatis melewati pembukaan episode",
       "auto_skip_outro": "Lewati Outro Otomatis",
       "auto_skip_outro_desc": "Secara otomatis melewati bagian akhir episode",
+      "video_fit_desc": "Paskan menampilkan seluruh video, Potong memenuhi layar dengan memotong tepinya, Regangkan memenuhi layar dengan mengubah proporsi gambar",
       "hwdec": "Dekode Perangkat Keras",
       "hwdec_desc": "Metode dekode video (misalnya, auto, no, vaapi)",
       "scale_algorithm": "Algoritma Penskalaan",

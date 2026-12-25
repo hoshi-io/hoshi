@@ -619,6 +619,10 @@
       "speed_normal": "Normal",
       "track_fallback": "Spur {{num}}",
       "video_section": {
+        "video_fit": "Videoanpassung",
+        "fit_contain": "Einpassen",
+        "fit_cover": "Zuschneiden",
+        "fit_fill": "Strecken",
         "hardware_decoding": "Hardwarebeschleunigte Dekodierung",
         "hwdec_auto_safe": "Automatisch (sicher)",
         "hwdec_auto": "Automatisch",
@@ -1013,6 +1017,7 @@
       "auto_skip_intro_desc": "Vorspänne automatisch überspringen",
       "auto_skip_outro": "Outro automatisch überspringen",
       "auto_skip_outro_desc": "Abspänne automatisch überspringen",
+      "video_fit_desc": "„Einpassen“ zeigt das ganze Video, „Zuschneiden“ füllt den Bildschirm und schneidet die Ränder ab, „Strecken“ füllt ihn und verzerrt dabei das Bild",
       "hwdec": "Hardware-Dekodierung",
       "hwdec_desc": "Methode zur Videodekodierung (z. B. auto, no, vaapi)",
       "scale_algorithm": "Skalierungsalgorithmus",

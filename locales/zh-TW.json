@@ -619,6 +619,10 @@
       "speed_normal": "正常",
       "track_fallback": "軌道 {{num}}",
       "video_section": {
+        "video_fit": "影片縮放",
+        "fit_contain": "符合",
+        "fit_cover": "裁切",
+        "fit_fill": "拉伸",
         "hardware_decoding": "硬體解碼",
         "hwdec_auto_safe": "自動（安全）",
         "hwdec_auto": "自動",
@@ -1013,6 +1017,7 @@
       "auto_skip_intro_desc": "自動跳過每集的片頭",
       "auto_skip_outro": "自動跳過片尾",
       "auto_skip_outro_desc": "自動跳過每集的片尾",
+      "video_fit_desc": "「符合」顯示完整畫面，「裁切」裁掉邊緣以填滿螢幕，「拉伸」拉伸畫面以填滿螢幕，會導致變形",
       "hwdec": "硬體解碼",
       "hwdec_desc": "影片解碼方式（例如 auto、no、vaapi）",
       "scale_algorithm": "縮放演算法",

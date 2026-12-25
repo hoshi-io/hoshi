@@ -619,6 +619,10 @@
       "speed_normal": "Biasa",
       "track_fallback": "Trek {{num}}",
       "video_section": {
+        "video_fit": "Penyesuaian video",
+        "fit_contain": "Muat",
+        "fit_cover": "Potong",
+        "fit_fill": "Regang",
         "hardware_decoding": "Penyahkodan perkakasan",
         "hwdec_auto_safe": "Auto (selamat)",
         "hwdec_auto": "Auto",
@@ -1013,6 +1017,7 @@
       "auto_skip_intro_desc": "Langkau pembukaan episod secara automatik",
       "auto_skip_outro": "Langkau Outro Secara Automatik",
       "auto_skip_outro_desc": "Langkau penghujung episod secara automatik",
+      "video_fit_desc": "Muat memaparkan keseluruhan video, Potong memenuhi skrin dengan memotong tepinya, Regang memenuhi skrin dengan mengherotkan gambar",
       "hwdec": "Penyahkodan Perkakasan",
       "hwdec_desc": "Kaedah penyahkodan video (cth., auto, no, vaapi)",
       "scale_algorithm": "Algoritma Penskalaan",

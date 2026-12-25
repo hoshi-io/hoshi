@@ -619,6 +619,10 @@
       "speed_normal": "عادية",
       "track_fallback": "المسار {{num}}",
       "video_section": {
+        "video_fit": "ملاءمة الفيديو",
+        "fit_contain": "ملاءمة",
+        "fit_cover": "قص",
+        "fit_fill": "تمديد",
         "hardware_decoding": "فك ترميز العتاد",
         "hwdec_auto_safe": "تلقائي (آمن)",
         "hwdec_auto": "تلقائي",
@@ -1013,6 +1017,7 @@
       "auto_skip_intro_desc": "تخطي مقدمات الحلقات تلقائيًا",
       "auto_skip_outro": "تخطي النهاية تلقائيًا",
       "auto_skip_outro_desc": "تخطي نهايات الحلقات تلقائيًا",
+      "video_fit_desc": "ملاءمة: يعرض الفيديو كاملاً، قص: يملأ الشاشة بقص الحواف، تمديد: يملأ الشاشة مع تشويه الصورة",
       "hwdec": "فك ترميز العتاد",
       "hwdec_desc": "طريقة فك ترميز الفيديو (مثل auto, no, vaapi)",
       "scale_algorithm": "خوارزمية تغيير الحجم",

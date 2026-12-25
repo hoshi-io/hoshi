@@ -619,6 +619,10 @@
       "speed_normal": "Normalna",
       "track_fallback": "Ścieżka {{num}}",
       "video_section": {
+        "video_fit": "Dopasowanie obrazu",
+        "fit_contain": "Dopasuj",
+        "fit_cover": "Przytnij",
+        "fit_fill": "Rozciągnij",
         "hardware_decoding": "Dekodowanie sprzętowe",
         "hwdec_auto_safe": "Automatyczne (bezpieczne)",
         "hwdec_auto": "Automatyczne",
@@ -1013,6 +1017,7 @@
       "auto_skip_intro_desc": "Automatycznie pomijaj początki odcinków",
       "auto_skip_outro": "Automatyczne pomijanie outro",
       "auto_skip_outro_desc": "Automatycznie pomijaj zakończenia odcinków",
+      "video_fit_desc": "Dopasuj pokazuje cały obraz, Przytnij wypełnia ekran, ucinając krawędzie, Rozciągnij wypełnia go, zniekształcając obraz",
       "hwdec": "Dekodowanie sprzętowe",
       "hwdec_desc": "Metoda dekodowania wideo (np. auto, no, vaapi)",
       "scale_algorithm": "Algorytm skalowania",

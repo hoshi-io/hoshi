@@ -619,6 +619,10 @@
       "speed_normal": "Normale",
       "track_fallback": "Piste {{num}}",
       "video_section": {
+        "video_fit": "Ajustement vidéo",
+        "fit_contain": "Ajuster",
+        "fit_cover": "Rogner",
+        "fit_fill": "Étirer",
         "hardware_decoding": "Décodage matériel",
         "hwdec_auto_safe": "Automatique (sûr)",
         "hwdec_auto": "Automatique",
@@ -1013,6 +1017,7 @@
       "auto_skip_intro_desc": "Passer automatiquement les génériques d'ouverture des épisodes",
       "auto_skip_outro": "Passer automatiquement le générique de fin",
       "auto_skip_outro_desc": "Passer automatiquement les fins d'épisodes",
+      "video_fit_desc": "Ajuster affiche toute la vidéo, Rogner remplit l'écran en coupant les bords, Étirer le remplit en déformant l'image",
       "hwdec": "Décodage matériel",
       "hwdec_desc": "Méthode de décodage vidéo (ex. : auto, no, vaapi)",
       "scale_algorithm": "Algorithme de mise à l'échelle",

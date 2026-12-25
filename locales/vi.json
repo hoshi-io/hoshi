@@ -619,6 +619,10 @@
       "speed_normal": "Bình thường",
       "track_fallback": "Bản {{num}}",
       "video_section": {
+        "video_fit": "Khung hình video",
+        "fit_contain": "Vừa khung",
+        "fit_cover": "Cắt",
+        "fit_fill": "Kéo giãn",
         "hardware_decoding": "Giải mã bằng phần cứng",
         "hwdec_auto_safe": "Tự động (an toàn)",
         "hwdec_auto": "Tự động",
@@ -1013,6 +1017,7 @@
       "auto_skip_intro_desc": "Tự động bỏ qua phần mở đầu của tập",
       "auto_skip_outro": "Tự động bỏ qua kết thúc",
       "auto_skip_outro_desc": "Tự động bỏ qua phần kết thúc của tập",
+      "video_fit_desc": "Vừa khung hiển thị toàn bộ video, Cắt lấp đầy màn hình bằng cách cắt các cạnh, Kéo giãn lấp đầy màn hình nhưng làm méo hình",
       "hwdec": "Giải mã bằng phần cứng",
       "hwdec_desc": "Phương thức giải mã video (ví dụ: auto, no, vaapi)",
       "scale_algorithm": "Thuật toán thu phóng",

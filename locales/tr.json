@@ -619,6 +619,10 @@
       "speed_normal": "Normal",
       "track_fallback": "Parça {{num}}",
       "video_section": {
+        "video_fit": "Video sığdırma",
+        "fit_contain": "Sığdır",
+        "fit_cover": "Kırp",
+        "fit_fill": "Uzat",
         "hardware_decoding": "Donanım kod çözme",
         "hwdec_auto_safe": "Otomatik (güvenli)",
         "hwdec_auto": "Otomatik",
@@ -1013,6 +1017,7 @@
       "auto_skip_intro_desc": "Algılanırsa açılış temalarını otomatik olarak atlar",
       "auto_skip_outro": "Outroları Otomatik Atla",
       "auto_skip_outro_desc": "Algılanırsa kapanış temalarını otomatik olarak atlar.",
+      "video_fit_desc": "Sığdır videonun tamamını gösterir, Kırp kenarları keserek ekranı doldurur, Uzat görüntüyü bozarak ekranı doldurur",
       "hwdec": "Donanım Kod Çözme",
       "hwdec_desc": "Video kod çözme yöntemi (örn. auto, no, vaapi)",
       "scale_algorithm": "Ölçekleme Algoritması",

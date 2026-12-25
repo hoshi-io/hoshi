@@ -619,6 +619,10 @@
       "speed_normal": "Normal",
       "track_fallback": "Faixa {{num}}",
       "video_section": {
+        "video_fit": "Ajuste do vídeo",
+        "fit_contain": "Ajustar",
+        "fit_cover": "Cortar",
+        "fit_fill": "Esticar",
         "hardware_decoding": "Descodificação por hardware",
         "hwdec_auto_safe": "Automático (seguro)",
         "hwdec_auto": "Automático",
@@ -1013,6 +1017,7 @@
       "auto_skip_intro_desc": "Salta automaticamente os temas de abertura se detetados",
       "auto_skip_outro": "Saltar Outros Automaticamente",
       "auto_skip_outro_desc": "Salta automaticamente os temas de encerramento se detetados.",
+      "video_fit_desc": "Ajustar mostra o vídeo completo, Cortar preenche o ecrã cortando as margens, Esticar preenche-o distorcendo a imagem",
       "hwdec": "Descodificação por hardware",
       "hwdec_desc": "Método de descodificação de vídeo (por exemplo, auto, no, vaapi)",
       "scale_algorithm": "Algoritmo de redimensionamento",
