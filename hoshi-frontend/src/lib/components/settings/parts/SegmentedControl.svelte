@@ -10,6 +10,7 @@
         onValueChange,
         label,
         fluid = false,
+        compact = false,
         class: className = ""
     }: {
         value: string,
@@ -18,6 +19,8 @@
         label?: string,
         /** fill the parent's width with equal-sized, taller segments */
         fluid?: boolean,
+        /** small, content-sized segments for tight rows; long labels wrap. Clicking doesn't take focus. */
+        compact?: boolean,
         class?: string
     } = $props();
 
@@ -61,6 +64,8 @@
         else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = (i - 1 + options.length) % options.length;
         if (next < 0) return;
         e.preventDefault();
+        // Handled here: the player also seeks and changes volume with the arrows.
+        e.stopPropagation();
         select(options[next].value);
         buttons[next]?.focus();
     }
@@ -70,8 +75,8 @@
         bind:this={container}
         role="radiogroup"
         aria-label={label}
-        style={fluid || options.length <= 3 ? `grid-template-columns: repeat(${options.length}, minmax(0, 1fr))` : undefined}
-        class="relative grid gap-1 rounded-lg bg-muted/50 p-1 w-full {fluid ? '' : 'grid-cols-2 sm:inline-flex sm:w-auto'} {className}"
+        style={!compact && (fluid || options.length <= 3) ? `grid-template-columns: repeat(${options.length}, minmax(0, 1fr))` : undefined}
+        class="relative rounded-lg bg-muted/50 p-1 {compact ? 'flex grow max-w-full gap-0.5' : `grid gap-1 w-full ${fluid ? '' : 'grid-cols-2 sm:inline-flex sm:w-auto'}`} {className}"
 >
     <span
             aria-hidden="true"
@@ -89,9 +94,10 @@
                 role="radio"
                 aria-checked={active}
                 tabindex={active ? 0 : -1}
+                onmousedown={(e) => { if (compact) e.preventDefault(); }}
                 onclick={() => select(opt.value)}
                 onkeydown={(e) => onKeydown(e, i)}
-                class="relative z-10 inline-flex items-center justify-center gap-2 {fluid ? 'h-10' : 'h-9'} px-3.5 rounded-md text-sm font-semibold whitespace-nowrap transition-colors duration-200
+                class="relative z-10 inline-flex items-center justify-center gap-2 {compact ? 'grow min-h-8 min-w-9 text-xs leading-tight' : `${fluid ? 'h-10' : 'h-9'} px-3.5 text-sm whitespace-nowrap`} rounded-md font-semibold transition-colors duration-200
                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40
                        {active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'} {opt.class ?? ''}"
         >

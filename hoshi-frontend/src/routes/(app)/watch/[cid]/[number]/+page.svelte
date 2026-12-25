@@ -548,7 +548,7 @@
                 <div class="px-4 pb-8 overflow-y-auto {layoutState.isCompact ? 'max-h-[60vh]' : 'max-h-[80vh]'}" data-vaul-no-drag>
                     <!-- Tablets and phones in landscape: the same menu, scaled up to match the bigger screen. -->
                     <div style:zoom={layoutState.isCompact ? undefined : 1.25}>
-                        <SettingsMenu {pageState} isMobile={true} />
+                        <SettingsMenu {pageState} isMobile={true} onClose={() => (showSettings = false)} />
                     </div>
                 </div>
             </Drawer.Content>

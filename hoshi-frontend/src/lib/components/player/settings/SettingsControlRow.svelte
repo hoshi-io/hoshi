@@ -23,7 +23,7 @@
 </script>
 
 <label
-        class="group flex flex-col justify-center w-full min-h-11 py-1.5 pr-3 rounded-sm hover:bg-accent transition-colors cursor-pointer {nested ? 'pl-11' : 'pl-3'}"
+        class="group flex flex-col justify-center w-full min-h-11 py-2 pr-3 rounded-sm hover:bg-accent transition-colors cursor-pointer {nested ? 'pl-11' : 'pl-3'}"
 >
     <span class="flex items-center justify-between gap-3">
         <span class="flex items-center gap-3 min-w-0">
@@ -37,6 +37,6 @@
         {/if}
     </span>
     {#if below}
-        <span class="block mt-1.5 pl-8">{@render below()}</span>
+        <span class="block mt-0.5 pl-8">{@render below()}</span>
     {/if}
 </label>

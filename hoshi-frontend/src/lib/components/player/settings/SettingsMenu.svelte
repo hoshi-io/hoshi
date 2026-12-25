@@ -34,6 +34,7 @@
     import SettingsRow from "@/components/player/settings/SettingsRow.svelte";
     import SettingsOptionList from "@/components/player/settings/SettingsOptionList.svelte";
     import SettingsHeader from "@/components/player/settings/SettingsHeader.svelte";
+    import SettingsSegmentedRow from "@/components/player/settings/SettingsSegmentedRow.svelte";
     import SettingsSwitchRow from "@/components/player/settings/SettingsSwitchRow.svelte";
     import SettingsSliderRow from "@/components/player/settings/SettingsSliderRow.svelte";
     import SettingsColorRow from "@/components/player/settings/SettingsColorRow.svelte";
@@ -42,10 +43,15 @@
     import { SPEED_STEPS, formatSpeed } from "@/app/watch.svelte.js";
     import {i18n} from "@/stores/i18n.svelte.js";
 
-    let { pageState, isMobile = false }: { pageState: WatchState, isMobile?: boolean } = $props();
+    let { pageState, isMobile = false, onClose }: {
+        pageState: WatchState,
+        isMobile?: boolean,
+        /** Closes the whole menu once a source, track or speed is picked. Without it, the menu goes back to its first page. */
+        onClose?: () => void
+    } = $props();
 
     type SectionId = "source" | "server" | "audio" | "subtitles" | "quality" | "speed" | "video" | "subtitleStyle";
-    type OptionId = "hwdec" | "scaleAlgorithm" | "videoFit" | "font" | "fontSize" | "alignment" | "anime4kTier" | "anime4kMode";
+    type OptionId = "font";
 
     let activeSection = $state<SectionId | null>(null);
     let activeOption = $state<OptionId | null>(null);
@@ -152,9 +158,9 @@
 
     // --- Plain "choose one" options for player/subtitle settings ---
     const anime4kTierOptions = [
-        { id: "off", label: "Off" },
-        { id: "fast", label: "Fast" },
-        { id: "hq", label: "HQ" },
+        { id: "off", label: i18n.t("settings.player_section.anime4k_off") },
+        { id: "fast", label: i18n.t("settings.player_section.anime4k_fast") },
+        { id: "hq", label: i18n.t("settings.player_section.anime4k_hq") },
     ];
     const anime4kModeOptions = [
         { id: "a", label: "A" },
@@ -205,17 +211,11 @@
         return options.find(o => o.id === id)?.label ?? fallback;
     }
 
-    const currentHwdec = $derived(labelFor(hwdecOptions, appConfig.data?.player.hwdec, "Auto (safe)"));
-    const currentScale = $derived(labelFor(scaleOptions, appConfig.data?.player.scaleAlgorithm, "Balanced"));
-    const currentFit = $derived(labelFor(fitOptions, appConfig.data?.player.videoFit, fitOptions[0].label));
-    const currentAnime4kMode = $derived(labelFor(anime4kModeOptions, appConfig.data?.player.anime4kMode, "A"));
-    const currentAnime4kTier = $derived(labelFor(anime4kTierOptions, appConfig.data?.player.anime4kTier, "Off"));
     const currentFont = $derived(labelFor(fontOptions, appConfig.data?.subtitles.font, appConfig.data?.subtitles.font ?? "Sans-serif"));
-    const currentFontSize = $derived(labelFor(fontSizeOptions, String(appConfig.data?.subtitles.fontSize ?? ""), "Medium"));
-    const currentAlignment = $derived(labelFor(alignmentOptions, appConfig.data?.subtitles.justify, "Auto"));
 
     function selectOption(action: () => void) {
         action();
+        if (onClose) return onClose();
         activeSection = null;
         activeOption = null;
     }
@@ -259,28 +259,14 @@
         const cfg = appConfig.data;
         if (!activeOption || !cfg) return null;
         switch (activeOption) {
-            case "hwdec":
-                return { title: i18n.t("watch.settings.video_section.hardware_decoding"), options: hwdecOptions, activeId: cfg.player.hwdec, apply: (id) => appConfig.update({ player: { hwdec: id } }) };
-            case "scaleAlgorithm":
-                return { title: i18n.t("watch.settings.video_section.upscale_quality"), options: scaleOptions, activeId: cfg.player.scaleAlgorithm, apply: (id) => appConfig.update({ player: { scaleAlgorithm: id } }) };
-            case "videoFit":
-                return { title: i18n.t("watch.settings.video_section.video_fit"), options: fitOptions, activeId: cfg.player.videoFit, apply: (id) => appConfig.update({ player: { videoFit: id } }) };
-            case "anime4kTier":
-                return { title: "Anime4K Tier", options: anime4kTierOptions, activeId: cfg.player.anime4kTier, apply: (id) => appConfig.update({ player: { anime4kTier: id } }) };
-            case "anime4kMode":
-                return { title: "Anime4K Mode", options: anime4kModeOptions, activeId: cfg.player.anime4kMode, apply: (id) => appConfig.update({ player: { anime4kMode: id } }) };
             case "font":
                 return { title: i18n.t("watch.settings.subtitle_style_section.font"), options: fontOptions, activeId: cfg.subtitles.font, apply: (id) => appConfig.update({ subtitles: { font: id } }) };
-            case "fontSize":
-                return { title: i18n.t("watch.settings.subtitle_style_section.font_size"), options: fontSizeOptions, activeId: String(cfg.subtitles.fontSize), apply: (id) => appConfig.update({ subtitles: { fontSize: Number(id) } }) };
-            case "alignment":
-                return { title: i18n.t("watch.settings.subtitle_style_section.alignment"), options: alignmentOptions, activeId: cfg.subtitles.justify, apply: (id) => appConfig.update({ subtitles: { justify: id as any } }) };
         }
     });
 
     // One scroll container per view (the old subtitle-style view nested two).
     const scrollClass = $derived(
-        isMobile ? "" : activeSection === "subtitleStyle" && !activeOption ? "max-h-80 overflow-y-auto" : "max-h-64 overflow-y-auto"
+        isMobile ? "" : (activeSection === "subtitleStyle" || activeSection === "video") && !activeOption ? "max-h-[min(28rem,60vh)] overflow-y-auto" : "max-h-64 overflow-y-auto"
     );
 </script>
 
@@ -288,7 +274,7 @@
     {#if optionView}
         <div in:fly={{ x: 8, duration: 150 }} class="flex flex-col py-0.5">
             <SettingsHeader title={optionView.title} onclick={goBack} />
-            <div class="flex flex-col {scrollClass}">
+            <div class="flex flex-col [&>*]:shrink-0 {scrollClass}">
                 <SettingsOptionList
                         options={optionView.options}
                         activeId={optionView.activeId}
@@ -348,7 +334,7 @@
         <div in:fly={{ x: 8, duration: 150 }} class="flex flex-col py-0.5">
             <SettingsHeader title={sectionTitle} onclick={goBack} />
 
-            <div class="flex flex-col {scrollClass}">
+            <div class="flex flex-col [&>*]:shrink-0 {scrollClass}">
                 {#if activeSection === "source"}
                     <SettingsOptionList
                             options={pageState.extensionItems.map(i => ({ id: i.value, label: i.label, hint: i.hint }))}
@@ -382,9 +368,27 @@
 
                 {:else if activeSection === "video" && appConfig.data}
                     {@const player = appConfig.data.player}
-                    <SettingsRow icon={FrameCorners} label={i18n.t("watch.settings.video_section.video_fit")} value={currentFit} onclick={() => activeOption = "videoFit"} />
-                    <SettingsRow icon={Cpu} label={i18n.t("watch.settings.video_section.hardware_decoding")} value={currentHwdec} onclick={() => activeOption = "hwdec"} />
-                    <SettingsRow icon={Maximize} label={i18n.t("watch.settings.video_section.upscale_quality")} value={currentScale} onclick={() => activeOption = "scaleAlgorithm"} />
+                    <SettingsSegmentedRow
+                            icon={FrameCorners}
+                            label={i18n.t("watch.settings.video_section.video_fit")}
+                            options={fitOptions}
+                            activeId={player.videoFit}
+                            onSelect={(id) => appConfig.update({ player: { videoFit: id } })}
+                    />
+                    <SettingsSegmentedRow
+                            icon={Cpu}
+                            label={i18n.t("watch.settings.video_section.hardware_decoding")}
+                            options={hwdecOptions}
+                            activeId={player.hwdec}
+                            onSelect={(id) => appConfig.update({ player: { hwdec: id } })}
+                    />
+                    <SettingsSegmentedRow
+                            icon={Maximize}
+                            label={i18n.t("watch.settings.video_section.upscale_quality")}
+                            options={scaleOptions}
+                            activeId={player.scaleAlgorithm}
+                            onSelect={(id) => appConfig.update({ player: { scaleAlgorithm: id } })}
+                    />
 
                     <div class="h-px bg-border my-1 mx-2"></div>
 
@@ -403,9 +407,21 @@
 
                     <div class="h-px bg-border my-1 mx-2"></div>
 
-                    <SettingsRow icon={Sparkles} label="Anime4K" value={currentAnime4kTier} onclick={() => activeOption = "anime4kTier"} />
+                    <SettingsSegmentedRow
+                            icon={Sparkles}
+                            label={i18n.t("settings.player_section.anime4k")}
+                            options={anime4kTierOptions}
+                            activeId={player.anime4kTier}
+                            onSelect={(id) => appConfig.update({ player: { anime4kTier: id } })}
+                    />
                     {#if player.anime4kTier !== "off"}
-                        <SettingsRow icon={SlidersHorizontal} label="Anime4K Mode" value={currentAnime4kMode} onclick={() => activeOption = "anime4kMode"} />
+                        <SettingsSegmentedRow
+                                icon={SlidersHorizontal}
+                                label={i18n.t("settings.player_section.anime4k_mode")}
+                                options={anime4kModeOptions}
+                                activeId={player.anime4kMode}
+                                onSelect={(id) => appConfig.update({ player: { anime4kMode: id } })}
+                        />
                     {/if}
 
                 {:else if activeSection === "subtitleStyle" && appConfig.data}
@@ -413,7 +429,13 @@
 
                     <!-- Text -->
                     <SettingsRow icon={Type} label={i18n.t("watch.settings.subtitle_style_section.font")} value={currentFont} onclick={() => activeOption = "font"} />
-                    <SettingsRow icon={Baseline} label={i18n.t("watch.settings.subtitle_style_section.font_size")} value={currentFontSize} onclick={() => activeOption = "fontSize"} />
+                    <SettingsSegmentedRow
+                            icon={Baseline}
+                            label={i18n.t("watch.settings.subtitle_style_section.font_size")}
+                            options={fontSizeOptions}
+                            activeId={String(sub.fontSize)}
+                            onSelect={(id) => appConfig.update({ subtitles: { fontSize: Number(id) } })}
+                    />
                     <SettingsSliderRow
                             icon={Maximize2}
                             label={i18n.t("watch.settings.subtitle_style_section.size_scale", { "scale": sub.scale.toFixed(2) })}
@@ -486,7 +508,13 @@
                             value={sub.position} min={0} max={100} step={1}
                             onInput={(v) => appConfig.update({ subtitles: { position: v } })}
                     />
-                    <SettingsRow icon={AlignCenter} label={i18n.t("watch.settings.subtitle_style_section.alignment")} value={currentAlignment} onclick={() => activeOption = "alignment"} />
+                    <SettingsSegmentedRow
+                            icon={AlignCenter}
+                            label={i18n.t("watch.settings.subtitle_style_section.alignment")}
+                            options={alignmentOptions}
+                            activeId={sub.justify}
+                            onSelect={(id) => appConfig.update({ subtitles: { justify: id as any } })}
+                    />
                     <SettingsSliderRow
                             icon={Timer}
                             label={i18n.t("watch.settings.subtitle_style_section.delay", { "seconds": sub.delay.toFixed(1) })}
