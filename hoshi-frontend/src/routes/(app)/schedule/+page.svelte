@@ -9,7 +9,6 @@
     import CalendarIcon from 'phosphor-svelte/lib/CalendarBlankIcon';
     import AlertCircle from 'phosphor-svelte/lib/WarningCircleIcon';
     import RefreshCw from 'phosphor-svelte/lib/ArrowsClockwiseIcon';
-    import ListFilter from 'phosphor-svelte/lib/FunnelIcon';
     import { fade } from "svelte/transition";
     import { layoutState } from "@/stores/layout.svelte.js";
     import CardWrapper from "@/components/card/CardWrapper.svelte";
@@ -18,7 +17,6 @@
     import LazyCardGrid from "@/components/card/LazyCardGrid.svelte";
     import SegmentedControl from "@/components/settings/parts/SegmentedControl.svelte";
     import CalendarMonth from "@/components/schedule/CalendarMonth.svelte";
-    import ListIcon from 'phosphor-svelte/lib/ListIcon';
     import { viewPrefs } from "@/stores/viewPrefs.svelte";
 
     $effect(() => {
@@ -45,12 +43,12 @@
     const viewOptions = $derived([
         {
             value: 'list' as const,
-            icon: ListIcon,
+            class: 'px-3',
             label: viewPrefs.data.scheduleDaysAhead === 7
                 ? i18n.t('schedule.view_week')
                 : i18n.t('schedule.days', { num: viewPrefs.data.scheduleDaysAhead }),
         },
-        { value: 'calendar' as const, icon: CalendarIcon, label: i18n.t('schedule.view_calendar') },
+        { value: 'calendar' as const, class: 'px-3', label: i18n.t('schedule.view_calendar') },
     ]);
     const busy = $derived(calendar ? scheduleStore.monthLoading : scheduleStore.isLoading);
 
@@ -76,25 +74,6 @@
     <title>{i18n.t("schedule.title")}</title>
 </svelte:head>
 
-{#snippet viewToggle()}
-    <div class="flex items-center rounded-sm bg-muted/50 p-0.5" role="radiogroup" aria-label={i18n.t('schedule.view')}>
-        {#each viewOptions as { value: view, icon: Icon, label } (view)}
-            {@const on = viewPrefs.data.scheduleView === view}
-            <button
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    title={label}
-                    aria-label={label}
-                    onclick={() => viewPrefs.set({ scheduleView: view })}
-                    class="grid h-9 w-9 place-items-center rounded-sm transition-colors {on ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}"
-            >
-                <Icon class="size-[18px]" />
-            </button>
-        {/each}
-    </div>
-{/snippet}
-
 {#snippet refreshButton()}
     <Button
             variant="ghost"
@@ -107,20 +86,30 @@
     </Button>
 {/snippet}
 
-<!-- Desktop only; smaller screens have these on the page. -->
-{#snippet headerActions()}
-    <div class="flex items-center gap-0.5">
-        {@render viewToggle()}
-        <Button
-                variant="ghost"
-                size="icon"
-                class="h-10 w-10 rounded-sm hover:bg-muted/50 {scheduleStore.myListOnly ? 'text-primary bg-primary/10 hover:bg-primary/15' : ''}"
-                onclick={() => scheduleStore.toggleMyList()}
-                title={scheduleStore.myListOnly ? i18n.t('schedule.showing_my_list') : i18n.t('schedule.show_my_list')}
-        >
-            <ListFilter class="w-[22px] h-[22px]" />
-        </Button>
+{#snippet viewControls()}
+    <div class="min-w-0">
+        <SegmentedControl
+                compact
+                label={i18n.t('schedule.view')}
+                value={viewPrefs.data.scheduleView}
+                options={viewOptions}
+                onValueChange={(v) => viewPrefs.set({ scheduleView: v as typeof viewPrefs.data.scheduleView })}
+        />
+    </div>
+    <button
+            type="button"
+            aria-pressed={scheduleStore.myListOnly}
+            onclick={() => scheduleStore.toggleMyList()}
+            class="h-10 min-w-0 truncate rounded-sm px-4 text-sm font-semibold transition-colors duration-200 {scheduleStore.myListOnly ? 'bg-primary/15 text-primary' : 'bg-muted/50 text-muted-foreground hover:text-foreground active:text-foreground'}"
+    >
+        {i18n.t('schedule.my_list_filter')}
+    </button>
+{/snippet}
 
+<!-- Desktop only; smaller screens have the controls on the page. -->
+{#snippet headerActions()}
+    <div class="flex items-center gap-2">
+        {@render viewControls()}
         {@render refreshButton()}
     </div>
 {/snippet}
@@ -131,23 +120,7 @@
     </div>
 
     <div class="flex items-center justify-between gap-2 lg:hidden">
-        <div class="min-w-0">
-            <SegmentedControl
-                    compact
-                    label={i18n.t('schedule.view')}
-                    value={viewPrefs.data.scheduleView}
-                    options={viewOptions.map(({ value, label }) => ({ value, label, class: 'px-3' }))}
-                    onValueChange={(v) => viewPrefs.set({ scheduleView: v as typeof viewPrefs.data.scheduleView })}
-            />
-        </div>
-        <button
-                type="button"
-                aria-pressed={scheduleStore.myListOnly}
-                onclick={() => scheduleStore.toggleMyList()}
-                class="h-10 min-w-0 truncate rounded-sm px-4 text-sm font-semibold transition-colors duration-200 {scheduleStore.myListOnly ? 'bg-primary/15 text-primary' : 'bg-muted/50 text-muted-foreground active:text-foreground'}"
-        >
-            {i18n.t('schedule.my_list_filter')}
-        </button>
+        {@render viewControls()}
     </div>
 
     <section class="relative w-full">

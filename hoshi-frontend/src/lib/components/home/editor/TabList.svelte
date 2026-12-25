@@ -28,7 +28,7 @@
         'text-base md:text-[15px] font-semibold text-foreground/75 outline-none transition-colors duration-200 hover:text-foreground ' +
         'focus-visible:ring-2 focus-visible:ring-primary/40';
     const chipClass =
-        'grid size-9 shrink-0 place-items-center rounded-lg bg-muted/60 text-muted-foreground transition-colors duration-200 ' +
+        'grid size-9 shrink-0 place-items-center text-muted-foreground transition-colors duration-200 ' +
         'group-hover:text-foreground md:size-8 md:bg-transparent';
 </script>
 
