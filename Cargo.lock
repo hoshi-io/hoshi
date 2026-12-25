@@ -2458,7 +2458,7 @@ dependencies = [
 
 [[package]]
 name = "hoshi-app"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "async-trait",
  "glib",
@@ -2496,7 +2496,7 @@ dependencies = [
 
 [[package]]
 name = "hoshi-core"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "aes",
  "aes-gcm",

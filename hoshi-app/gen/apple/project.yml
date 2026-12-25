@@ -56,8 +56,8 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        CFBundleShortVersionString: 1.3.2
-        CFBundleVersion: "1.3.2"
+        CFBundleShortVersionString: 1.3.4
+        CFBundleVersion: "1.3.4"
     entitlements:
       path: hoshi-app_iOS/hoshi-app_iOS.entitlements
     scheme:
