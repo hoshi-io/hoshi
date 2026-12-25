@@ -4,7 +4,8 @@
     import HomeSectionView from '@/components/home/HomeSectionView.svelte';
     import { tabIcon } from '@/components/home/icons';
     import { onMount, tick } from 'svelte';
-    import { crossfade, fade, slide } from 'svelte/transition';
+    import { fade, slide } from 'svelte/transition';
+    import { crossfade } from '@/utils/crossfade';
     import { cubicOut } from 'svelte/easing';
     import type { Action } from 'svelte/action';
     import { layoutState } from '@/stores/layout.svelte.js';

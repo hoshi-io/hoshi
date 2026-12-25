@@ -9,7 +9,8 @@
     import HistoryMenu from "@/components/history/HistoryMenu.svelte";
     import { layoutState } from "@/stores/layout.svelte";
     import { WebviewWindow } from '@tauri-apps/api/webviewWindow';
-    import { crossfade, fade } from 'svelte/transition';
+    import { fade } from 'svelte/transition';
+    import { crossfade } from '@/utils/crossfade';
     import { cubicOut } from 'svelte/easing';
 
     let { mainRoutes, profileRoutes, showSwitchProfileModal = $bindable(false) } = $props();
