@@ -22,7 +22,8 @@
     import Repeat from 'phosphor-svelte/lib/RepeatIcon';
     import Star from 'phosphor-svelte/lib/StarIcon';
 
-    import { fade } from "svelte/transition";
+    import { tick } from "svelte";
+    import { fade, slide } from "svelte/transition";
 
     import { i18n } from "@/stores/i18n.svelte.js";
     import { layoutState } from '@/stores/layout.svelte.js';
@@ -69,7 +70,15 @@
         { value: "novel", label: i18n.t('list.novel') }
     ]);
 
-    const trackerOptions = [
+    const sortOptions = $derived([
+        { value: "SCORE_DESC", label: i18n.t('list.modal.score') },
+        { value: "TITLE_ASC", label: "A-Z" },
+        { value: "TITLE_DESC", label: "Z-A" },
+    ]);
+
+    const pageSelect = "h-10 rounded-sm border border-input bg-muted/50 pl-3 pr-8 text-sm font-semibold md:pr-3";
+
+    const trackerOptions = $derived([
         { value: "ALL", label: i18n.t('list.all_trackers') },
         { value: "anilist", label: i18n.t('list.missing_anilist') },
         { value: "mal", label: i18n.t('list.missing_mal') },
@@ -78,16 +87,29 @@
         { value: "mangabaka", label: i18n.t('list.missing_mangabaka') },
         { value: "mangaupdates", label: i18n.t('list.missing_mangaupdates') },
         { value: "shikimori", label: i18n.t('list.missing_shikimori') }
-    ];
+    ]);
 
-    const statusCounts = $derived<Record<StatusFilter, number>>({
-        ALL:       listStore.entries.length,
-        CURRENT:   listStore.stats?.watching   ?? 0,
-        COMPLETED: listStore.stats?.completed  ?? 0,
-        PLANNING:  listStore.stats?.planning   ?? 0,
-        PAUSED:    listStore.stats?.paused     ?? 0,
-        DROPPED:   listStore.stats?.dropped    ?? 0,
+    // Of the type on screen, so each number matches what its status shows.
+    const statusCounts = $derived.by(() => {
+        const counts: Record<string, number> = { ALL: 0 };
+        for (const entry of listStore.entries) {
+            if (listStore.activeType !== "ALL" && entry.contentType !== listStore.activeType) continue;
+            counts.ALL++;
+            counts[entry.status] = (counts[entry.status] ?? 0) + 1;
+        }
+        return counts;
     });
+
+    // The mobile row skips statuses nothing has. It looks at the whole list, not the type on screen,
+    // so options don't come and go when switching between anime and manga.
+    const usedStatuses = $derived(new Set<string>(listStore.entries.map(e => e.status)));
+    const mobileStatuses = $derived(statusOptions.filter(o =>
+        o.value === "ALL" || o.value === listStore.activeStatus || usedStatuses.has(o.value)
+    ));
+    // With a single status, "All" and that one would show the same.
+    const showStatusRow = $derived(
+        usedStatuses.size > 1 || (listStore.activeStatus !== "ALL" && !usedStatuses.has(listStore.activeStatus))
+    );
 
     const PAGE_SIZE = 30;
     let visibleCount = $state(PAGE_SIZE);
@@ -115,6 +137,22 @@
 
     // True when the user has no entries at all (vs. a search/filter that simply matched nothing).
     const hasNoEntries = $derived(listStore.entries.length === 0);
+    // Only what the page itself doesn't show.
+    const hasHiddenFilters = $derived(listStore.showConflicts || listStore.missingOn !== "ALL");
+
+    let mobileSearch: HTMLInputElement | null = $state(null);
+
+    function openMobileSearch() {
+        listStore.isMobileSearchActive = true;
+        tick().then(() => mobileSearch?.focus());
+    }
+
+    // Clears the text too: with the box gone, nothing would show that it still filters.
+    function closeMobileSearch() {
+        listStore.isMobileSearchActive = false;
+        listStore.searchQuery = "";
+    }
+
     const searchTerm = $derived(listStore.searchQuery?.trim() ?? "");
 
 </script>
@@ -131,14 +169,6 @@
     >
         <ListChecks class="w-[22px] h-[22px]" />
     </Button>
-{/snippet}
-
-{#snippet statusSelect()}
-    <ResponsiveSelect
-            bind:value={listStore.activeStatus}
-            items={statusOptions}
-            class="h-11 rounded-sm font-bold bg-card border border-border/40 shadow-sm"
-    />
 {/snippet}
 
 {#snippet syncFilters()}
@@ -159,7 +189,7 @@
             item.value === "ALL" ||
             listStore.connectedTrackers.includes(item.value)
     )}
-                    class="h-11 rounded-sm font-bold bg-card border border-border/40 shadow-sm"
+                    class="h-11 rounded-sm font-bold bg-muted/50 border border-input"
             />
 
             {#if listStore.missingOn !== "ALL" && listStore.filtered.length > 0 && !listStore.selectionMode}
@@ -181,12 +211,8 @@
 {#snippet sortSelect()}
     <ResponsiveSelect
             bind:value={listStore.activeSort}
-            items={[
-            { value: "SCORE_DESC", label: i18n.t('list.modal.score')},
-            { value: "TITLE_ASC", label: "A-Z" },
-            { value: "TITLE_DESC", label: "Z-A" },
-        ]}
-            class="h-11 rounded-sm font-bold bg-card border border-border/40 shadow-sm"
+            items={sortOptions}
+            class="h-11 rounded-sm font-bold bg-muted/50 border border-input"
     />
 {/snippet}
 
@@ -195,7 +221,7 @@
         <Search class="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
         <Input
                 placeholder={i18n.t('list.search_placeholder')}
-                class="pl-9 pr-3 h-10 text-sm rounded-sm border bg-muted/10 focus-visible:ring-1 focus-visible:ring-primary/50 w-full"
+                class="pl-9 pr-3 h-10 text-sm rounded-sm border border-input bg-muted/50 focus-visible:ring-1 focus-visible:ring-primary/50 w-full"
                 bind:value={listStore.searchQuery}
         />
     </div>
@@ -221,7 +247,7 @@
     <ResponsiveSelect
             bind:value={listStore.activeType}
             items={typeOptions}
-            class="h-11 rounded-sm font-bold bg-card border border-border/40 shadow-sm"
+            class="h-11 rounded-sm font-bold bg-muted/50 border border-input"
     />
 {/snippet}
 
@@ -345,24 +371,37 @@
 
 {#snippet mobileTopbar()}
     {#if listStore.isMobileSearchActive}
-        <div class="flex items-center gap-1 w-full pl-2" in:fade={{ duration: 150 }}>
-            <div class="flex-1 min-w-0">{@render searchBar()}</div>
-            <Button variant="ghost" size="icon" class="h-10 w-10 rounded-full shrink-0" onclick={() => listStore.isMobileSearchActive = false}>
-                <X class="w-[22px] h-[22px]" />
-            </Button>
+        <div class="relative w-full" in:fade={{ duration: 150 }}>
+            <Search class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+                    bind:ref={mobileSearch}
+                    enterkeyhint="search"
+                    placeholder={i18n.t('list.search_placeholder')}
+                    class="h-10 rounded-sm border-none bg-muted pl-10 pr-10 shadow-none focus-visible:ring-1 focus-visible:ring-primary/50 dark:bg-muted"
+                    bind:value={listStore.searchQuery}
+                    onkeydown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+            />
+            <button
+                    type="button"
+                    onclick={closeMobileSearch}
+                    aria-label={i18n.t('search.clear')}
+                    class="absolute right-0 top-0 grid size-10 place-items-center text-muted-foreground"
+            >
+                <X class="size-4" />
+            </button>
         </div>
     {:else}
         <div class="flex items-center gap-0.5 w-full justify-end" in:fade={{ duration: 150 }}>
             <SyncIndicator onReconnect={reconnectTracker} />
-            <Button variant="ghost" size="icon" class="h-10 w-10 rounded-full hover:bg-muted/50" onclick={() => listStore.isMobileSearchActive = true}>
+            <Button variant="ghost" size="icon" class="h-10 w-10 rounded-sm hover:bg-muted/50" aria-label={i18n.t('list.search_placeholder')} onclick={openMobileSearch}>
                 <Search class="w-[22px] h-[22px]" />
             </Button>
 
             <Drawer.Root bind:open={listStore.isDrawerOpen}>
                 <Drawer.Trigger>
-                    <Button variant="ghost" size="icon" class="h-10 w-10 rounded-full hover:bg-muted/50 relative">
+                    <Button variant="ghost" size="icon" class="h-10 w-10 rounded-sm hover:bg-muted/50 relative">
                         <SlidersHorizontal class="w-[22px] h-[22px]" />
-                        {#if listStore.activeStatus !== 'ALL' || listStore.activeType !== 'ALL' || listStore.activeSort !== 'TITLE_ASC'}
+                        {#if hasHiddenFilters}
                             <span class="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full border border-background"></span>
                         {/if}
                     </Button>
@@ -377,7 +416,7 @@
                             </Button>
                         </div>
 
-                        <div class="flex-1 p-6 pt-2 overflow-y-auto hide-scrollbar space-y-6">
+                        <div class="flex-1 p-6 pt-2 overflow-y-auto hide-scrollbar space-y-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
                             <div class="space-y-2.5">
                                 <Label class="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">{i18n.t("list.sort_by")}</Label>
                                 {@render sortSelect()}
@@ -386,18 +425,8 @@
                                 <Label class="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">{i18n.t("list.content_type")}</Label>
                                 {@render typeSelect()}
                             </div>
-                            <div class="space-y-2.5">
-                                <Label class="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">{i18n.t("list.status")}</Label>
-                                {@render statusSelect()}
-                            </div>
 
                             {@render syncFilters()}
-                        </div>
-
-                        <div class="shrink-0 p-4 bg-background border-t border-border/40 pb-8">
-                            <Button class="w-full h-11 rounded-sm font-semibold" onclick={() => listStore.isDrawerOpen = false}>
-                                {i18n.t("search.apply_search")}
-                            </Button>
                         </div>
                     </div>
                 </Drawer.Content>
@@ -444,19 +473,44 @@
         </aside>
 
         <section class="flex-1 min-w-0">
-            <div class="flex lg:hidden overflow-x-auto gap-2 pb-4 mb-2 hide-scrollbar snap-x w-full">
-                {#each statusOptions as option}
-                    <button
-                            type="button"
-                            class="px-8 py-4 rounded-sm text-xs font-bold whitespace-nowrap transition-all snap-center border select-none duration-150 {listStore.activeStatus === option.value ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-muted-foreground border-border/60 hover:bg-muted/50'}"
-                            onclick={() => listStore.activeStatus = option.value}
-                    >
-                        {option.label}
-                        <span class="ml-1 text-[10px] font-mono font-normal opacity-70 tabular-nums">
-                            ({statusCounts[option.value] ?? 0})
-                        </span>
-                    </button>
-                {/each}
+            <div class="mb-5 lg:hidden">
+                {#if showStatusRow}
+                    <!-- Reaches the screen's edges, so it's clear there's more to scroll to. -->
+                    <div transition:slide={{ duration: 200 }} class="-mx-4 mb-3 flex gap-1 overflow-x-auto px-4 hide-scrollbar md:-mx-8 md:px-8" role="group" aria-label={i18n.t("list.status")}>
+                        {#each mobileStatuses as option (option.value)}
+                            {@const active = listStore.activeStatus === option.value}
+                            {@const count = statusCounts[option.value] ?? 0}
+                            <button
+                                    type="button"
+                                    transition:slide={{ axis: "x", duration: 200 }}
+                                    aria-pressed={active}
+                                    class="flex h-9 shrink-0 select-none items-center gap-1.5 rounded-sm px-3.5 text-sm font-semibold whitespace-nowrap transition-colors duration-200 {active ? 'bg-primary/15 text-primary' : 'text-muted-foreground active:text-foreground'} {count === 0 && !active ? 'opacity-50' : ''}"
+                                    onclick={(e) => {
+                                        listStore.activeStatus = option.value;
+                                        e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                                    }}
+                            >
+                                {option.label}
+                                <span class="text-xs font-medium tabular-nums opacity-60">{count}</span>
+                            </button>
+                        {/each}
+                    </div>
+                {/if}
+
+                <div class="flex items-center gap-2">
+                    <div class="min-w-0">
+                        <ResponsiveSelect
+                                bind:value={listStore.activeType}
+                                items={typeOptions.map(o => o.value === "ALL" ? { ...o, label: `${i18n.t("list.content_type")}: ${o.label}` } : o)}
+                                label={i18n.t("list.content_type")}
+                                class={pageSelect}
+                        />
+                    </div>
+                    <div class="min-w-0">
+                        <ResponsiveSelect bind:value={listStore.activeSort} items={sortOptions} label={i18n.t("list.sort_by")} class={pageSelect} />
+                    </div>
+                    <div class="ml-auto shrink-0">{@render selectToggle()}</div>
+                </div>
             </div>
 
             {#if listStore.isLoading}

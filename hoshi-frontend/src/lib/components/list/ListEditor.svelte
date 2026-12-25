@@ -522,6 +522,7 @@
                                     bind:value={status}
                                     items={statusOptions}
                                     label={i18n.t('list.modal.status')}
+                                    class="h-11 bg-muted/50 font-semibold"
                             />
                         </div>
 
@@ -550,7 +551,7 @@
                                             min="0"
                                             max={scoreMax()}
                                             bind:value={score}
-                                            class="pl-10 h-11 rounded-sm bg-muted/10 border-border/50 focus-visible:ring-1 focus-visible:ring-primary/50 font-semibold"
+                                            class="pl-10 h-11 rounded-sm bg-muted/50 border-input focus-visible:ring-1 focus-visible:ring-primary/50 font-semibold"
                                     />
                                 </div>
                             {/if}
@@ -560,7 +561,7 @@
                             <Label for="progress" class="font-bold text-foreground/90 truncate">{progressLabel}</Label>
                             <div class="relative flex items-center">
                                 <CheckCircle class="absolute left-3.5 h-4 w-4 text-muted-foreground" />
-                                <Input id="progress" type="number" min="0" bind:value={progress} class="pl-10 h-11 rounded-sm bg-muted/10 border-border/50 focus-visible:ring-1 focus-visible:ring-primary/50 font-semibold" />
+                                <Input id="progress" type="number" min="0" bind:value={progress} class="pl-10 h-11 rounded-sm bg-muted/50 border-input focus-visible:ring-1 focus-visible:ring-primary/50 font-semibold" />
                             </div>
                         </div>
                     </div>
@@ -571,13 +572,13 @@
                             {#if isTouchDevice}
                                 <div class="relative flex items-center">
                                     <CalendarIcon class="absolute left-3.5 h-4 w-4 text-muted-foreground pointer-events-none" />
-                                    <Input type="date" value={startValue ? startValue.toString() : ""} onchange={handleStartNativeChange} class={cn("pl-10 h-11 w-full font-semibold rounded-sm bg-muted/10 border-border/50 text-xs", !startValue && "text-muted-foreground font-medium")} />
+                                    <Input type="date" value={startValue ? startValue.toString() : ""} onchange={handleStartNativeChange} class={cn("pl-10 h-11 w-full font-semibold rounded-sm bg-muted/50 border-input text-xs", !startValue && "text-muted-foreground font-medium")} />
                                 </div>
                             {:else}
                                 <Popover.Root>
                                     <Popover.Trigger>
                                         {#snippet child({ props })}
-                                            <Button variant="outline" class={cn("w-full justify-start text-left font-semibold h-11 rounded-sm bg-muted/10 border-border/50 hover:bg-muted/20 px-2", !startValue && "text-muted-foreground font-medium")} {...props}>
+                                            <Button variant="outline" class={cn("w-full justify-start text-left font-semibold h-11 rounded-sm bg-muted/50 border-input hover:bg-muted px-2", !startValue && "text-muted-foreground font-medium")} {...props}>
                                                 <CalendarIcon class="mr-1 h-4 w-4 shrink-0" />
                                                 <span class="truncate text-xs">{startValue ? df.format(startValue.toDate(getLocalTimeZone())) : i18n.t('list.modal.select_date')}</span>
                                             </Button>
@@ -595,13 +596,13 @@
                             {#if isTouchDevice}
                                 <div class="relative flex items-center">
                                     <CalendarIcon class="absolute left-3.5 h-4 w-4 text-muted-foreground pointer-events-none" />
-                                    <Input type="date" value={endValue ? endValue.toString() : ""} onchange={handleEndNativeChange} class={cn("pl-10 h-11 w-full font-semibold rounded-sm bg-muted/10 border-border/50 text-xs", !endValue && "text-muted-foreground font-medium")} />
+                                    <Input type="date" value={endValue ? endValue.toString() : ""} onchange={handleEndNativeChange} class={cn("pl-10 h-11 w-full font-semibold rounded-sm bg-muted/50 border-input text-xs", !endValue && "text-muted-foreground font-medium")} />
                                 </div>
                             {:else}
                                 <Popover.Root>
                                     <Popover.Trigger>
                                         {#snippet child({ props })}
-                                            <Button variant="outline" class={cn("w-full justify-start text-left font-semibold h-11 rounded-sm bg-muted/10 border-border/50 hover:bg-muted/20 px-2", !endValue && "text-muted-foreground font-medium")} {...props}>
+                                            <Button variant="outline" class={cn("w-full justify-start text-left font-semibold h-11 rounded-sm bg-muted/50 border-input hover:bg-muted px-2", !endValue && "text-muted-foreground font-medium")} {...props}>
                                                 <CalendarIcon class="mr-1 h-4 w-4 shrink-0" />
                                                 <span class="truncate text-xs">{endValue ? df.format(endValue.toDate(getLocalTimeZone())) : i18n.t('list.modal.select_date')}</span>
                                             </Button>
@@ -618,11 +619,11 @@
                     <div class="grid grid-cols-2 gap-5">
                         <div class="col-span-1 space-y-2">
                             <Label for="repeat" class="font-bold text-foreground/90 truncate">{isAnime ? i18n.t('list.modal.times_rewatched') : i18n.t('list.modal.times_reread')}</Label>
-                            <Input id="repeat" type="number" min="0" bind:value={repeatCount} class="h-11 rounded-sm bg-muted/10 border-border/50 focus-visible:ring-1 focus-visible:ring-primary/50 font-semibold" />
+                            <Input id="repeat" type="number" min="0" bind:value={repeatCount} class="h-11 rounded-sm bg-muted/50 border-input focus-visible:ring-1 focus-visible:ring-primary/50 font-semibold" />
                         </div>
 
                         <div class="col-span-1 flex items-end">
-                            <div class="flex items-center space-x-3 bg-muted/10 p-3 rounded-sm border border-border/50 w-full h-11">
+                            <div class="flex items-center space-x-3 bg-muted/50 p-3 rounded-sm border border-input w-full h-11">
                                 <Checkbox id="isPrivate" bind:checked={isPrivate} />
                                 <Label for="isPrivate" class="font-bold cursor-pointer text-sm truncate">{i18n.t('list.modal.private')}</Label>
                             </div>
@@ -631,7 +632,7 @@
 
                     <div class="space-y-2">
                         <Label for="notes" class="font-bold text-foreground/90">{i18n.t('list.modal.notes')}</Label>
-                        <Textarea id="notes" bind:value={notes} class="min-h-[100px] rounded-sm bg-muted/10 border-border/50 focus-visible:ring-1 focus-visible:ring-primary/50 font-medium resize-none" />
+                        <Textarea id="notes" bind:value={notes} class="min-h-[100px] rounded-sm bg-muted/50 border-input focus-visible:ring-1 focus-visible:ring-primary/50 font-medium resize-none" />
                     </div>
 
                     {#if !isNew && sources.length > 1}

@@ -41,6 +41,11 @@
         layoutState.headerAction = headerAction;
     });
 
+    // Without this the bar shows the previous page's title while loading.
+    $effect(() => {
+        if (detail.isLoading) layoutState.title = '';
+    });
+
     $effect(() => {
         const cid = detail.fullContent?.content.cid;
         if (!cid || progressLoaded) return;

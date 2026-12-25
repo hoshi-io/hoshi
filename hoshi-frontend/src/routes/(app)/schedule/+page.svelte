@@ -16,6 +16,7 @@
     import {Button} from "@/components/ui/button";
     import PageHeader from "@/components/common/PageHeader.svelte";
     import LazyCardGrid from "@/components/card/LazyCardGrid.svelte";
+    import SegmentedControl from "@/components/settings/parts/SegmentedControl.svelte";
     import CalendarMonth from "@/components/schedule/CalendarMonth.svelte";
     import ListIcon from 'phosphor-svelte/lib/ListIcon';
     import { viewPrefs } from "@/stores/viewPrefs.svelte";
@@ -24,7 +25,7 @@
         layoutState.title    = i18n.t("schedule.title");
         layoutState.showBack = false;
         layoutState.backUrl  = null;
-        layoutState.headerAction = headerActions;
+        layoutState.headerAction = refreshButton;
     });
 
     // The list view loads its "days ahead" window; changing it refetches (the store compares the window).
@@ -40,6 +41,17 @@
     }
 
     const calendar = $derived(viewPrefs.data.scheduleView === 'calendar');
+    // The first view covers the "days ahead" setting, so it's only called a week when it is one.
+    const viewOptions = $derived([
+        {
+            value: 'list' as const,
+            icon: ListIcon,
+            label: viewPrefs.data.scheduleDaysAhead === 7
+                ? i18n.t('schedule.view_week')
+                : i18n.t('schedule.days', { num: viewPrefs.data.scheduleDaysAhead }),
+        },
+        { value: 'calendar' as const, icon: CalendarIcon, label: i18n.t('schedule.view_calendar') },
+    ]);
     const busy = $derived(calendar ? scheduleStore.monthLoading : scheduleStore.isLoading);
 
     const PAGE_SIZE = 30;
@@ -50,10 +62,10 @@
 
     const visibleGroups = $derived.by(() => {
         let left = limit;
-        const out: typeof scheduleStore.groups = [];
+        const out: (typeof scheduleStore.groups[number] & { count: number })[] = [];
         for (const g of scheduleStore.groups) {
             if (left <= 0) break;
-            out.push(left >= g.items.length ? g : { ...g, items: g.items.slice(0, left) });
+            out.push({ ...g, items: g.items.slice(0, left), count: g.items.length });
             left -= g.items.length;
         }
         return out;
@@ -66,14 +78,14 @@
 
 {#snippet viewToggle()}
     <div class="flex items-center rounded-sm bg-muted/50 p-0.5" role="radiogroup" aria-label={i18n.t('schedule.view')}>
-        {#each [['list', ListIcon, 'schedule.view_list'], ['calendar', CalendarIcon, 'schedule.view_calendar']] as const as [view, Icon, key] (view)}
+        {#each viewOptions as { value: view, icon: Icon, label } (view)}
             {@const on = viewPrefs.data.scheduleView === view}
             <button
                     type="button"
                     role="radio"
                     aria-checked={on}
-                    title={i18n.t(key)}
-                    aria-label={i18n.t(key)}
+                    title={label}
+                    aria-label={label}
                     onclick={() => viewPrefs.set({ scheduleView: view })}
                     class="grid h-9 w-9 place-items-center rounded-sm transition-colors {on ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}"
             >
@@ -83,6 +95,19 @@
     </div>
 {/snippet}
 
+{#snippet refreshButton()}
+    <Button
+            variant="ghost"
+            size="icon"
+            class="h-10 w-10 rounded-sm hover:bg-muted/50"
+            onclick={() => calendar ? scheduleStore.loadMonth(true) : scheduleStore.load(true)}
+            disabled={busy}
+    >
+        <RefreshCw class="w-[22px] h-[22px] {busy ? 'animate-spin' : ''}" />
+    </Button>
+{/snippet}
+
+<!-- Desktop only; smaller screens have these on the page. -->
 {#snippet headerActions()}
     <div class="flex items-center gap-0.5">
         {@render viewToggle()}
@@ -96,23 +121,34 @@
             <ListFilter class="w-[22px] h-[22px]" />
         </Button>
 
-        <Button
-                variant="ghost"
-                size="icon"
-                class="h-10 w-10 rounded-sm hover:bg-muted/50"
-                onclick={() => calendar ? scheduleStore.loadMonth(true) : scheduleStore.load(true)}
-                disabled={busy}
-        >
-            <RefreshCw class="w-[22px] h-[22px] {busy ? 'animate-spin' : ''}" />
-        </Button>
+        {@render refreshButton()}
     </div>
 {/snippet}
 
-<main class="bg-background px-4 md:px-8 lg:pl-32 lg:pr-12 lg:pt-20 pb-16 w-full max-w-[2000px] mx-auto space-y-10 pt-5">
-    <PageHeader
-            title={i18n.t("schedule.upcoming_episodes")}
-            actions={headerActions}
-    />
+<main class="bg-background px-4 md:px-8 lg:pl-32 lg:pr-12 lg:pt-20 pb-16 w-full max-w-[2000px] mx-auto space-y-5 lg:space-y-10 pt-5">
+    <div class="hidden lg:block">
+        <PageHeader title={i18n.t("schedule.upcoming_episodes")} actions={headerActions} />
+    </div>
+
+    <div class="flex items-center justify-between gap-2 lg:hidden">
+        <div class="min-w-0">
+            <SegmentedControl
+                    compact
+                    label={i18n.t('schedule.view')}
+                    value={viewPrefs.data.scheduleView}
+                    options={viewOptions.map(({ value, label }) => ({ value, label, class: 'px-3' }))}
+                    onValueChange={(v) => viewPrefs.set({ scheduleView: v as typeof viewPrefs.data.scheduleView })}
+            />
+        </div>
+        <button
+                type="button"
+                aria-pressed={scheduleStore.myListOnly}
+                onclick={() => scheduleStore.toggleMyList()}
+                class="h-10 min-w-0 truncate rounded-sm px-4 text-sm font-semibold transition-colors duration-200 {scheduleStore.myListOnly ? 'bg-primary/15 text-primary' : 'bg-muted/50 text-muted-foreground active:text-foreground'}"
+        >
+            {i18n.t('schedule.my_list_filter')}
+        </button>
+    </div>
 
     <section class="relative w-full">
         {#if viewPrefs.data.scheduleView === 'calendar'}
@@ -155,12 +191,13 @@
         {:else}
             {#each visibleGroups as group, gi (group.key)}
                 <div class="relative z-10" in:fade={{ duration: 400 }}>
-                    <div class="flex items-center gap-4 mb-6 top-9 bg-background/95 backdrop-blur-md pt-10 px-14 z-20 lg:-ml-[5px]">
-                        <h2 class="text-2xl font-bold tracking-tight {group.isToday ? 'text-primary' : 'text-foreground'}">
+                    <div class="flex items-center gap-2 mb-3 z-20 {gi > 0 ? 'pt-7' : ''} lg:gap-4 lg:mb-6 lg:pt-10 lg:px-14 lg:-ml-[5px]">
+                        <h2 class="text-xl lg:text-2xl font-bold tracking-tight {group.isToday ? 'text-primary' : 'text-foreground'}">
                             {group.header}
                         </h2>
+                        <span class="text-sm font-semibold tabular-nums text-muted-foreground lg:hidden">{group.count}</span>
                         {#if group.isToday}
-                            <Badge variant="default" class="uppercase tracking-widest text-[10px] font-bold">
+                            <Badge variant="default" class="hidden lg:inline-flex uppercase tracking-widest text-[10px] font-bold">
                                 {i18n.t("schedule.airing_today")}
                             </Badge>
                         {/if}

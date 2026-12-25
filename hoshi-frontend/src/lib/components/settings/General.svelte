@@ -56,7 +56,7 @@
             description={i18n.t('settings.general_section.language_desc')}
     >
         <div class="w-full sm:w-52">
-            <LanguageSelector class="w-full h-10 rounded-md bg-muted/40 border-transparent hover:bg-muted/60 transition-colors"/>
+            <LanguageSelector class="w-full h-10 rounded-sm bg-muted/50 border-input hover:bg-muted transition-colors"/>
         </div>
     </SettingRow>
 

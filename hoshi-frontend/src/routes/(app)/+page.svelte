@@ -3,7 +3,7 @@
     import HomeHero from '@/components/hero/HomeHero.svelte';
     import HomeSectionView from '@/components/home/HomeSectionView.svelte';
     import { tabIcon } from '@/components/home/icons';
-    import { onMount } from 'svelte';
+    import { onMount, tick } from 'svelte';
     import { crossfade, fade, slide } from 'svelte/transition';
     import { cubicOut } from 'svelte/easing';
     import type { Action } from 'svelte/action';
@@ -69,7 +69,8 @@
     });
 
     $effect(() => {
-        layoutState.title = i18n.t("home.title");
+        // The tabs take the title's place in the mobile top bar.
+        layoutState.title = homeEditor.editing ? i18n.t("home.title") : "";
         layoutState.showBack = false;
         layoutState.backUrl = null;
         layoutState.headerAction = mobileHeaderAction;
@@ -104,7 +105,7 @@
             onclick={() => homeEditor.start()}
             title={i18n.t('home.edit.customize')}
             aria-label={i18n.t('home.edit.customize')}
-            class="flex shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground {extra}"
+            class="flex shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground {extra}"
     >
         <Pencil class="size-4" />
     </button>
@@ -112,30 +113,35 @@
 
 {#snippet mobileHeaderAction()}
     {#if !homeEditor.editing}
-    <div class="flex items-center gap-1 mr-1" in:fade={{duration: 150}}>
-    <div class="flex max-w-[55vw] items-center gap-1 overflow-x-auto [scrollbar-width:none] bg-muted/50 p-1 rounded-lg h-10">
-        {#each homeState.visibleTabs as tab (tab.id)}
-            {@const Icon = tabIcon(tab.icon)}
-            {@const label = labelText(tab.title)}
-            <button
-                    class="relative flex shrink-0 items-center justify-center px-3 sm:px-4 h-full rounded-md text-xs font-semibold transition-colors duration-200 {activeTab?.id === tab.id ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}"
-                    onclick={() => homeState.activeTabId = tab.id}
-                    aria-label={label}
-                    aria-pressed={activeTab?.id === tab.id}
-            >
-                {#if activeTab?.id === tab.id}
-                    <span
-                            class="absolute inset-0 rounded-md bg-background shadow-sm ring-1 ring-border/60"
-                            in:receive={{ key: 'mode-pill' }}
-                            out:send={{ key: 'mode-pill' }}
-                    ></span>
-                {/if}
-                <Icon class="relative size-4.5 sm:mr-1.5" />
-                <span class="relative hidden sm:inline-block">{label}</span>
-            </button>
-        {/each}
-    </div>
-    {@render editButton('size-10')}
+    <div class="flex w-full min-w-0 items-center gap-1" in:fade={{duration: 150}}>
+        <div class="flex h-9 min-w-0 flex-1 items-center gap-0.5 overflow-x-auto rounded-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {#each homeState.visibleTabs as tab (tab.id)}
+                {@const Icon = tabIcon(tab.icon)}
+                {@const label = labelText(tab.title)}
+                {@const active = activeTab?.id === tab.id}
+                <button
+                        class="relative flex h-full shrink-0 items-center justify-center gap-1.5 rounded-sm px-3 text-sm font-semibold transition-colors duration-200 {active ? 'text-primary' : 'text-foreground/80 group-data-[scrolled=true]/top:text-muted-foreground hover:text-foreground'}"
+                        onclick={(e) => {
+                            homeState.activeTabId = tab.id;
+                            const button = e.currentTarget;
+                            tick().then(() => button.scrollIntoView({ inline: 'nearest', block: 'nearest' }));
+                        }}
+                        aria-label={label}
+                        aria-pressed={active}
+                >
+                    {#if active}
+                        <span
+                                class="absolute inset-0 rounded-sm bg-primary/15"
+                                in:receive={{ key: 'mode-pill' }}
+                                out:send={{ key: 'mode-pill' }}
+                        ></span>
+                    {/if}
+                    <Icon class="relative size-4.5 shrink-0" weight={active ? 'fill' : 'regular'} />
+                    <span class="relative max-w-28 truncate {active ? '' : 'hidden sm:inline'}">{label}</span>
+                </button>
+            {/each}
+        </div>
+        {@render editButton('size-10 rounded-sm max-lg:text-foreground group-data-[scrolled=true]/top:text-muted-foreground')}
     </div>
     {/if}
 {/snippet}
@@ -168,7 +174,7 @@
             {/each}
         </div>
         <div class="rounded-lg border border-border/40 bg-background/70 shadow-md backdrop-blur-md">
-            {@render editButton('size-11')}
+            {@render editButton('size-11 rounded-md')}
         </div>
     </div>
 {/if}

@@ -1,61 +1,44 @@
 <script lang="ts">
-    import { fly } from "svelte/transition";
+    import { slide } from "svelte/transition";
     import { cubicOut } from "svelte/easing";
     import Plug from 'phosphor-svelte/lib/PlugIcon';
     import Database from 'phosphor-svelte/lib/DatabaseIcon';
     import Blocks from 'phosphor-svelte/lib/CubeIcon';
     import ChevronRight from 'phosphor-svelte/lib/CaretRightIcon';
+    import { untrack } from "svelte";
     import { searchState } from "@/app/search.svelte.js";
+    import { i18n } from "@/stores/i18n.svelte.js";
+    import { SEARCH_TRACKERS, extensionNames, faviconUrl, type SelectSource } from "@/utils/searchSources";
 
     let {
         isMobile = false,
+        expanded = false,
         availableExtensions = [],
         onSelectSource
     }: {
+        /** Taller rows for touch. */
         isMobile?: boolean;
+        /** Extensions start open, in one list with the trackers: whatever is around it scrolls. */
+        expanded?: boolean;
         availableExtensions: any[];
-        onSelectSource: (mode: "tracker" | "extension", extId: string, tracker: "anilist" | "mal" | "kitsu" | "simkl" | "shikimori" | "mangabaka" | "mangaupdates", isMobile: boolean) => void;
+        onSelectSource: SelectSource;
     } = $props();
 
-    let trackersOpen = $state(true);
-    let extensionsOpen = $state(false);
+    const slideMs = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 250;
+
+    // The filter drawer starts with both closed, so its filters aren't pushed far down.
+    let trackersOpen = $state(untrack(() => expanded || !isMobile));
+    let extensionsOpen = $state(untrack(() => expanded));
 
     let sortedExtensions = $derived(
         [...availableExtensions].sort((a, b) =>
             (a.name || "").localeCompare(b.name || "")
         )
     );
+    const displayNames = $derived(extensionNames(sortedExtensions));
+    const trackers = $derived(SEARCH_TRACKERS.filter(t => !t.types || t.types.includes(searchState.contentType)));
 
-    let displayNames = $derived((() => {
-        const nameCounts = new Map<string, number>();
-        for (const ext of sortedExtensions) {
-            nameCounts.set(ext.name, (nameCounts.get(ext.name) ?? 0) + 1);
-        }
-
-        const map = new Map<string, string>();
-        for (const ext of sortedExtensions) {
-            const isDuplicate = (nameCounts.get(ext.name) ?? 0) > 1;
-            map.set(ext.id, isDuplicate && ext.source ? `${ext.name} (${ext.source})` : ext.name);
-        }
-        return map;
-    })());
-
-    function getTrackerFavicon(trackerName: string) {
-        const domains: Record<string, string> = {
-            'anilist': 'anilist.co',
-            'mal': 'myanimelist.net',
-            'kitsu': 'kitsu.io',
-            'simkl': 'simkl.com',
-            'shikimori': 'shikimori.io',
-            'mangabaka': 'mangabaka.org',
-            'mangaupdates': 'mangaupdates.com'
-        };
-
-        const domain = domains[trackerName.toLowerCase()] || 'google.com';
-        return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
-    }
-
-    const rowClasses = "flex items-center gap-3 px-2 py-1.5 w-full group outline-none rounded-md transition-colors text-sm font-medium";
+    const rowClasses = $derived(`flex items-center gap-3 px-2 w-full group outline-none rounded-md transition-colors text-sm font-medium ${isMobile ? "h-11" : "h-9"}`);
     const activeRow = "bg-primary/10 text-primary";
     const inactiveRow = "text-foreground/80 hover:bg-muted/50 hover:text-foreground";
 </script>
@@ -65,82 +48,28 @@
         <button
                 type="button"
                 onclick={() => trackersOpen = !trackersOpen}
+                aria-expanded={trackersOpen}
                 class="flex items-center justify-between w-full px-1 py-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors uppercase tracking-wider"
         >
             <span class="flex items-center gap-2">
-                <Database class="w-3.5 h-3.5" /> Trackers
+                <Database class="w-3.5 h-3.5" /> {i18n.t('content.trackers')}
             </span>
             <ChevronRight class="w-4 h-4 transition-transform duration-200 {trackersOpen ? 'rotate-90' : ''}" />
         </button>
 
         {#if trackersOpen}
-            <div class="space-y-0.5" in:fly={{ y: -8, duration: 200, easing: cubicOut }}>
-                <button
-                        type="button"
-                        onclick={() => onSelectSource('tracker', '', 'anilist', isMobile)}
-                        class="{rowClasses} {searchState.searchMode === 'tracker' && searchState.tracker === 'anilist' ? activeRow : inactiveRow}"
-                >
-                    <img src={getTrackerFavicon('anilist')} alt="AniList" class="w-5 h-5 rounded-sm object-contain {searchState.searchMode === 'tracker' && searchState.tracker === 'anilist' ? '' : 'grayscale opacity-70 group-hover:grayscale-0 group-hover:opacity-100'}" />
-                    <span class="truncate">AniList</span>
-                </button>
-
-                <button
-                        type="button"
-                        onclick={() => onSelectSource('tracker', '', 'mal', isMobile)}
-                        class="{rowClasses} {searchState.searchMode === 'tracker' && searchState.tracker === 'mal' ? activeRow : inactiveRow}"
-                >
-                    <img src={getTrackerFavicon('mal')} alt="MyAnimeList" class="w-5 h-5 rounded-sm object-contain {searchState.searchMode === 'tracker' && searchState.tracker === 'mal' ? '' : 'grayscale opacity-70 group-hover:grayscale-0 group-hover:opacity-100'}" />
-                    <span class="truncate">MyAnimeList</span>
-                </button>
-
-                <button
-                        type="button"
-                        onclick={() => onSelectSource('tracker', '', 'kitsu', isMobile)}
-                        class="{rowClasses} {searchState.searchMode === 'tracker' && searchState.tracker === 'kitsu' ? activeRow : inactiveRow}"
-                >
-                    <img src={getTrackerFavicon('kitsu')} alt="Kitsu" class="w-5 h-5 rounded-sm object-contain {searchState.searchMode === 'tracker' && searchState.tracker === 'kitsu' ? '' : 'grayscale opacity-70 group-hover:grayscale-0 group-hover:opacity-100'}" />
-                    <span class="truncate">Kitsu</span>
-                </button>
-
-                <button
-                        type="button"
-                        onclick={() => onSelectSource('tracker', '', 'shikimori', isMobile)}
-                        class="{rowClasses} {searchState.searchMode === 'tracker' && searchState.tracker === 'shikimori' ? activeRow : inactiveRow}"
-                >
-                    <img src={getTrackerFavicon('shikimori')} alt="Shikimori" class="w-5 h-5 rounded-sm object-contain {searchState.searchMode === 'tracker' && searchState.tracker === 'shikimori' ? '' : 'grayscale opacity-70 group-hover:grayscale-0 group-hover:opacity-100'}" />
-                    <span class="truncate">Shikimori</span>
-                </button>
-
-                {#if searchState.contentType !== "anime"}
+            <div class="space-y-0.5" transition:slide={{ duration: slideMs, easing: cubicOut }}>
+                {#each trackers as tracker (tracker.id)}
+                    {@const active = searchState.searchMode === 'tracker' && searchState.tracker === tracker.id}
                     <button
                             type="button"
-                            onclick={() => onSelectSource('tracker', '', 'mangabaka', isMobile)}
-                            class="{rowClasses} {searchState.searchMode === 'tracker' && searchState.tracker === 'mangabaka' ? activeRow : inactiveRow}"
+                            onclick={() => onSelectSource('tracker', '', tracker.id)}
+                            class="{rowClasses} {active ? activeRow : inactiveRow}"
                     >
-                        <img src={getTrackerFavicon('mangabaka')} alt="MangaBaka" class="w-5 h-5 rounded-sm object-contain {searchState.searchMode === 'tracker' && searchState.tracker === 'mangabaka' ? '' : 'grayscale opacity-70 group-hover:grayscale-0 group-hover:opacity-100'}" />
-                        <span class="truncate">MangaBaka</span>
+                        <img src={faviconUrl(tracker.domain)} alt="" class="w-5 h-5 rounded-sm object-contain {active ? '' : 'grayscale opacity-70 group-hover:grayscale-0 group-hover:opacity-100'}" />
+                        <span class="truncate">{tracker.name}</span>
                     </button>
-
-                    <button
-                            type="button"
-                            onclick={() => onSelectSource('tracker', '', 'mangaupdates', isMobile)}
-                            class="{rowClasses} {searchState.searchMode === 'tracker' && searchState.tracker === 'mangaupdates' ? activeRow : inactiveRow}"
-                    >
-                        <img src={getTrackerFavicon('mangaupdates')} alt="MangaUpdates" class="w-5 h-5 rounded-sm object-contain {searchState.searchMode === 'tracker' && searchState.tracker === 'mangaupdates' ? '' : 'grayscale opacity-70 group-hover:grayscale-0 group-hover:opacity-100'}" />
-                        <span class="truncate">MangaUpdates</span>
-                    </button>
-                {/if}
-
-                {#if searchState.contentType === "anime"}
-                    <button
-                            type="button"
-                            onclick={() => onSelectSource('tracker', '', 'simkl', isMobile)}
-                            class="{rowClasses} {searchState.searchMode === 'tracker' && searchState.tracker === 'simkl' ? activeRow : inactiveRow}"
-                    >
-                        <img src={getTrackerFavicon('simkl')} alt="SIMKL" class="w-5 h-5 rounded-sm object-contain {searchState.searchMode === 'tracker' && searchState.tracker === 'simkl' ? '' : 'grayscale opacity-70 group-hover:grayscale-0 group-hover:opacity-100'}" />
-                        <span class="truncate">SIMKL</span>
-                    </button>
-                {/if}
+                {/each}
             </div>
         {/if}
     </div>
@@ -151,23 +80,24 @@
                 <button
                         type="button"
                         onclick={() => extensionsOpen = !extensionsOpen}
+                        aria-expanded={extensionsOpen}
                         class="flex items-center justify-between w-full px-1 py-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors uppercase tracking-wider"
                 >
                 <span class="flex items-center gap-2">
-                    <Blocks class="w-3.5 h-3.5" /> Extensions
+                    <Blocks class="w-3.5 h-3.5" /> {i18n.t('content.extensions')}
                 </span>
                     <ChevronRight class="w-4 h-4 transition-transform duration-200 {extensionsOpen ? 'rotate-90' : ''}" />
                 </button>
 
 
                 {#if extensionsOpen}
-                    <div class="space-y-0.5 max-h-[300px] overflow-y-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent" in:fly={{ y: -8, duration: 200, easing: cubicOut }}>
+                    <div class="space-y-0.5 {expanded ? '' : 'max-h-[300px] overflow-y-auto'} scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent" transition:slide={{ duration: slideMs, easing: cubicOut }}>
                         {#each sortedExtensions as ext}
-                            <div class="{rowClasses} pr-1.5 justify-between h-9 min-h-[36px] max-h-[36px] {searchState.searchMode === 'extension' && searchState.selectedExtension === ext.id ? activeRow : inactiveRow}">
+                            <div class="{rowClasses} pr-1.5 justify-between {searchState.searchMode === 'extension' && searchState.selectedExtension === ext.id ? activeRow : inactiveRow}">
 
                                 <button
                                         type="button"
-                                        onclick={() => onSelectSource('extension', ext.id, 'anilist', isMobile)}
+                                        onclick={() => onSelectSource('extension', ext.id)}
                                         class="flex items-center gap-3 flex-1 min-w-0 h-full outline-none text-left"
                                 >
                                     {#if ext.icon}

@@ -7,7 +7,6 @@
     import SmartImage from "@/components/common/SmartImage.svelte";
     import CardWrapper from "@/components/card/CardWrapper.svelte";
     import { Button } from "@/components/ui/button";
-    import { Spinner } from "@/components/ui/spinner";
     import CaretLeft from "phosphor-svelte/lib/CaretLeftIcon";
     import CaretRight from "phosphor-svelte/lib/CaretRightIcon";
     import { fade } from "svelte/transition";
@@ -126,7 +125,12 @@
                     <Button variant="ghost" size="icon" class="size-9 rounded-sm" title={monthLabel(-1)} aria-label={monthLabel(-1)} onclick={() => scheduleStore.shiftMonth(-1)}>
                         <CaretLeft class="size-4" />
                     </Button>
-                    <h2 class="min-w-0 flex-1 truncate text-center text-lg font-bold capitalize tracking-tight">{monthLabel(0)}</h2>
+                    <h2 class="min-w-0 flex-1 truncate text-center font-bold capitalize tracking-tight {isCurrentMonth ? 'text-lg' : 'text-base sm:text-lg'} {scheduleStore.monthLoading ? 'animate-pulse' : ''}">{monthLabel(0)}</h2>
+                    {#if !isCurrentMonth}
+                        <Button variant="outline" size="sm" class="h-8 shrink-0 rounded-sm" onclick={() => { selectedKey = todayKey; scheduleStore.goToToday(); }}>
+                            {i18n.t("schedule.today")}
+                        </Button>
+                    {/if}
                     <Button variant="ghost" size="icon" class="size-9 rounded-sm" title={monthLabel(1)} aria-label={monthLabel(1)} onclick={() => scheduleStore.shiftMonth(1)}>
                         <CaretRight class="size-4" />
                     </Button>
@@ -155,17 +159,6 @@
                             </span>
                         </button>
                     {/each}
-                </div>
-
-                <div class="flex h-9 items-center justify-center gap-2">
-                    {#if !isCurrentMonth}
-                        <Button variant="outline" size="sm" class="h-8 rounded-sm" onclick={() => { selectedKey = todayKey; scheduleStore.goToToday(); }}>
-                            {i18n.t("schedule.today")}
-                        </Button>
-                    {/if}
-                    {#if scheduleStore.monthLoading}
-                        <Spinner class="size-4 text-muted-foreground" />
-                    {/if}
                 </div>
 
                 {#if wide && comingUp.length}

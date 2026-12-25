@@ -121,7 +121,7 @@
         ]}
                         onValueChange={handleFilterChange}
                         placeholder={i18n.t('search.any_status')}
-                        class="bg-muted/20 border-none h-11 rounded-sm font-semibold"
+                        class="bg-muted/50 border border-input h-11 rounded-sm font-semibold"
                 />
             </div>
 
@@ -136,7 +136,7 @@
         ]}
                             onValueChange={handleFilterChange}
                             placeholder={i18n.t('search.any_genre')}
-                            class="bg-muted/20 border-none h-11 rounded-sm font-semibold"
+                            class="bg-muted/50 border border-input h-11 rounded-sm font-semibold"
                     />
                 </div>
             {/if}
@@ -151,7 +151,7 @@
         ]}
                         onValueChange={handleFormatChange}
                         placeholder={i18n.t('search.any_format')}
-                        class="bg-muted/20 border-none h-11 rounded-sm font-semibold"
+                        class="bg-muted/50 border border-input h-11 rounded-sm font-semibold"
                 />
             </div>
 
@@ -162,9 +162,9 @@
                             type="text"
                             bind:value={tagFilter}
                             placeholder={i18n.t('search.filter_tags')}
-                            class="w-full bg-muted/20 border-none h-11 rounded-sm px-3 text-sm font-semibold outline-none focus:ring-1 focus:ring-border"
+                            class="w-full bg-muted/50 border border-input h-11 rounded-sm px-3 text-sm font-semibold outline-none focus:ring-1 focus:ring-border"
                     />
-                    <div class="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-2 rounded-sm border border-border/40 bg-muted/5 [scrollbar-width:thin]">
+                    <div class="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-2 rounded-sm border border-input bg-muted/5 [scrollbar-width:thin]">
                         {#each visibleTags as tag, i (tag.name + "|" + i)}
                             {@const isSelected = tags.includes(tag.name)}
                             <button
@@ -173,7 +173,7 @@
                                     class="px-3 py-1.5 rounded-sm text-xs font-bold transition-all border
 {isSelected
     ? 'bg-primary text-primary-foreground border-primary'
-    : 'bg-muted/20 text-foreground/70 border-transparent hover:border-border'}"
+    : 'bg-muted/50 text-foreground/70 border-transparent hover:border-border'}"
                                     onclick={() => toggleTag(tag.name)}
                             >
                                 {tag.name}

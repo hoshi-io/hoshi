@@ -83,7 +83,7 @@
                     bind:value={config.mergeStrategy}
                     onValueChange={onSave}
                     placeholder="Select strategy..."
-                    class="h-11 rounded-sm bg-muted/20 border-transparent hover:bg-muted/30 font-medium text-sm text-foreground transition-colors"
+                    class="h-11 rounded-sm bg-muted/50 border-input hover:bg-muted font-medium text-sm text-foreground transition-colors"
             />
         </div>
     </SettingRow>

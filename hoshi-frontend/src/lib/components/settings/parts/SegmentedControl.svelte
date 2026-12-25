@@ -76,11 +76,11 @@
         role="radiogroup"
         aria-label={label}
         style={!compact && (fluid || options.length <= 3) ? `grid-template-columns: repeat(${options.length}, minmax(0, 1fr))` : undefined}
-        class="relative rounded-lg bg-muted/50 p-1 {compact ? 'flex grow max-w-full gap-0.5' : `grid gap-1 w-full ${fluid ? '' : 'grid-cols-2 sm:inline-flex sm:w-auto'}`} {className}"
+        class="relative bg-muted/50 p-1 {compact ? 'rounded-sm flex grow max-w-full gap-0.5' : `rounded-lg grid gap-1 w-full ${fluid ? '' : 'grid-cols-2 sm:inline-flex sm:w-auto'}`} {className}"
 >
     <span
             aria-hidden="true"
-            class="absolute left-0 top-0 rounded-md bg-background shadow-sm ring-1 ring-border/60 pointer-events-none
+            class="absolute left-0 top-0 {compact ? 'rounded-[4px]' : 'rounded-md'} bg-background shadow-sm ring-1 ring-border/60 pointer-events-none
                    {ready ? 'transition-[transform,width,height] duration-300 ease-[cubic-bezier(0.34,1.25,0.64,1)] motion-reduce:transition-none' : ''}"
             style="width: {pill.w}px; height: {pill.h}px; transform: translate({pill.x}px, {pill.y}px); opacity: {pill.w ? 1 : 0};"
     ></span>
@@ -97,7 +97,7 @@
                 onmousedown={(e) => { if (compact) e.preventDefault(); }}
                 onclick={() => select(opt.value)}
                 onkeydown={(e) => onKeydown(e, i)}
-                class="relative z-10 inline-flex items-center justify-center gap-2 {compact ? 'grow min-h-8 min-w-9 text-xs leading-tight' : `${fluid ? 'h-10' : 'h-9'} px-3.5 text-sm whitespace-nowrap`} rounded-md font-semibold transition-colors duration-200
+                class="relative z-10 inline-flex items-center justify-center gap-2 {compact ? 'grow min-h-8 min-w-9 text-xs leading-tight' : `${fluid ? 'h-10' : 'h-9'} px-3.5 text-sm whitespace-nowrap`} {compact ? 'rounded-[4px]' : 'rounded-md'} font-semibold transition-colors duration-200
                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40
                        {active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'} {opt.class ?? ''}"
         >

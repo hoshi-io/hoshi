@@ -33,7 +33,7 @@
         }
     });
 
-    const triggerClass = cn(buttonVariants({ variant: "ghost", size: "icon" }), "relative h-10 w-10 rounded-full hover:bg-muted/50");
+    const triggerClass = cn(buttonVariants({ variant: "ghost", size: "icon" }), "relative h-10 w-10 rounded-sm hover:bg-muted/50");
 </script>
 
 {#if listStore.syncVisible}

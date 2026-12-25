@@ -1,9 +1,11 @@
 <script lang="ts">
     import { navigating, page } from '$app/state';
 
-    let { routes, isScrolled = false }: {
+    let { routes, isScrolled = false, isAway = false }: {
         routes: Array<{ name: string, path: string, icon: any, key?: string }>,
-        isScrolled?: boolean
+        isScrolled?: boolean,
+        /** slides the bar out of the screen */
+        isAway?: boolean
     } = $props();
 
     let pressed = $state<number | null>(null);
@@ -35,7 +37,11 @@
     $effect(() => () => clearTimeout(releaseTimer));
 </script>
 
-<nav class="lg:hidden fixed bottom-0 z-50 w-full pb-safe pointer-events-none flex justify-center">
+<nav
+        inert={isAway}
+        class="lg:hidden fixed bottom-0 z-50 w-full pb-safe pointer-events-none flex justify-center
+        transition-[translate,visibility] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none {isAway ? 'translate-y-full invisible' : ''}"
+>
     <div class="mb-3 relative overflow-hidden pointer-events-auto bg-background/85 backdrop-blur-xl border border-border/40 shadow-[0_8px_32px_rgba(0,0,0,0.2)] rounded-full
         transform-gpu will-change-[width,height]
         transition-[width,height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none
@@ -44,7 +50,7 @@
         <div class="relative flex items-center justify-around h-full">
 
             <div class="absolute inset-y-0 left-0 flex items-center justify-center z-0 will-change-transform
-                        transition-[transform,opacity] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none {activeIndex === -1 ? 'opacity-0' : ''}"
+                        transition-[transform,opacity] duration-180 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none {activeIndex === -1 ? 'opacity-0' : ''}"
                  style="width: {100 / routes.length}%; transform: translateX({Math.max(0, activeIndex) * 100}%);">
                 <div class="w-[calc(100%-10px)] h-[calc(100%-10px)] bg-primary/15 rounded-full"></div>
             </div>

@@ -35,8 +35,10 @@ function visit(url: URL, fromViewer = false) {
 }
 
 /** Records the navigation; returns where the new page should be scrolled to. */
-export function trackNavigation({ from, to, type }: AfterNavigate): number {
+export function trackNavigation({ from: origin, to, type }: AfterNavigate): number {
     if (!to) return 0;
+    // On the first load SvelteKit passes a `from` without a URL, whatever its types say.
+    const from = origin?.url ? origin : null;
     const fromViewer = !!from && isViewer(from.url.pathname);
 
     if (!trail.length && from) visit(from.url);

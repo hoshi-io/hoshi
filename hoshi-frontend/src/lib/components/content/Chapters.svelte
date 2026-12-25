@@ -210,7 +210,7 @@
                                 bind:value={selectedExtensionName}
                                 items={extensionItems}
                                 placeholder={i18n.t('content.select_extension')}
-                                class="bg-muted/30 border-border/20 hover:bg-muted/50 transition-colors rounded-sm font-medium capitalize text-xs h-8"
+                                class="bg-muted/50 border-input hover:bg-muted transition-colors rounded-sm font-medium capitalize text-xs h-8"
                         />
                     </div>
                 {/if}
@@ -222,7 +222,7 @@
                             disabled={unlinking}
                             title={i18n.t('content.unlink_source', { name })}
                             aria-label={i18n.t('content.unlink_source', { name })}
-                            class="flex items-center justify-center size-8 shrink-0 rounded-sm bg-muted/30 border border-border/20 text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-colors disabled:opacity-50"
+                            class="flex items-center justify-center size-8 shrink-0 rounded-sm bg-muted/50 border border-input text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-50"
                     >
                         <LinkBreak class="size-4" />
                     </button>
@@ -233,7 +233,7 @@
                             bind:value={language}
                             items={languageItems}
                             placeholder={i18n.t('content.all_languages')}
-                            class="w-auto min-w-[7rem] bg-muted/30 border-border/20 hover:bg-muted/50 transition-colors rounded-sm font-medium text-xs h-8"
+                            class="w-auto min-w-[7rem] bg-muted/50 border-input hover:bg-muted transition-colors rounded-sm font-medium text-xs h-8"
                     />
                 {/if}
 
@@ -242,7 +242,7 @@
                             bind:value={scanlator}
                             items={scanlatorItems}
                             placeholder={i18n.t('content.all_scanlators')}
-                            class="w-auto min-w-[7rem] max-w-[200px] bg-muted/30 border-border/20 hover:bg-muted/50 transition-colors rounded-sm font-medium text-xs h-8"
+                            class="w-auto min-w-[7rem] max-w-[200px] bg-muted/50 border-input hover:bg-muted transition-colors rounded-sm font-medium text-xs h-8"
                     />
                 {/if}
 
@@ -251,7 +251,7 @@
                             bind:value={selectedArc}
                             items={arcItems}
                             placeholder="..."
-                            class="w-auto min-w-[7rem] bg-muted/30 border-border/20 hover:bg-muted/50 transition-colors rounded-sm font-medium text-xs h-8"
+                            class="w-auto min-w-[7rem] bg-muted/50 border-input hover:bg-muted transition-colors rounded-sm font-medium text-xs h-8"
                     />
                 {/if}
             </div>

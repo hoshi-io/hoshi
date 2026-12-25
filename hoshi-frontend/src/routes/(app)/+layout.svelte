@@ -50,13 +50,23 @@
         pathname.startsWith('/setup')
     );
 
+    // The bottom bar belongs to the tabs. Anything opened from them has a back button instead:
+    // a title, or a settings section on phones (wider screens show it beside the menu).
+    const isBottomAway = $derived(
+        pathname.startsWith('/c/') ||
+        (innerWidth < 768 && pathname.startsWith('/settings') && page.url.searchParams.has('tab'))
+    );
+
     const showNav = $derived(auth.user !== null && !isViewer);
 
     /** Scrolling less than this isn't a direction yet, just a resting finger. */
     const SCROLL_THRESHOLD = 10;
+    /** From here on the top bar has a background, as content passes under it. */
+    const SCROLLED_AT = 16;
     let lastScrollY = 0;
     let stopRestoring: (() => void) | null = null;
     let isNavHidden = $state(false);
+    let isScrolled = $state(false);
     let mainElement: HTMLElement | null = $state(null);
     let mobileTopHeight = $state(0);
 
@@ -66,6 +76,7 @@
         const top = trackNavigation(nav);
         stopRestoring?.();
         isNavHidden = false;
+        isScrolled = top > SCROLLED_AT;
         lastScrollY = 0;
         if (!mainElement) return;
         if (top > 0) stopRestoring = restoreScroll(mainElement, top, () => (stopRestoring = null));
@@ -80,6 +91,7 @@
 
         const currentScroll = (e.target as HTMLElement).scrollTop;
         if (currentScroll < 0) return;
+        isScrolled = currentScroll > SCROLLED_AT;
 
         if (!stopRestoring) {
             if (currentScroll <= 50) isNavHidden = false;
@@ -129,9 +141,9 @@
             {#if showNav}
                 <div
                         bind:clientHeight={mobileTopHeight}
-                        class="w-full z-50 lg:hidden absolute top-0 left-0 transition-transform duration-300 ease-in-out {isNavHidden ? '-translate-y-full' : 'translate-y-0'}"
+                        class="w-full z-50 lg:hidden absolute top-0 left-0 pointer-events-none"
                 >
-                    <MobileTop bind:showSwitchProfileModal={layoutState.switchProfileOpen} />
+                    <MobileTop bind:showSwitchProfileModal={layoutState.switchProfileOpen} scrolled={isScrolled} />
                 </div>
             {/if}
 
@@ -148,9 +160,9 @@
                 {/key}
             </main>
 
-            {#if showNav && !pathname.startsWith('/settings')}
+            {#if showNav}
                 <div class="w-full z-50 lg:hidden absolute bottom-0 left-0">
-                    <MobileBottom routes={mobileRoutes} isScrolled={isNavHidden} />
+                    <MobileBottom routes={mobileRoutes} isScrolled={isNavHidden} isAway={isBottomAway} />
                 </div>
             {/if}
         </div>

@@ -12,7 +12,7 @@
 
     const triggerClass = cn(
         buttonVariants({ variant: 'ghost', size: 'icon' }),
-        'group size-10 rounded-sm text-muted-foreground transition-colors duration-150',
+        'group size-10 shrink-0 rounded-sm text-foreground lg:text-muted-foreground group-data-[scrolled=true]/top:text-muted-foreground transition-colors duration-150',
         'hover:bg-secondary hover:text-foreground',
         'data-[state=open]:bg-secondary data-[state=open]:text-foreground'
     );

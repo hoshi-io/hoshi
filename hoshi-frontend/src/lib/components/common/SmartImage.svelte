@@ -18,51 +18,54 @@
     let objectUrl = $state<string | null>(null);
     let isLoaded = $state(false);
     let imgEl = $state<HTMLImageElement | null>(null);
-    let lastProcessedSrc: string | null | undefined = undefined;
+
+    // Plain strings, so refreshed card data with the same image doesn't restart (or cancel) the load below.
+    const url = $derived(src || null);
+    const referer = $derived(imageHeaders?.["referer"]);
+    const origin = $derived(imageHeaders?.["origin"]);
+    const userAgent = $derived(imageHeaders?.["user-agent"]);
+    const hasHeaders = $derived(!!imageHeaders && Object.keys(imageHeaders).length > 0);
 
     $effect(() => {
-        if (!src) {
+        if (!url) {
             objectUrl = null;
             isLoaded = false;
-            lastProcessedSrc = src;
             return;
         }
 
-        if (src === lastProcessedSrc) {
-            return;
-        }
-        lastProcessedSrc = src;
+        const target = url;
+        const headers = { referer, origin, userAgent };
+        const direct = !hasHeaders;
 
         let revoked = false;
+        let blobUrl: string | null = null;
         isLoaded = false;
 
-        const hasHeaders = imageHeaders && Object.keys(imageHeaders).length > 0;
-
         const tryDirect = () => new Promise<string>((resolve, reject) => {
-            if (hasHeaders) { reject(); return; }
+            if (!direct) { reject(); return; }
 
             const img = new Image();
-            img.onload = () => resolve(src);
+            img.onload = () => resolve(target);
             img.onerror = () => reject();
-            img.src = src;
+            img.src = target;
         });
 
         tryDirect()
-            .then(url => { if (!revoked) objectUrl = url; })
+            .then(loaded => { if (!revoked) objectUrl = loaded; })
             .catch(() => {
-                proxyApi.fetch({
-                    url: src,
-                    referer: hasHeaders ? imageHeaders?.["referer"] : undefined,
-                    origin: hasHeaders ? imageHeaders?.["origin"] : undefined,
-                    userAgent: hasHeaders ? imageHeaders?.["user-agent"] : undefined,
-                })
-                    .then(blob => { if (!revoked) objectUrl = URL.createObjectURL(blob); })
-                    .catch(() => { if (!revoked) objectUrl = src; });
+                if (revoked) return;
+                proxyApi.fetch({ url: target, ...headers })
+                    .then(blob => {
+                        if (revoked) return;
+                        blobUrl = URL.createObjectURL(blob);
+                        objectUrl = blobUrl;
+                    })
+                    .catch(() => { if (!revoked) objectUrl = target; });
             });
 
         return () => {
             revoked = true;
-            if (objectUrl?.startsWith("blob:")) URL.revokeObjectURL(objectUrl);
+            if (blobUrl) URL.revokeObjectURL(blobUrl);
         };
     });
 

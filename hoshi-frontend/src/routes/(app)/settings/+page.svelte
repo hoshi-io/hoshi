@@ -39,7 +39,7 @@
     import PageHeader from "@/components/common/PageHeader.svelte";
 
     let showSwitchProfile = $state(false);
-    let isDesktop = $state(false);
+    let isDesktop = $state(typeof matchMedia !== 'undefined' && matchMedia('(min-width: 768px)').matches);
     let activeTab = $state(page.url.searchParams.get('tab') || 'account');
     let isMobileDetail = $derived(page.url.searchParams.has('tab'));
 
@@ -187,8 +187,8 @@
 
     $effect(() => {
         if (isDesktop) {
-            layoutState.title = "Settings";
-            layoutState.showBack = true;
+            layoutState.title = i18n.t('settings.title');
+            layoutState.showBack = false;
             layoutState.backUrl = null;
             layoutState.headerAction = undefined;
         } else {
@@ -212,8 +212,8 @@
                 layoutState.headerAction = undefined;
             } else {
                 layoutState.title = i18n.t('settings.title');
-                layoutState.showBack = true;
-                layoutState.backUrl = '/';
+                layoutState.showBack = false;
+                layoutState.backUrl = null;
                 layoutState.headerAction = undefined;
             }
         }
@@ -243,7 +243,7 @@
     <title>{i18n.t('settings.title')}</title>
 </svelte:head>
 
-<main class="bg-background pb-6 md:pb-12 {isMobileDetail ? 'pt-[max(1.25rem,calc(var(--mobile-top-h,6rem)_-_6rem_+_0.75rem))] md:pt-12' : 'pt-[max(1rem,calc(var(--mobile-top-h,6rem)_-_6rem_+_0.75rem))] md:pt-20'} px-4 md:px-8 lg:pl-32 lg:pr-12 w-full max-w-[2000px] mx-auto {isMobileDetail ? 'space-y-0 md:space-y-8' : 'space-y-4 md:space-y-8'}">
+<main class="bg-background md:pb-24 lg:pb-12 {isMobileDetail ? 'pb-6' : 'pb-24'} {isMobileDetail ? 'pt-[max(1.25rem,calc(var(--mobile-top-h,6rem)_-_6rem_+_0.75rem))] md:pt-12' : 'pt-[max(1rem,calc(var(--mobile-top-h,6rem)_-_6rem_+_0.75rem))] md:pt-20'} px-4 md:px-8 lg:pl-32 lg:pr-12 w-full max-w-[2000px] mx-auto {isMobileDetail ? 'space-y-0 md:space-y-8' : 'space-y-4 md:space-y-8'}">
 
     <PageHeader title={i18n.t('settings.title')} />
 
@@ -273,7 +273,7 @@
                 <p class="text-sm font-bold animate-pulse">{i18n.t('settings.loading')}</p>
             </div>
         {:else}
-            <div in:fade={{ duration: 300 }} class="w-full">
+            <div in:fade={{ duration: isDesktop ? 300 : 0 }} class="w-full">
                 <Tabs.Root
                         value={activeTab}
                         onValueChange={(v) => {
@@ -335,7 +335,7 @@
                                 <img
                                         src="/chibi.png"
                                         alt="App Mascot"
-                                        class="max-w-full max-h-full object-scale-down [image-rendering:-webkit-optimize-contrast] hover:opacity-100 hover:-scale-x-105 hover:scale-y-105 transition-all duration-300 drop-shadow-sm -scale-x-100"
+                                        class="max-w-full max-h-full object-scale-down [image-rendering:-webkit-optimize-contrast] hover:opacity-100 transition-all duration-300 drop-shadow-sm"
                                 />
                             </div>
                         </div>
@@ -443,9 +443,12 @@
 <SwitchProfile bind:open={showSwitchProfile} />
 
 <style>
-    .nav-item {
-        animation: navIn 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-        animation-delay: calc(var(--i) * 28ms);
+    /* Not on phones: there the menu is the whole page, so it would only delay it. */
+    @media (min-width: 768px) {
+        .nav-item {
+            animation: navIn 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+            animation-delay: calc(var(--i) * 28ms);
+        }
     }
 
     @keyframes navIn {

@@ -4,6 +4,7 @@
     import type { ContentType } from "@/api/content/types";
     import { enabledContentTypes } from "@/utils/contentTypes";
     import { extensionsApi } from "@/api/extensions/extensions";
+    import { auth } from "@/stores/auth.svelte.js";
     import { i18n } from "@/stores/i18n.svelte.js";
     import { fade } from "svelte/transition";
     import { layoutState } from '@/stores/layout.svelte.js';
@@ -11,6 +12,8 @@
 
     import SearchFilters from "@/components/search/SearchFilters.svelte";
     import SearchSourceGrid from "@/components/search/SearchSourceGrid.svelte";
+    import SourcePicker from "@/components/search/SourcePicker.svelte";
+    import type { SelectSource } from "@/utils/searchSources";
     import * as Drawer from "@/components/ui/drawer";
     import { Input } from "@/components/ui/input";
     import { Button } from "@/components/ui/button";
@@ -27,7 +30,6 @@
     import { Skeleton } from "@/components/ui/skeleton";
 
     let isDrawerOpen = $state(false);
-    let isMobileSearchActive = $state(false);
     let extFiltersSchema = $state<Record<string, any>>({});
 
     let searchTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -40,16 +42,24 @@
     };
 
     $effect(() => {
-        layoutState.title = isMobileSearchActive ? "" : i18n.t('search.title');
+        // The search box takes the title's place in the mobile top bar.
+        layoutState.title = "";
         layoutState.showBack = false;
         layoutState.headerAction = mobileHeaderAction;
         return () => { layoutState.headerAction = undefined; };
     });
 
+    let started = false;
+
+    // The first search waits for the profile. After that, this runs again whenever the extension list
+    // or the settings load, and only searches if that changed the source.
     $effect(() => {
         const currentExts = searchState.availableExtensions;
+        if (!auth.user) return;
         untrack(() => {
+            let sourceChanged = false;
             if (searchState.searchMode === "extension" && (!searchState.selectedExtension || !currentExts.find(e => e.id === searchState.selectedExtension))) {
+                sourceChanged = true;
                 if (currentExts.length > 0) {
                     searchState.selectExtension(currentExts[0].id);
                 } else {
@@ -58,9 +68,8 @@
                 }
             }
 
-            if (!searchState.hasSearched) {
-                handleSearch();
-            }
+            if (sourceChanged || (!started && !searchState.hasSearched)) handleSearch();
+            started = true;
         });
     });
 
@@ -110,7 +119,7 @@
         handleSearch();
     };
 
-    const selectSource = (mode: "tracker" | "extension", extId: string = "", tracker: "anilist" | "mal" | "kitsu" | "simkl" | "shikimori" | "mangabaka" | "mangaupdates" = "anilist", isMobile = false) => {
+    const selectSource: SelectSource = (mode, extId, tracker = "anilist") => {
         searchState.searchMode = mode;
         if (mode === "extension") searchState.selectExtension(extId);
         else {
@@ -118,11 +127,13 @@
             if (searchState.tracker !== tracker) searchState.tags = [];
             searchState.tracker = tracker;
         }
-
-        if (!isMobile) {
-            handleSearch();
-        }
+        handleSearch();
     };
+
+    const hasFilters = $derived(
+        !!(searchState.status || searchState.genre || searchState.format || searchState.nsfw || searchState.tags.length) ||
+        Object.values(searchState.extFilterValues).some(v => Array.isArray(v) ? v.length > 0 : !!v)
+    );
 
     const clearQuery = () => {
         searchState.query = "";
@@ -135,101 +146,92 @@
 </svelte:head>
 
 {#snippet mobileHeaderAction()}
-    {#if isMobileSearchActive}
-        <div class="flex items-center gap-1 w-full pl-2" in:fade={{duration: 150}}>
-            <form onsubmit={(e) => { e.preventDefault(); handleSearch(); }} class="relative w-full group">
-                <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground focus-within:text-primary transition-colors" />
-                <Input
-                        id="mobile-search-input"
-                        type="text"
-                        placeholder={i18n.t('search.placeholder', { type: i18n.t(searchState.contentType).toLowerCase() })}
-                        class="pl-9 pr-3 h-9 text-sm rounded-sm border-none bg-muted/30 focus-visible:ring-1 focus-visible:ring-primary/50 w-full shadow-inner"
-                        bind:value={searchState.query}
-                        oninput={debouncedSearch}
-                />
-            </form>
-            <Button variant="ghost" size="icon" class="h-10 w-10 rounded-full shrink-0" onclick={() => {
-                isMobileSearchActive = false;
-                if(searchState.query.trim() === '') handleSearch();
-            }}>
-                <X class="w-[22px] h-[22px] text-foreground" />
-            </Button>
-        </div>
-    {:else}
-        <div class="flex items-center text-foreground gap-0.5" in:fade={{duration: 150}}>
-            <Button variant="ghost" size="icon" class="h-10 w-10 rounded-full hover:bg-muted/50" onclick={() => {
-                isMobileSearchActive = true;
-                setTimeout(() => document.getElementById('mobile-search-input')?.focus(), 50);
-            }}>
-                <Search class="w-[22px] h-[22px]" />
-            </Button>
+    <div class="flex w-full min-w-0 items-center gap-1 text-foreground" in:fade={{duration: 150}}>
+        <form
+                role="search"
+                class="relative min-w-0 flex-1"
+                onsubmit={(e) => {
+                    e.preventDefault();
+                    handleSearch();
+                    // Puts the keyboard away, so the results are visible.
+                    (document.activeElement as HTMLElement | null)?.blur();
+                }}
+        >
+            <Search class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+                    type="text"
+                    enterkeyhint="search"
+                    placeholder={i18n.t('search.placeholder')}
+                    aria-label={i18n.t('search.title')}
+                    class="h-10 rounded-sm border-none bg-muted pl-10 pr-10 shadow-none focus-visible:ring-1 focus-visible:ring-primary/50 dark:bg-muted"
+                    bind:value={searchState.query}
+                    oninput={debouncedSearch}
+            />
+            {#if searchState.query}
+                <button
+                        type="button"
+                        onclick={clearQuery}
+                        aria-label={i18n.t('search.clear')}
+                        class="absolute right-0 top-0 grid size-10 place-items-center text-muted-foreground"
+                >
+                    <X class="size-4" />
+                </button>
+            {/if}
+        </form>
 
-            <Drawer.Root bind:open={isDrawerOpen}>
-                <Drawer.Trigger>
-                    <Button variant="ghost" size="icon" class="h-10 w-10 rounded-full hover:bg-muted/50 relative">
-                        {#if searchState.searchMode === 'extension' || searchState.status || searchState.genre || searchState.tags.length > 0}
-                            <div class="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full"></div>
-                        {/if}
-                        <ListFilter class="w-[22px] h-[22px]" />
-                    </Button>
-                </Drawer.Trigger>
-                <Drawer.Content class="h-[85vh] rounded-t-2xl border-border/50">
-                    <div class="w-full h-full flex flex-col overflow-hidden">
-                        <div class="flex-1 p-6 overflow-y-auto hide-scrollbar flex flex-col gap-8 pb-6">
+        <Drawer.Root bind:open={isDrawerOpen}>
+            <Drawer.Trigger>
+                <Button variant="ghost" size="icon" class="h-10 w-10 rounded-sm hover:bg-muted/50 relative">
+                    {#if hasFilters}
+                        <div class="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full"></div>
+                    {/if}
+                    <ListFilter class="w-[22px] h-[22px]" />
+                </Button>
+            </Drawer.Trigger>
+            <Drawer.Content class="h-[85vh] rounded-t-2xl border-border/50">
+                <div class="w-full h-full flex flex-col overflow-hidden">
+                    <div class="flex-1 p-6 overflow-y-auto hide-scrollbar flex flex-col gap-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+                        <div class="flex items-center justify-between gap-3">
                             <h3 class="font-bold text-2xl tracking-tight flex items-center gap-2">
                                 <ListFilter class="w-5 h-5 text-primary" />
-                                {i18n.t('search.search_settings')}
+                                {i18n.t('search.filters')}
                             </h3>
-
-                            <div class="space-y-3">
-                                <h4 class="text-xs font-bold text-muted-foreground uppercase tracking-wider">{i18n.t('search.type')}</h4>
-                                <SegmentedControl
-                                        fluid
-                                        label={i18n.t('search.type')}
-                                        value={searchState.contentType}
-                                        options={enabledTypes.map(t => ({ value: t, label: i18n.t(`search.${t}`) }))}
-                                        onValueChange={(v) => { searchState.setContentType(v as ContentType); handleSearch(); }}
-                                />
-                            </div>
-
-                            <div class="space-y-3">
-                                <h4 class="text-xs font-bold text-muted-foreground uppercase tracking-wider">{i18n.t('search.source')}</h4>
-                                <SearchSourceGrid isMobile={true} availableExtensions={searchState.availableExtensions} onSelectSource={selectSource} />
-                            </div>
-
-                            <div class="space-y-3">
-                                <div class="flex items-center justify-between">
-                                    <h4 class="text-xs font-bold text-muted-foreground uppercase tracking-wider">{i18n.t('search.filters')}</h4>
-                                    <button onclick={clearFilters} class="text-xs font-semibold text-primary/80 hover:text-primary">{i18n.t('search.clear')}</button>
-                                </div>
-                                <SearchFilters
-                                        searchMode={searchState.searchMode}
-                                        tracker={searchState.tracker}
-                                        bind:status={searchState.status}
-                                        bind:genre={searchState.genre}
-                                        bind:format={searchState.format}
-                                        bind:nsfw={searchState.nsfw}
-                                        {extFiltersSchema}
-                                        bind:extFilterValues={searchState.extFilterValues}
-                                        onChange={handleSearch}
-                                        onClear={clearFilters}
-                                />
-                            </div>
+                            <button onclick={clearFilters} class="-mr-2 px-2 py-2 text-sm font-semibold text-primary/80 hover:text-primary">{i18n.t('search.clear')}</button>
                         </div>
 
-                        <div class="shrink-0 p-4 bg-background border-t border-border/40 pb-safe z-10">
-                            <Button class="w-full h-11 rounded-sm font-semibold" onclick={() => { handleSearch(); isDrawerOpen = false; }}>
-                                {i18n.t('search.apply_search')}
-                            </Button>
+                        <div class="space-y-4">
+                            <SegmentedControl
+                                    fluid
+                                    label={i18n.t('search.type')}
+                                    value={searchState.contentType}
+                                    options={enabledTypes.map(t => ({ value: t, label: i18n.t(`search.${t}`) }))}
+                                    onValueChange={(v) => { searchState.setContentType(v as ContentType); handleSearch(); }}
+                            />
+                            <SearchSourceGrid isMobile={true} availableExtensions={searchState.availableExtensions} onSelectSource={selectSource} />
+                        </div>
+
+                        <div class="space-y-3">
+                            <SearchFilters
+                                    searchMode={searchState.searchMode}
+                                    tracker={searchState.tracker}
+                                    bind:status={searchState.status}
+                                    bind:genre={searchState.genre}
+                                    bind:format={searchState.format}
+                                    bind:nsfw={searchState.nsfw}
+                                    {extFiltersSchema}
+                                    bind:extFilterValues={searchState.extFilterValues}
+                                    onChange={handleSearch}
+                                    onClear={clearFilters}
+                            />
                         </div>
                     </div>
-                </Drawer.Content>
-            </Drawer.Root>
-        </div>
-    {/if}
+                </div>
+            </Drawer.Content>
+        </Drawer.Root>
+    </div>
 {/snippet}
 
-<div class="bg-background px-4 md:px-8 lg:pl-32 lg:pr-12 lg:pt-20 w-full max-w-[2000px] mx-auto space-y-10 pt-[max(1.25rem,calc(var(--mobile-top-h,6rem)_-_6rem_+_0.75rem))]">
+<div class="bg-background px-4 md:px-8 lg:pl-32 lg:pr-12 lg:pt-20 w-full max-w-[2000px] mx-auto space-y-10 pt-[max(0.5rem,calc(var(--mobile-top-h,6rem)_-_6rem_+_0.75rem))]">
     <section class="flex flex-col lg:flex-row gap-8 lg:gap-10 w-full items-start">
 
         <aside class="hidden lg:flex flex-col gap-5 w-[280px] shrink-0 sticky top-18 max-h-[calc(100vh-6rem)] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden select-none">
@@ -239,7 +241,7 @@
                     <Input
                             type="text"
                             placeholder={i18n.t('search.placeholder', { type: i18n.t(searchState.contentType).toLowerCase() })}
-                            class="pl-9 pr-9 h-10 text-sm rounded-md border border-border/40 bg-muted/10 focus-visible:ring-1 focus-visible:ring-primary/50 w-full shadow-sm"
+                            class="pl-9 pr-9 h-10 text-sm rounded-sm border border-input bg-muted/50 focus-visible:ring-1 focus-visible:ring-primary/50 w-full shadow-sm"
                             bind:value={searchState.query}
                             oninput={debouncedSearch}
                     />
@@ -313,7 +315,22 @@
             </div>
         </aside>
 
-        <div class="flex-1 min-w-0 w-full flex flex-col gap-6">
+        <div class="flex-1 min-w-0 w-full flex flex-col gap-5">
+            <!-- On desktop the sidebar has both. -->
+            <div class="flex w-full items-center gap-2 lg:hidden">
+                <SourcePicker onSelectSource={selectSource} class={enabledTypes.length > 1 ? 'max-w-[42%] shrink-0' : ''} />
+                {#if enabledTypes.length > 1}
+                    <SegmentedControl
+                            compact
+                            class="min-w-0"
+                            label={i18n.t('search.type')}
+                            value={searchState.contentType}
+                            options={enabledTypes.map(t => ({ value: t, label: i18n.t(`search.${t}`) }))}
+                            onValueChange={(v) => { searchState.setContentType(v as ContentType); handleSearch(); }}
+                    />
+                {/if}
+            </div>
+
             <div class="w-full">
                 {#if searchState.isLoading && searchState.page === 1}
                     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 3xl:grid-cols-8 gap-x-4 gap-y-6 md:gap-x-5 md:gap-y-8">
