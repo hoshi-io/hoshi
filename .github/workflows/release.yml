@@ -84,12 +84,39 @@ jobs:
               librsvg2-dev \
               libmpv-dev
 
+      # Upstream deletes its builds after 30 days, so the first run of each version saves a copy
+      # in our "mpv-windows" prerelease and later runs use that.
       - name: Setup mpv for Windows
         if: matrix.os == 'windows-latest'
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MPV_TAG: 2026-12-20-ec87451370
+          MPV_FILE: mpv-dev-lgpl-x86_64-20261220-git-ec87451370.7z
+          MPV_SHA256: 6b21e1873a82c0957cb10b94226cf5854122330ade171d3bffc82da6ec5688f8
         run: |
-          curl -sL "https://github.com/zhongfly/mpv-winbuild/releases/download/2026-12-20-ec87451370/mpv-dev-lgpl-x86_64-20261220-git-ec87451370.7z" -o mpv-dev.7z
-          7z x mpv-dev.7z -oext_mpv
+          MIRROR=mpv-windows
+          check() { echo "$MPV_SHA256 *$MPV_FILE" | sha256sum -c -; }
+
+          if gh release download "$MIRROR" --repo "$GITHUB_REPOSITORY" --pattern "$MPV_FILE"; then
+            check
+          else
+            echo "No copy yet, downloading from upstream"
+            curl -fsSL --retry 3 -o "$MPV_FILE" \
+              "https://github.com/zhongfly/mpv-winbuild/releases/download/$MPV_TAG/$MPV_FILE"
+            check
+
+            # Failing to save the copy shouldn't stop the release.
+            {
+              gh release view "$MIRROR" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 ||
+                gh release create "$MIRROR" --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
+                  --title "mpv for Windows (build dependency)" \
+                  --notes "Used by the release workflow, not a Hoshi release. Unmodified builds from https://github.com/zhongfly/mpv-winbuild"
+              gh release upload "$MIRROR" "$MPV_FILE" --repo "$GITHUB_REPOSITORY"
+            } || echo "::warning::Could not save a copy of $MPV_FILE"
+          fi
+
+          7z x "$MPV_FILE" -oext_mpv
           mkdir -p hoshi-app/mpv-windows
           mv ext_mpv/libmpv.dll.a hoshi-app/mpv-windows/mpv.lib
           mv ext_mpv/libmpv-2.dll hoshi-app/mpv-windows/
