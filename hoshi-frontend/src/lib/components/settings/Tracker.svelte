@@ -82,7 +82,7 @@
                     items={mergeStrategies}
                     bind:value={config.mergeStrategy}
                     onValueChange={onSave}
-                    placeholder="Select strategy..."
+                    placeholder={i18n.t('settings.trackers_section.select_strategy')}
                     class="h-11 rounded-sm bg-muted/50 border-input hover:bg-muted font-medium text-sm text-foreground transition-colors"
             />
         </div>
@@ -145,7 +145,7 @@
                                         {#if tracker.syncEnabled !== null}
                                             <span class="inline-flex items-center gap-2.5 ml-1 px-2 py-0.5 rounded-lg text-[11px] text-foreground font-medium">
                                                 <Settings2 class="h-3 w-3 text-muted-foreground/80" />
-                                                <span>Sync</span>
+                                                <span>{i18n.t('list.sync.title')}</span>
                                                 <div class="ml-1 flex items-center">
                                                     <Switch
                                                             id={`sync-${tracker.name}`}
@@ -175,7 +175,7 @@
                             {#if tracker.connected}
                                 {#if tracker.profileUrl}
                                     <Button variant="ghost" size="icon" class="text-muted-foreground hover:text-foreground rounded-sm h-10 w-10 border border-border/40 bg-muted/5"
-                                            onclick={() => openUrl(tracker.profileUrl!)} title="View Profile">
+                                            onclick={() => openUrl(tracker.profileUrl!)} title={i18n.t('settings.trackers_section.view_profile')}>
                                         <ExternalLink class="h-4 w-4" />
                                     </Button>
                                 {/if}

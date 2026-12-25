@@ -1,5 +1,6 @@
 {
   "layout": {
+    "desktop_layout": "Desktop layout",
     "home": "Home",
     "search": "Search",
     "list": "List",
@@ -265,6 +266,11 @@
     "status": "Status",
 
     "modal": {
+      "confirm_again": "Press again to confirm",
+      "conflicts": "Conflicts",
+      "field": "Field",
+      "merged": "Merged",
+      "used": "used",
       "episodes": "Episodes",
       "chapters": "Chapters",
       "watching": "Watching",
@@ -505,6 +511,13 @@
     "showing_my_list": "Showing only my list"
   },
   "search": {
+    "gender_bender": "Gender Bender",
+    "harem": "Harem",
+    "mature": "Mature",
+    "school_life": "School Life",
+    "shoujo_ai": "Shoujo Ai",
+    "shounen_ai": "Shounen Ai",
+    "yaoi": "Yaoi",
     "title": "Search",
     "filter_tags": "Filter tags",
     "placeholder": "search...",
@@ -685,6 +698,15 @@
     "stream_load_failed": "The stream couldn't be loaded."
   },
   "content": {
+    "error": "Error",
+    "relation_tree": {
+      "zoom_in": "Zoom in",
+      "zoom_out": "Zoom out",
+      "recenter": "Recenter",
+      "partial": "Some relations may be missing, to avoid being rate limited.",
+      "building": "Building relation tree...",
+      "failed": "Could not load the relation tree."
+    },
     "details": "Details",
     "episode_in": "Episode {{num}} in {{time}}",
     "resume": "Resume",
@@ -806,6 +828,8 @@
   },
 
   "settings": {
+    "version": "Version",
+    "save_failed": "Failed to update preferences",
     "title": "Settings",
     "preferences": "Preferences",
     "loading": "loading",
@@ -887,6 +911,8 @@
     },
 
     "trackers_section": {
+      "select_strategy": "Select strategy...",
+      "view_profile": "View profile",
       "token_required": "An access token is required to connect.",
       "connected_successfully": "{{name}} connected successfully!",
       "trackers_title": "Trackers",
@@ -958,6 +984,9 @@
     },
 
     "ui_section": {
+      "theme_light": "Light",
+      "theme_dark": "Dark",
+      "custom_color": "Custom color",
       "interface_desc": "Customize the appearance and behavior of the interface.",
       "title_language": "Title Language",
       "title_language_desc": "Select how you prefer to see content names in the application.",

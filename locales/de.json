@@ -1,5 +1,6 @@
 {
   "layout": {
+    "desktop_layout": "Desktop-Layout",
     "home": "Startseite",
     "search": "Suche",
     "list": "Liste",
@@ -257,6 +258,11 @@
     "clear_all": "Alles löschen",
     "status": "Status",
     "modal": {
+      "confirm_again": "Zum Bestätigen erneut drücken",
+      "conflicts": "Konflikte",
+      "field": "Feld",
+      "merged": "Ergebnis",
+      "used": "verwendet",
       "episodes": "Episoden",
       "chapters": "Kapitel",
       "watching": "Schaut gerade",
@@ -494,6 +500,13 @@
     "showing_my_list": "Nur meine Liste wird angezeigt"
   },
   "search": {
+    "gender_bender": "Gender Bender",
+    "harem": "Harem",
+    "mature": "Für Erwachsene",
+    "school_life": "Schulleben",
+    "shoujo_ai": "Shoujo Ai",
+    "shounen_ai": "Shounen Ai",
+    "yaoi": "Yaoi",
     "title": "Suche",
     "filter_tags": "Tags filtern",
     "placeholder": "Suchen...",
@@ -669,6 +682,15 @@
     "stream_load_failed": "Der Stream konnte nicht geladen werden."
   },
   "content": {
+    "error": "Fehler",
+    "relation_tree": {
+      "zoom_in": "Vergrößern",
+      "zoom_out": "Verkleinern",
+      "recenter": "Zentrieren",
+      "partial": "Einige Beziehungen fehlen möglicherweise, um Anfragelimits zu vermeiden.",
+      "building": "Beziehungsbaum wird erstellt...",
+      "failed": "Der Beziehungsbaum konnte nicht geladen werden."
+    },
     "details": "Details",
     "episode_in": "Episode {{num}} in {{time}}",
     "resume": "Fortsetzen",
@@ -788,6 +810,8 @@
     "page_setup": "Richtet ein"
   },
   "settings": {
+    "version": "Version",
+    "save_failed": "Einstellungen konnten nicht aktualisiert werden",
     "title": "Einstellungen",
     "preferences": "Präferenzen",
     "loading": "Lädt...",
@@ -866,6 +890,8 @@
       "confirm_delete": "Löschen bestätigen"
     },
     "trackers_section": {
+      "select_strategy": "Strategie auswählen...",
+      "view_profile": "Profil anzeigen",
       "token_required": "Ein Zugriffs-Token ist zum Verbinden erforderlich.",
       "connected_successfully": "{{name}} erfolgreich verbunden!",
       "trackers_title": "Tracker",
@@ -935,6 +961,9 @@
       "cancel": "Abbrechen"
     },
     "ui_section": {
+      "theme_light": "Hell",
+      "theme_dark": "Dunkel",
+      "custom_color": "Eigene Farbe",
       "interface_desc": "Passe das Erscheinungsbild und Verhalten der Benutzeroberfläche an.",
       "title_language": "Titelsprache",
       "title_language_desc": "Wähle, wie Titel in der App angezeigt werden sollen.",

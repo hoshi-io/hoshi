@@ -1,5 +1,6 @@
 {
   "layout": {
+    "desktop_layout": "Masaüstü düzeni",
     "home": "Ana Sayfa",
     "search": "Ara",
     "list": "Liste",
@@ -257,6 +258,11 @@
     "clear_all": "Hepsini temizle",
     "status": "Durum",
     "modal": {
+      "confirm_again": "Onaylamak için tekrar bas",
+      "conflicts": "Çakışmalar",
+      "field": "Alan",
+      "merged": "Birleştirilmiş",
+      "used": "kullanıldı",
       "episodes": "Bölümler",
       "chapters": "Bölümler",
       "watching": "İzliyor",
@@ -494,6 +500,13 @@
     "showing_my_list": "Yalnızca listem gösteriliyor"
   },
   "search": {
+    "gender_bender": "Cinsiyet Değişimi",
+    "harem": "Harem",
+    "mature": "Yetişkin",
+    "school_life": "Okul Hayatı",
+    "shoujo_ai": "Shoujo Ai",
+    "shounen_ai": "Shounen Ai",
+    "yaoi": "Yaoi",
     "title": "Ara",
     "filter_tags": "Etiketleri filtrele",
     "placeholder": "ara...",
@@ -669,6 +682,15 @@
     "stream_load_failed": "Yayın yüklenemedi."
   },
   "content": {
+    "error": "Hata",
+    "relation_tree": {
+      "zoom_in": "Yakınlaştır",
+      "zoom_out": "Uzaklaştır",
+      "recenter": "Ortala",
+      "partial": "İstek sınırına takılmamak için bazı ilişkiler eksik olabilir.",
+      "building": "İlişki ağacı oluşturuluyor...",
+      "failed": "İlişki ağacı yüklenemedi."
+    },
     "details": "Detaylar",
     "episode_in": "{{time}} içinde {{num}}. bölüm",
     "resume": "Devam Et",
@@ -788,6 +810,8 @@
     "page_setup": "Kurulum yapıyor"
   },
   "settings": {
+    "version": "Sürüm",
+    "save_failed": "Tercihler güncellenemedi",
     "title": "Ayarlar",
     "preferences": "Tercihler",
     "loading": "yükleniyor",
@@ -866,6 +890,8 @@
       "confirm_delete": "Silmeyi Onayla"
     },
     "trackers_section": {
+      "select_strategy": "Strateji seç...",
+      "view_profile": "Profili görüntüle",
       "token_required": "Bağlanmak için bir erişim belirteci (token) gereklidir.",
       "connected_successfully": "{{name}} başarıyla bağlandı!",
       "trackers_title": "Takipçiler",
@@ -935,6 +961,9 @@
       "cancel": "İptal"
     },
     "ui_section": {
+      "theme_light": "Açık",
+      "theme_dark": "Koyu",
+      "custom_color": "Özel renk",
       "interface_desc": "Arayüzün görünümünü ve davranışını özelleştirin.",
       "title_language": "Başlık Dili",
       "title_language_desc": "Uygulamadaki içerik adlarını nasıl görmek istediğinizi seçin.",

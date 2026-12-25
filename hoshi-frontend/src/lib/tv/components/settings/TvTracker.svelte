@@ -204,9 +204,9 @@
                         {#if tracker.connected}
                             {#if tracker.syncEnabled !== null}
                                 <div class="flex items-center gap-3 text-sm font-semibold">
-                                    <span>Sync</span>
+                                    <span>{i18n.t('list.sync.title')}</span>
                                     <TvSwitch
-                                            label={`Sync ${tracker.displayName}`}
+                                            label={`${i18n.t('list.sync.title')} ${tracker.displayName}`}
                                             checked={tracker.syncEnabled}
                                             onchange={(v) => connections.toggleSync(tracker.name, v)}
                                     />

@@ -1,5 +1,6 @@
 {
   "layout": {
+    "desktop_layout": "桌面版版面",
     "home": "首頁",
     "search": "搜尋",
     "list": "清單",
@@ -257,6 +258,11 @@
     "clear_all": "清除全部",
     "status": "狀態",
     "modal": {
+      "confirm_again": "再按一次確認",
+      "conflicts": "衝突",
+      "field": "欄位",
+      "merged": "合併結果",
+      "used": "已採用",
       "episodes": "集數",
       "chapters": "話數",
       "watching": "觀看中",
@@ -494,6 +500,13 @@
     "showing_my_list": "正在僅顯示我的清單"
   },
   "search": {
+    "gender_bender": "性轉",
+    "harem": "後宮",
+    "mature": "成人",
+    "school_life": "校園生活",
+    "shoujo_ai": "少女愛",
+    "shounen_ai": "少年愛",
+    "yaoi": "耽美",
     "title": "搜尋",
     "filter_tags": "篩選標籤",
     "placeholder": "搜尋...",
@@ -669,6 +682,15 @@
     "stream_load_failed": "無法載入串流。"
   },
   "content": {
+    "error": "錯誤",
+    "relation_tree": {
+      "zoom_in": "放大",
+      "zoom_out": "縮小",
+      "recenter": "置中",
+      "partial": "為避免觸發請求限制，部分關聯可能不會顯示。",
+      "building": "正在產生關係圖...",
+      "failed": "無法載入關係圖。"
+    },
     "details": "詳情",
     "episode_in": "{{time}} 後播出第 {{num}} 集",
     "resume": "繼續觀看",
@@ -788,6 +810,8 @@
     "page_setup": "正在設定"
   },
   "settings": {
+    "version": "版本",
+    "save_failed": "無法更新偏好設定",
     "title": "設定",
     "preferences": "偏好設置",
     "loading": "載入中",
@@ -866,6 +890,8 @@
       "confirm_delete": "確認刪除"
     },
     "trackers_section": {
+      "select_strategy": "選擇策略...",
+      "view_profile": "查看個人檔案",
       "token_required": "連線需要存取權杖 (Access Token)。",
       "connected_successfully": "{{name}} 連線成功！",
       "trackers_title": "追蹤器",
@@ -935,6 +961,9 @@
       "cancel": "取消"
     },
     "ui_section": {
+      "theme_light": "淺色",
+      "theme_dark": "深色",
+      "custom_color": "自訂顏色",
       "interface_desc": "自訂介面的外觀與行為。",
       "title_language": "標題語言",
       "title_language_desc": "選擇您在應用程式中看到的名稱格式。",

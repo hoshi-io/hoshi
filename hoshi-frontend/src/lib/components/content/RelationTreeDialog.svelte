@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { i18n } from '@/stores/i18n.svelte.js';
     import * as Dialog from '@/components/ui/dialog/index';
     import { Button } from '@/components/ui/button';
     import Network from 'phosphor-svelte/lib/TreeStructureIcon';
@@ -22,7 +23,7 @@
             try {
                 graph = await contentApi.get_relation_tree(cid);
             } catch (e) {
-                error = 'Could not load the relation tree.';
+                error = i18n.t('content.relation_tree.failed');
                 console.error(e);
             } finally {
                 loading = false;
@@ -44,7 +45,7 @@
             {#if loading}
                 <div class="flex h-full items-center justify-center text-muted-foreground gap-2">
                     <Loader2 class="size-4 animate-spin" />
-                    Building relation tree...
+                    {i18n.t('content.relation_tree.building')}
                 </div>
             {:else if error}
                 <div class="flex h-full items-center justify-center text-destructive text-sm">

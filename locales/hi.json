@@ -1,5 +1,6 @@
 {
   "layout": {
+    "desktop_layout": "डेस्कटॉप लेआउट",
     "home": "होम",
     "search": "खोजें",
     "list": "सूची",
@@ -257,6 +258,11 @@
     "clear_all": "सब साफ करें",
     "status": "स्थिति",
     "modal": {
+      "confirm_again": "पुष्टि के लिए फिर से दबाएँ",
+      "conflicts": "टकराव",
+      "field": "फ़ील्ड",
+      "merged": "मर्ज किया गया",
+      "used": "इस्तेमाल हुआ",
       "episodes": "एपिसोड",
       "chapters": "अध्याय",
       "watching": "देख रहे हैं",
@@ -494,6 +500,13 @@
     "showing_my_list": "सिर्फ़ मेरी सूची दिखाई जा रही है"
   },
   "search": {
+    "gender_bender": "जेंडर बेंडर",
+    "harem": "हरम",
+    "mature": "वयस्क",
+    "school_life": "स्कूल जीवन",
+    "shoujo_ai": "शोजो आई",
+    "shounen_ai": "शोनेन आई",
+    "yaoi": "याओई",
     "title": "खोजें",
     "filter_tags": "टैग फ़िल्टर करें",
     "placeholder": "खोजें...",
@@ -669,6 +682,15 @@
     "stream_load_failed": "स्ट्रीम लोड नहीं हो सकी।"
   },
   "content": {
+    "error": "त्रुटि",
+    "relation_tree": {
+      "zoom_in": "ज़ूम इन",
+      "zoom_out": "ज़ूम आउट",
+      "recenter": "फिर से केंद्र में लाएँ",
+      "partial": "अनुरोध सीमा से बचने के लिए कुछ संबंध छूट सकते हैं।",
+      "building": "संबंधों का ट्री बनाया जा रहा है...",
+      "failed": "संबंधों का ट्री लोड नहीं हो सका।"
+    },
     "details": "विवरण",
     "episode_in": "{{time}} में एपिसोड {{num}}",
     "resume": "जारी रखें",
@@ -788,6 +810,8 @@
     "page_setup": "सेटअप कर रहे हैं"
   },
   "settings": {
+    "version": "संस्करण",
+    "save_failed": "प्राथमिकताएँ अपडेट नहीं हो सकीं",
     "title": "सेटिंग्स",
     "preferences": "प्राथमिकताएं",
     "loading": "लोड हो रहा है",
@@ -866,6 +890,8 @@
       "confirm_delete": "हटाने की पुष्टि करें"
     },
     "trackers_section": {
+      "select_strategy": "रणनीति चुनें...",
+      "view_profile": "प्रोफ़ाइल देखें",
       "token_required": "कनेक्ट करने के लिए एक एक्सेस टोकन आवश्यक है।",
       "connected_successfully": "{{name}} सफलतापूर्वक कनेक्ट हो गया!",
       "trackers_title": "ट्रैकर्स",
@@ -935,6 +961,9 @@
       "cancel": "रद्द करें"
     },
     "ui_section": {
+      "theme_light": "लाइट",
+      "theme_dark": "डार्क",
+      "custom_color": "कस्टम रंग",
       "interface_desc": "इंटरफ़ेस की दिखावट और व्यवहार को कस्टमाइज़ करें।",
       "title_language": "शीर्षक की भाषा",
       "title_language_desc": "चुनें कि आप एप्लिकेशन में सामग्री के नाम कैसे देखना पसंद करते हैं।",

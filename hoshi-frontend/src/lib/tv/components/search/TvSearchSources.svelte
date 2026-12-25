@@ -11,6 +11,7 @@
 </script>
 
 <script lang="ts">
+    import { i18n } from '@/stores/i18n.svelte.js';
     import Plug from 'phosphor-svelte/lib/PlugIcon';
     import Check from 'phosphor-svelte/lib/CheckIcon';
     import Database from 'phosphor-svelte/lib/DatabaseIcon';
@@ -55,7 +56,7 @@
 <div class="space-y-6">
     <div class="space-y-1">
         <h3 class="mb-1 flex items-center gap-2 px-1 text-sm font-bold uppercase tracking-wider text-muted-foreground">
-            <Database class="size-4" /> Trackers
+            <Database class="size-4" /> {i18n.t('content.trackers')}
         </h3>
 
         {#each TRACKERS as t (t.id)}
@@ -80,7 +81,7 @@
     {#if sortedExtensions.length > 0}
         <div class="space-y-1">
             <h3 class="mb-1 flex items-center gap-2 px-1 text-sm font-bold uppercase tracking-wider text-muted-foreground">
-                <Blocks class="size-4" /> Extensions
+                <Blocks class="size-4" /> {i18n.t('content.extensions')}
             </h3>
 
             {#each sortedExtensions as ext (ext.id)}

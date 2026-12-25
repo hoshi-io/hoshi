@@ -123,7 +123,7 @@
                         />
                         <iframe
                                 src="https://www.youtube.com/embed/{trailerId}?autoplay=1&mute=1&controls=0&loop=1&playlist={trailerId}&enablejsapi=1&rel=0&modestbranding=1"
-                                title="Trailer"
+                                title={i18n.t('home.hero.trailer')}
                                 class="w-[115vw] h-[115vh] min-w-[1920px] min-h-[1080px] object-cover pointer-events-none transition-[filter,transform] duration-500 {shouldBlur ? 'blur-2xl scale-110' : ''}"
                                 frameborder="0"
                                 allow="autoplay; fullscreen; picture-in-picture"

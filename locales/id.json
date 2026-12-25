@@ -1,5 +1,6 @@
 {
   "layout": {
+    "desktop_layout": "Tata letak desktop",
     "home": "Beranda",
     "search": "Cari",
     "list": "Daftar",
@@ -257,6 +258,11 @@
     "clear_all": "Hapus semua",
     "status": "Status",
     "modal": {
+      "confirm_again": "Tekan lagi untuk konfirmasi",
+      "conflicts": "Konflik",
+      "field": "Bidang",
+      "merged": "Digabung",
+      "used": "dipakai",
       "episodes": "Episode",
       "chapters": "Bab",
       "watching": "Menonton",
@@ -494,6 +500,13 @@
     "showing_my_list": "Menampilkan hanya daftar saya"
   },
   "search": {
+    "gender_bender": "Gender Bender",
+    "harem": "Harem",
+    "mature": "Dewasa",
+    "school_life": "Kehidupan Sekolah",
+    "shoujo_ai": "Shoujo Ai",
+    "shounen_ai": "Shounen Ai",
+    "yaoi": "Yaoi",
     "title": "Cari",
     "filter_tags": "Filter tag",
     "placeholder": "cari...",
@@ -669,6 +682,15 @@
     "stream_load_failed": "Stream tidak dapat dimuat."
   },
   "content": {
+    "error": "Kesalahan",
+    "relation_tree": {
+      "zoom_in": "Perbesar",
+      "zoom_out": "Perkecil",
+      "recenter": "Pusatkan",
+      "partial": "Sebagian relasi mungkin tidak tampil, agar tidak terkena batas permintaan.",
+      "building": "Membuat pohon relasi...",
+      "failed": "Tidak dapat memuat pohon relasi."
+    },
     "details": "Detail",
     "episode_in": "Episode {{num}} dalam {{time}}",
     "resume": "Lanjutkan",
@@ -788,6 +810,8 @@
     "page_setup": "Menyiapkan"
   },
   "settings": {
+    "version": "Versi",
+    "save_failed": "Gagal memperbarui preferensi",
     "title": "Pengaturan",
     "preferences": "Preferensi",
     "loading": "memuat",
@@ -866,6 +890,8 @@
       "confirm_delete": "Konfirmasi Hapus"
     },
     "trackers_section": {
+      "select_strategy": "Pilih strategi...",
+      "view_profile": "Lihat profil",
       "token_required": "Token akses diperlukan untuk menghubungkan.",
       "connected_successfully": "{{name}} berhasil terhubung!",
       "trackers_title": "Pelacak (Trackers)",
@@ -935,6 +961,9 @@
       "cancel": "Batal"
     },
     "ui_section": {
+      "theme_light": "Terang",
+      "theme_dark": "Gelap",
+      "custom_color": "Warna khusus",
       "interface_desc": "Sesuaikan tampilan dan perilaku antarmuka.",
       "title_language": "Bahasa Judul",
       "title_language_desc": "Pilih bagaimana Anda ingin melihat nama konten di aplikasi.",

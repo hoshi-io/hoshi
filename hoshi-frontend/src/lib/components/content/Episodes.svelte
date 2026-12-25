@@ -93,7 +93,7 @@
                         playOnHover
                         href={row.href}
                         image={row.thumbnail}
-                        alt={row.title ?? `EP ${row.number}`}
+                        alt={row.title ?? `${i18n.t('content.eps_short')} ${row.number}`}
                         episode={row.label}
                         episodeTitle={row.title}
                         tag={row.tag}

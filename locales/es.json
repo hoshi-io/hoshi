@@ -1,5 +1,6 @@
 {
   "layout": {
+    "desktop_layout": "Diseño de escritorio",
     "home": "Inicio",
     "search": "Buscar",
     "list": "Lista",
@@ -257,6 +258,11 @@
     "clear_all": "Limpiar",
     "status": "Estado",
     "modal": {
+      "confirm_again": "Pulsa otra vez para confirmar",
+      "conflicts": "Conflictos",
+      "field": "Campo",
+      "merged": "Combinado",
+      "used": "usado",
       "episodes": "Episodios",
       "chapters": "Capítulos",
       "watching": "Viendo",
@@ -494,6 +500,13 @@
     "showing_my_list": "Mostrando solo mi lista"
   },
   "search": {
+    "gender_bender": "Cambio de género",
+    "harem": "Harem",
+    "mature": "Maduro",
+    "school_life": "Vida escolar",
+    "shoujo_ai": "Shoujo Ai",
+    "shounen_ai": "Shounen Ai",
+    "yaoi": "Yaoi",
     "title": "Búsqueda",
     "filter_tags": "Filtrar etiquetas",
     "placeholder": "Buscar...",
@@ -669,6 +682,15 @@
     "stream_load_failed": "No se pudo cargar el stream."
   },
   "content": {
+    "error": "Error",
+    "relation_tree": {
+      "zoom_in": "Acercar",
+      "zoom_out": "Alejar",
+      "recenter": "Centrar",
+      "partial": "Puede que falten relaciones, para no superar el límite de peticiones.",
+      "building": "Creando el árbol de relaciones...",
+      "failed": "No se pudo cargar el árbol de relaciones."
+    },
     "details": "Detalles",
     "episode_in": "Episodio {{num}} en {{time}}",
     "resume": "Reanudar",
@@ -788,6 +810,8 @@
     "page_setup": "Configurando"
   },
   "settings": {
+    "version": "Versión",
+    "save_failed": "No se pudieron actualizar las preferencias",
     "title": "Configuración",
     "preferences": "Preferencias",
     "loading": "cargando",
@@ -866,6 +890,8 @@
       "confirm_delete": "Confirmar eliminación"
     },
     "trackers_section": {
+      "select_strategy": "Elige una estrategia...",
+      "view_profile": "Ver perfil",
       "token_required": "Se requiere un token de acceso para conectar.",
       "connected_successfully": "¡{{name}} conectado con éxito!",
       "trackers_title": "Trackers",
@@ -935,6 +961,9 @@
       "cancel": "cancelar"
     },
     "ui_section": {
+      "theme_light": "Claro",
+      "theme_dark": "Oscuro",
+      "custom_color": "Color personalizado",
       "interface_desc": "Personaliza el diseño y el comportamiento visual de tu aplicación.",
       "title_language": "Idioma de los títulos",
       "title_language_desc": "Selecciona cómo prefieres ver los nombres de las obras en la aplicación.",

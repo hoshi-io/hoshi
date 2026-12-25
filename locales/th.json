@@ -1,5 +1,6 @@
 {
   "layout": {
+    "desktop_layout": "เลย์เอาต์เดสก์ท็อป",
     "home": "หน้าแรก",
     "search": "ค้นหา",
     "list": "รายการ",
@@ -257,6 +258,11 @@
     "clear_all": "ล้างทั้งหมด",
     "status": "สถานะ",
     "modal": {
+      "confirm_again": "กดอีกครั้งเพื่อยืนยัน",
+      "conflicts": "ข้อขัดแย้ง",
+      "field": "ช่อง",
+      "merged": "รวมแล้ว",
+      "used": "ใช้ค่านี้",
       "episodes": "ตอน",
       "chapters": "ตอน",
       "watching": "กำลังดู",
@@ -494,6 +500,13 @@
     "showing_my_list": "กำลังแสดงเฉพาะรายการของฉัน"
   },
   "search": {
+    "gender_bender": "สลับเพศ",
+    "harem": "ฮาเร็ม",
+    "mature": "ผู้ใหญ่",
+    "school_life": "ชีวิตในโรงเรียน",
+    "shoujo_ai": "โชโจไอ",
+    "shounen_ai": "โชเน็นไอ",
+    "yaoi": "ยาโออิ",
     "title": "ค้นหา",
     "filter_tags": "กรองแท็ก",
     "placeholder": "ค้นหา...",
@@ -669,6 +682,15 @@
     "stream_load_failed": "ไม่สามารถโหลดสตรีมได้"
   },
   "content": {
+    "error": "ข้อผิดพลาด",
+    "relation_tree": {
+      "zoom_in": "ซูมเข้า",
+      "zoom_out": "ซูมออก",
+      "recenter": "จัดกึ่งกลาง",
+      "partial": "ความสัมพันธ์บางส่วนอาจไม่แสดง เพื่อไม่ให้เกินขีดจำกัดคำขอ",
+      "building": "กำลังสร้างแผนผังความสัมพันธ์...",
+      "failed": "ไม่สามารถโหลดแผนผังความสัมพันธ์ได้"
+    },
     "details": "รายละเอียด",
     "episode_in": "ตอนที่ {{num}} ในอีก {{time}}",
     "resume": "เล่นต่อ",
@@ -788,6 +810,8 @@
     "page_setup": "กำลังตั้งค่า"
   },
   "settings": {
+    "version": "เวอร์ชัน",
+    "save_failed": "อัปเดตการตั้งค่าไม่สำเร็จ",
     "title": "ตั้งค่า",
     "preferences": "ความชอบ",
     "loading": "กำลังโหลด",
@@ -866,6 +890,8 @@
       "confirm_delete": "ยืนยันการลบ"
     },
     "trackers_section": {
+      "select_strategy": "เลือกวิธี...",
+      "view_profile": "ดูโปรไฟล์",
       "token_required": "จำเป็นต้องใช้ Access Token เพื่อเชื่อมต่อ",
       "connected_successfully": "เชื่อมต่อ {{name}} สำเร็จแล้ว!",
       "trackers_title": "ตัวติดตาม",
@@ -935,6 +961,9 @@
       "cancel": "ยกเลิก"
     },
     "ui_section": {
+      "theme_light": "สว่าง",
+      "theme_dark": "มืด",
+      "custom_color": "สีที่กำหนดเอง",
       "interface_desc": "ปรับแต่งลักษณะและการทำงานของอินเทอร์เฟซ",
       "title_language": "ภาษาของชื่อเรื่อง",
       "title_language_desc": "เลือกรูปแบบที่คุณต้องการดูชื่อเนื้อหาในแอป",

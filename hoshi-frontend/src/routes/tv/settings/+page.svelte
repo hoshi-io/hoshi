@@ -93,7 +93,7 @@
             await appConfig.update(appConfig.data);
         } catch (err) {
             console.error(err);
-            toast.error('Failed to update preferences');
+            toast.error(i18n.t('settings.save_failed'));
         }
     }
 </script>
@@ -132,7 +132,7 @@
 
                 {#if appVersion}
                     <p class="px-4 pt-6 text-xs font-bold uppercase tracking-wider text-muted-foreground/50">
-                        Version {appVersion}
+                        {i18n.t('settings.version')} {appVersion}
                     </p>
                 {/if}
             </nav>

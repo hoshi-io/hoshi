@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { i18n } from '@/stores/i18n.svelte.js';
     import { encodeContentId } from "@/utils/contentId";
     import { goto } from '$app/navigation';
     import { scale as scaleTransition, draw } from 'svelte/transition';
@@ -179,18 +180,18 @@
 
     <div class="absolute bottom-4 right-4 z-20 flex flex-col items-end gap-3 pointer-events-none">
         <div class="flex gap-2 pointer-events-auto">
-            <Button variant="outline" size="icon" class="h-8 w-8 bg-background/95 shadow-md" onclick={() => adjustZoom(0.1)} title="Zoom In">
+            <Button variant="outline" size="icon" class="h-8 w-8 bg-background/95 shadow-md" onclick={() => adjustZoom(0.1)} title={i18n.t('content.relation_tree.zoom_in')}>
                 <ZoomIn class="size-4" />
             </Button>
-            <Button variant="outline" size="icon" class="h-8 w-8 bg-background/95 shadow-md" onclick={() => adjustZoom(-0.1)} title="Zoom Out">
+            <Button variant="outline" size="icon" class="h-8 w-8 bg-background/95 shadow-md" onclick={() => adjustZoom(-0.1)} title={i18n.t('content.relation_tree.zoom_out')}>
                 <ZoomOut class="size-4" />
             </Button>
-            <Button variant="outline" size="icon" class="h-8 w-8 bg-background/95 shadow-md" onclick={fitToScreen} title="Recenter">
+            <Button variant="outline" size="icon" class="h-8 w-8 bg-background/95 shadow-md" onclick={fitToScreen} title={i18n.t('content.relation_tree.recenter')}>
                 <LocateFixed class="size-4" />
             </Button>
         </div>
 
-        <p class="text-muted-foreground">The tree might not show full relations to not get rate limited.</p>
+        <p class="text-muted-foreground">{i18n.t('content.relation_tree.partial')}</p>
 
         <div class="flex flex-wrap justify-end gap-x-4 gap-y-1.5 rounded-sm border bg-background/95 backdrop-blur px-4 py-2 text-xs shadow-md pointer-events-auto w-full">
             {#each presentTypes as type}

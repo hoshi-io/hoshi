@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { i18n } from '@/stores/i18n.svelte.js';
     import { goto } from '$app/navigation';
     import { page } from '$app/state';
     import Users from 'phosphor-svelte/lib/UsersIcon';
@@ -69,7 +70,7 @@
         {#if !layoutState.isAndroidTv}
             <button data-sn class={item} onclick={() => goto('/')}>
                 <Monitor class="size-6 shrink-0" />
-                <span class={label}>Desktop layout</span>
+                <span class={label}>{i18n.t('layout.desktop_layout')}</span>
             </button>
         {/if}
 

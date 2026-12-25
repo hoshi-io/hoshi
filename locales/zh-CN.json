@@ -1,5 +1,6 @@
 {
   "layout": {
+    "desktop_layout": "桌面版布局",
     "home": "首页",
     "search": "搜索",
     "list": "列表",
@@ -257,6 +258,11 @@
     "clear_all": "清除全部",
     "status": "状态",
     "modal": {
+      "confirm_again": "再按一次确认",
+      "conflicts": "冲突",
+      "field": "字段",
+      "merged": "合并结果",
+      "used": "已采用",
       "episodes": "剧集",
       "chapters": "章节",
       "watching": "正在观看",
@@ -494,6 +500,13 @@
     "showing_my_list": "正在仅显示我的列表"
   },
   "search": {
+    "gender_bender": "性转",
+    "harem": "后宫",
+    "mature": "成人",
+    "school_life": "校园生活",
+    "shoujo_ai": "少女爱",
+    "shounen_ai": "少年爱",
+    "yaoi": "耽美",
     "title": "搜索",
     "filter_tags": "筛选标签",
     "placeholder": "搜索内容...",
@@ -669,6 +682,15 @@
     "stream_load_failed": "无法加载视频流。"
   },
   "content": {
+    "error": "错误",
+    "relation_tree": {
+      "zoom_in": "放大",
+      "zoom_out": "缩小",
+      "recenter": "居中",
+      "partial": "为避免触发请求限制，部分关联可能不会显示。",
+      "building": "正在生成关系图...",
+      "failed": "无法加载关系图。"
+    },
     "details": "详细信息",
     "episode_in": "{{time}} 后播出第 {{num}} 集",
     "resume": "继续播放",
@@ -788,6 +810,8 @@
     "page_setup": "正在设置"
   },
   "settings": {
+    "version": "版本",
+    "save_failed": "无法更新偏好设置",
     "title": "设置",
     "preferences": "偏好设置",
     "loading": "加载中",
@@ -866,6 +890,8 @@
       "confirm_delete": "确认删除"
     },
     "trackers_section": {
+      "select_strategy": "选择策略...",
+      "view_profile": "查看个人资料",
       "token_required": "连接前需要访问令牌 (Access Token)。",
       "connected_successfully": "{{name}} 已成功连接！",
       "trackers_title": "进度同步",
@@ -935,6 +961,9 @@
       "cancel": "取消"
     },
     "ui_section": {
+      "theme_light": "浅色",
+      "theme_dark": "深色",
+      "custom_color": "自定义颜色",
       "interface_desc": "自定义界面的外观和行为。",
       "title_language": "标题语言",
       "title_language_desc": "选择应用中显示内容名称的方式。",

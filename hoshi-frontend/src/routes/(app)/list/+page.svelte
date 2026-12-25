@@ -294,7 +294,7 @@
                             {/if}
 
                             {#if item.original.isPrivate}
-                                <span class="{badge} text-white/70" title="Private Entry">
+                                <span class="{badge} text-white/70" title={i18n.t('list.modal.private')}>
                                     <LockSimple class="size-2.5" weight="bold" />
                                 </span>
                             {/if}

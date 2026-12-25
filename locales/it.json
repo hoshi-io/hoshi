@@ -1,5 +1,6 @@
 {
   "layout": {
+    "desktop_layout": "Layout desktop",
     "home": "Home",
     "search": "Cerca",
     "list": "Lista",
@@ -257,6 +258,11 @@
     "clear_all": "Cancella tutto",
     "status": "Stato",
     "modal": {
+      "confirm_again": "Premi di nuovo per confermare",
+      "conflicts": "Conflitti",
+      "field": "Campo",
+      "merged": "Unito",
+      "used": "usato",
       "episodes": "Episodi",
       "chapters": "Capitoli",
       "watching": "Sto guardando",
@@ -494,6 +500,13 @@
     "showing_my_list": "Visualizzazione solo della mia lista"
   },
   "search": {
+    "gender_bender": "Gender Bender",
+    "harem": "Harem",
+    "mature": "Maturo",
+    "school_life": "Vita scolastica",
+    "shoujo_ai": "Shoujo Ai",
+    "shounen_ai": "Shounen Ai",
+    "yaoi": "Yaoi",
     "title": "Cerca",
     "filter_tags": "Filtra tag",
     "placeholder": "cerca...",
@@ -669,6 +682,15 @@
     "stream_load_failed": "Impossibile caricare lo stream."
   },
   "content": {
+    "error": "Errore",
+    "relation_tree": {
+      "zoom_in": "Ingrandisci",
+      "zoom_out": "Riduci",
+      "recenter": "Centra",
+      "partial": "Alcune relazioni potrebbero mancare, per non superare il limite di richieste.",
+      "building": "Creazione dell'albero delle relazioni...",
+      "failed": "Impossibile caricare l'albero delle relazioni."
+    },
     "details": "Dettagli",
     "episode_in": "Episodio {{num}} tra {{time}}",
     "resume": "Riprendi",
@@ -788,6 +810,8 @@
     "page_setup": "Configurazione"
   },
   "settings": {
+    "version": "Versione",
+    "save_failed": "Impossibile aggiornare le preferenze",
     "title": "Impostazioni",
     "preferences": "Preferenze",
     "loading": "caricamento",
@@ -866,6 +890,8 @@
       "confirm_delete": "Conferma Eliminazione"
     },
     "trackers_section": {
+      "select_strategy": "Seleziona una strategia...",
+      "view_profile": "Vedi profilo",
       "token_required": "È richiesto un token di accesso per connettersi.",
       "connected_successfully": "{{name}} connesso con successo!",
       "trackers_title": "Tracker",
@@ -935,6 +961,9 @@
       "cancel": "Annulla"
     },
     "ui_section": {
+      "theme_light": "Chiaro",
+      "theme_dark": "Scuro",
+      "custom_color": "Colore personalizzato",
       "interface_desc": "Personalizza l'aspetto e il comportamento dell'interfaccia.",
       "title_language": "Lingua dei Titoli",
       "title_language_desc": "Seleziona come preferisci vedere i nomi dei contenuti nell'applicazione.",

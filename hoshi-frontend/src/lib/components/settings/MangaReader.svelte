@@ -82,12 +82,12 @@
         {
             label: i18n.t('reader.next_page'),
             keys: [config.direction === 'rtl' ? "←" : "→", "Space"],
-            hint: `${config.direction.toUpperCase()} Mode`
+            hint: config.direction.toUpperCase()
         },
         {
             label: i18n.t('reader.prev_page'),
             keys: [config.direction === 'rtl' ? "→" : "←", "Shift + Space"],
-            hint: `${config.direction.toUpperCase()} Mode`
+            hint: config.direction.toUpperCase()
         },
         ...commonReaderShortcuts()
     ]);
@@ -161,7 +161,7 @@
         <div class="bg-muted/30 border border-border/50 rounded-sm p-3 flex gap-3">
             <Info class="size-4 text-muted-foreground shrink-0 mt-0.5"/>
             <p class="text-[11px] text-muted-foreground leading-relaxed italic">
-                Preview: <b>{config.layout.toUpperCase()}</b> + <b>{config.pagesPerView === 1 ? 'SINGLE' : 'DOUBLE'}</b>.
+                {i18n.t('settings.readers_section.reader_preview')}: <b>{i18n.t(config.layout === 'paged' ? 'reader.paged' : 'reader.scroll')}</b> + <b>{i18n.t(config.pagesPerView === 1 ? 'reader.single_page' : 'reader.double_page')}</b>.
                 {i18n.t('settings.readers_section.preview_desc')}
             </p>
         </div>

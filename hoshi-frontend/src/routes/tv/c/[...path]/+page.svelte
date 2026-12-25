@@ -215,7 +215,7 @@
 
             <div class="min-w-0 flex-1 space-y-4">
                 <h1 class="line-clamp-2 text-4xl font-black leading-tight tracking-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">
-                    {displayTitle || 'Unknown title'}
+                    {displayTitle || i18n.t('list.modal.default_title')}
                 </h1>
 
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-semibold text-muted-foreground">

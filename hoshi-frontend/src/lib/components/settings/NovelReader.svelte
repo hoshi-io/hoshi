@@ -122,7 +122,7 @@
                         --preview-spacing: {localSpacing}em;
                     "
                 >
-                    <h3 class="font-bold opacity-90" style="font-size: 1.4em; margin-bottom: var(--preview-spacing)">Preview</h3>
+                    <h3 class="font-bold opacity-90" style="font-size: 1.4em; margin-bottom: var(--preview-spacing)">{i18n.t('settings.readers_section.novel_reader_preview')}</h3>
                     <p>
                         Había una vez en un lugar muy lejano, un lector que buscaba la configuración perfecta.
                         Ajustó la fuente, cambió los colores y encontró la paz en cada línea.

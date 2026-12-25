@@ -47,6 +47,13 @@
     function onIframeLoad() {
         setTimeout(() => (iframeReady = true), 400);
     }
+
+    const statusLabel = $derived.by(() => {
+        if (!status) return "";
+        const key = `status_api.${status.toUpperCase().replace(/[\s-]+/g, "_")}`;
+        const label = i18n.t(key);
+        return label === key ? status : label;
+    });
 </script>
 
 <div
@@ -80,7 +87,7 @@
                             src="https://www.youtube.com/embed/{ytId}?autoplay=1&mute=1&controls=0&loop=1&playlist={ytId}&modestbranding=1&rel=0&iv_load_policy=3&disablekb=1"
                             class="trailer-iframe {iframeReady ? 'ready' : ''}"
                             allow="autoplay; encrypted-media"
-                            title="Trailer"
+                            title={i18n.t('card.trailer')}
                             onload={onIframeLoad}
                     ></iframe>
                 {/if}
@@ -116,8 +123,8 @@
             <div class="meta-row">
                 {#if score}<span class="score">{#if !isStar} <Star size="0.7rem" weight="fill" /> {/if} {score}</span>{/if}
                 <span class="badge">{contentTypeLabel || contentType}</span>
-                {#if episodeCount}<span class="badge">{episodeCount} Ep</span>{/if}
-                {#if status}<span class="status-text {status.toLowerCase()}">{status}</span>{/if}
+                {#if episodeCount}<span class="badge">{episodeCount} {i18n.t('content.eps_short')}</span>{/if}
+                {#if status}<span class="status-text {status.toLowerCase()}">{statusLabel}</span>{/if}
             </div>
 
             {#if synopsis}

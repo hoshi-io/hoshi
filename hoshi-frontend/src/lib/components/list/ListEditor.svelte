@@ -117,15 +117,6 @@
         return TRACKER_META[tracker.toLowerCase()]?.label ?? tracker;
     }
 
-    const COMPARE_FIELDS: { key: keyof EntrySource; label: string }[] = [
-        { key: "status",      label: "Status" },
-        { key: "progress",    label: "Progress" },
-        { key: "score",       label: "Score" },
-        { key: "startDate",   label: "Start Date" },
-        { key: "endDate",     label: "End Date" },
-        { key: "repeatCount", label: "Rewatches" },
-    ];
-
     const df = $derived(new DateFormatter(i18n.locale === 'es' ? 'es-ES' : 'en-US', { dateStyle: "long" }));
 
     let loading = $state(true);
@@ -172,6 +163,20 @@
     let isAnime = $derived(contentType === "anime");
     let progressLabel = $derived(isAnime ? i18n.t('list.modal.episodes') : i18n.t('list.modal.chapters'));
 
+    // Room for the longest translations; on phones the table scrolls sideways instead of overlapping.
+    const COMPARE_LABEL_W = 130;
+    const COMPARE_COL_W = 120;
+    const compareColumns = $derived(`grid-template-columns: ${COMPARE_LABEL_W}px repeat(${sources.length + 1}, minmax(0, 1fr))`);
+
+    const COMPARE_FIELDS: { key: keyof EntrySource; label: string }[] = $derived([
+        { key: "status",      label: i18n.t('list.modal.status') },
+        { key: "progress",    label: i18n.t('list.badge_progress') },
+        { key: "score",       label: i18n.t('list.modal.score') },
+        { key: "startDate",   label: i18n.t('list.modal.start_date') },
+        { key: "endDate",     label: i18n.t('list.modal.end_date') },
+        { key: "repeatCount", label: i18n.t(isAnime ? 'list.modal.times_rewatched' : 'list.modal.times_reread') },
+    ]);
+
     let statusOptions = $derived([
         { value: "CURRENT",   label: isAnime ? i18n.t('list.modal.watching') : i18n.t('list.modal.reading') },
         { value: "COMPLETED", label: i18n.t('list.completed') },
@@ -180,6 +185,9 @@
         { value: "DROPPED",   label: i18n.t('list.dropped') },
         { value: "REPEATING", label: i18n.t('list.repeating') }
     ]);
+
+    const statusLabel = (value: string) =>
+        statusOptions.find(o => o.value === value.toUpperCase())?.label ?? value.toLowerCase();
 
     // Whether any field differs between remotes — used to show conflict indicator
     let hasConflicts = $derived(
@@ -427,7 +435,7 @@
                                        focus:scale-105 focus:bg-destructive focus:text-destructive-foreground focus:ring-4 focus:ring-destructive/50"
                         >
                             <Trash2 class="size-5" />
-                            {confirmDelete ? 'Press again to confirm' : ''}
+                            {confirmDelete ? i18n.t('list.modal.confirm_again') : ''}
                         </button>
                     {:else}
                         <span></span>
@@ -506,7 +514,7 @@
                                 {#if hasConflicts}
                                     <div class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-yellow-500/15 border border-yellow-500/30">
                                         <AlertTriangle class="w-3 h-3 text-yellow-500" />
-                                        <span class="text-[11px] font-bold text-yellow-500">Conflicts</span>
+                                        <span class="text-[11px] font-bold text-yellow-500">{i18n.t('list.modal.conflicts')}</span>
                                     </div>
                                 {/if}
                             </div>
@@ -653,13 +661,14 @@
                             </button>
 
                             {#if showSources}
-                                <div class="rounded-md border border-border/40 overflow-hidden text-xs">
+                                <div class="rounded-md border border-border/40 overflow-x-auto text-xs">
+                                    <div style="min-width: {COMPARE_LABEL_W + COMPARE_COL_W * (sources.length + 1)}px">
                                     <div class="grid bg-muted/20 border-b border-border/40 font-bold text-muted-foreground"
-                                         style="grid-template-columns: 90px repeat({sources.length + 1}, 1fr)">
-                                        <div class="px-3 py-2">Field</div>
+                                         style={compareColumns}>
+                                        <div class="px-3 py-2">{i18n.t('list.modal.field')}</div>
                                         <div class="px-3 py-2 flex items-center gap-1.5">
-                                            <span class="w-2 h-2 rounded-full bg-primary inline-block"></span>
-                                            Merged
+                                            <span class="w-2 h-2 rounded-full bg-primary inline-block shrink-0"></span>
+                                            <span class="truncate">{i18n.t('list.modal.merged')}</span>
                                         </div>
                                         {#each sources as source}
                                             {@const icon = trackerIcon(source.tracker)}
@@ -676,7 +685,7 @@
                                     {#each COMPARE_FIELDS as field}
                                         {@const conflict = fieldHasConflict(field.key)}
                                         <div class="grid border-b border-border/30 last:border-0 {conflict ? 'bg-yellow-500/5' : ''}"
-                                             style="grid-template-columns: 90px repeat({sources.length + 1}, 1fr)">
+                                             style={compareColumns}>
                                             <div class="px-3 py-2 font-bold text-muted-foreground flex items-center gap-1">
                                                 {#if conflict}
                                                     <AlertTriangle class="w-3 h-3 text-yellow-500 shrink-0" />
@@ -684,23 +693,24 @@
                                                 {field.label}
                                             </div>
                                             <div class="px-3 py-2 font-semibold text-foreground">
-                                                {localValueFor(field.key)}
+                                                {field.key === 'status' ? statusLabel(status) : localValueFor(field.key)}
                                             </div>
                                             {#each sources as source}
                                                 {@const val = source[field.key]}
                                                 {@const displayVal = val != null ?
-                                                    (field.key === 'status' ? String(val).toLowerCase() : String(val))
+                                                    (field.key === 'status' ? statusLabel(String(val)) : String(val))
                                                     : "—"}
                                                 {@const isWinner = String(val ?? "").toUpperCase() === localValueFor(field.key).toUpperCase()}
                                                 <div class="px-3 py-2 {isWinner ? 'text-foreground' : 'text-muted-foreground'}">
                                                     {displayVal}
                                                     {#if isWinner && conflict}
-                                                        <span class="text-[9px] text-primary font-bold ml-1 uppercase">used</span>
+                                                        <span class="text-[9px] text-primary font-bold ml-1 uppercase">{i18n.t('list.modal.used')}</span>
                                                     {/if}
                                                 </div>
                                             {/each}
                                         </div>
                                     {/each}
+                                    </div>
                                 </div>
                             {/if}
                         </div>

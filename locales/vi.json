@@ -1,5 +1,6 @@
 {
   "layout": {
+    "desktop_layout": "Bố cục máy tính",
     "home": "Trang chủ",
     "search": "Tìm kiếm",
     "list": "Danh sách",
@@ -257,6 +258,11 @@
     "clear_all": "Xóa tất cả",
     "status": "Trạng thái",
     "modal": {
+      "confirm_again": "Nhấn lần nữa để xác nhận",
+      "conflicts": "Xung đột",
+      "field": "Trường",
+      "merged": "Đã gộp",
+      "used": "đã dùng",
       "episodes": "Tập",
       "chapters": "Chương",
       "watching": "Đang xem",
@@ -494,6 +500,13 @@
     "showing_my_list": "Đang chỉ hiện danh sách của tôi"
   },
   "search": {
+    "gender_bender": "Chuyển giới tính",
+    "harem": "Harem",
+    "mature": "Trưởng thành",
+    "school_life": "Đời sống học đường",
+    "shoujo_ai": "Shoujo Ai",
+    "shounen_ai": "Shounen Ai",
+    "yaoi": "Yaoi",
     "title": "Tìm kiếm",
     "filter_tags": "Lọc thẻ",
     "placeholder": "tìm kiếm...",
@@ -669,6 +682,15 @@
     "stream_load_failed": "Không thể tải luồng phát."
   },
   "content": {
+    "error": "Lỗi",
+    "relation_tree": {
+      "zoom_in": "Phóng to",
+      "zoom_out": "Thu nhỏ",
+      "recenter": "Căn giữa",
+      "partial": "Một số mối liên hệ có thể bị thiếu để tránh vượt giới hạn yêu cầu.",
+      "building": "Đang tạo cây liên hệ...",
+      "failed": "Không thể tải cây liên hệ."
+    },
     "details": "Chi tiết",
     "episode_in": "Tập {{num}} sau {{time}}",
     "resume": "Tiếp tục",
@@ -788,6 +810,8 @@
     "page_setup": "Đang thiết lập"
   },
   "settings": {
+    "version": "Phiên bản",
+    "save_failed": "Không thể cập nhật tùy chọn",
     "title": "Cài đặt",
     "preferences": "Tùy chọn",
     "loading": "đang tải",
@@ -866,6 +890,8 @@
       "confirm_delete": "Xác nhận xóa"
     },
     "trackers_section": {
+      "select_strategy": "Chọn cách xử lý...",
+      "view_profile": "Xem hồ sơ",
       "token_required": "Yêu cầu mã thông báo (Access token) để kết nối.",
       "connected_successfully": "Đã kết nối {{name}} thành công!",
       "trackers_title": "Bộ theo dõi",
@@ -935,6 +961,9 @@
       "cancel": "Hủy"
     },
     "ui_section": {
+      "theme_light": "Sáng",
+      "theme_dark": "Tối",
+      "custom_color": "Màu tùy chỉnh",
       "interface_desc": "Tùy chỉnh giao diện và hành vi của ứng dụng.",
       "title_language": "Ngôn ngữ tiêu đề",
       "title_language_desc": "Chọn cách hiển thị tên nội dung trong ứng dụng.",

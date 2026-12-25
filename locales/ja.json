@@ -1,5 +1,6 @@
 {
   "layout": {
+    "desktop_layout": "デスクトップ版レイアウト",
     "home": "ホーム",
     "search": "検索",
     "list": "リスト",
@@ -257,6 +258,11 @@
     "clear_all": "すべてクリア",
     "status": "ステータス",
     "modal": {
+      "confirm_again": "もう一度押して確定",
+      "conflicts": "競合",
+      "field": "項目",
+      "merged": "統合結果",
+      "used": "採用",
       "episodes": "エピソード",
       "chapters": "チャプター",
       "watching": "視聴中",
@@ -494,6 +500,13 @@
     "showing_my_list": "自分のリストのみ表示中"
   },
   "search": {
+    "gender_bender": "性転換",
+    "harem": "ハーレム",
+    "mature": "成人向け",
+    "school_life": "学園生活",
+    "shoujo_ai": "少女愛",
+    "shounen_ai": "少年愛",
+    "yaoi": "やおい",
     "title": "検索",
     "filter_tags": "タグを絞り込む",
     "placeholder": "検索...",
@@ -669,6 +682,15 @@
     "stream_load_failed": "ストリームを読み込めませんでした。"
   },
   "content": {
+    "error": "エラー",
+    "relation_tree": {
+      "zoom_in": "拡大",
+      "zoom_out": "縮小",
+      "recenter": "中央に戻す",
+      "partial": "リクエスト制限を避けるため、一部の関連作品が表示されない場合があります。",
+      "building": "関連ツリーを作成中...",
+      "failed": "関連ツリーを読み込めませんでした。"
+    },
     "details": "詳細",
     "episode_in": "{{time}}後に第{{num}}話",
     "resume": "再開",
@@ -788,6 +810,8 @@
     "page_setup": "セットアップ中"
   },
   "settings": {
+    "version": "バージョン",
+    "save_failed": "設定を更新できませんでした",
     "title": "設定",
     "preferences": "設定",
     "loading": "読み込み中",
@@ -866,6 +890,8 @@
       "confirm_delete": "削除を確認"
     },
     "trackers_section": {
+      "select_strategy": "方法を選択...",
+      "view_profile": "プロフィールを見る",
       "token_required": "接続するにはアクセストークンが必要です。",
       "connected_successfully": "{{name}} に接続しました！",
       "trackers_title": "トラッカー",
@@ -935,6 +961,9 @@
       "cancel": "キャンセル"
     },
     "ui_section": {
+      "theme_light": "ライト",
+      "theme_dark": "ダーク",
+      "custom_color": "カスタムカラー",
       "interface_desc": "インターフェースの外観と動作をカスタマイズします。",
       "title_language": "タイトルの表示言語",
       "title_language_desc": "アプリ内で表示される作品名の形式を選択してください。",

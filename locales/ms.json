@@ -1,5 +1,6 @@
 {
   "layout": {
+    "desktop_layout": "Reka letak desktop",
     "home": "Laman Utama",
     "search": "Cari",
     "list": "Senarai",
@@ -257,6 +258,11 @@
     "clear_all": "Padam semua",
     "status": "Status",
     "modal": {
+      "confirm_again": "Tekan sekali lagi untuk mengesahkan",
+      "conflicts": "Konflik",
+      "field": "Medan",
+      "merged": "Digabungkan",
+      "used": "digunakan",
       "episodes": "Episod",
       "chapters": "Bab",
       "watching": "Menonton",
@@ -494,6 +500,13 @@
     "showing_my_list": "Menunjukkan senarai saya sahaja"
   },
   "search": {
+    "gender_bender": "Gender Bender",
+    "harem": "Harem",
+    "mature": "Matang",
+    "school_life": "Kehidupan Sekolah",
+    "shoujo_ai": "Shoujo Ai",
+    "shounen_ai": "Shounen Ai",
+    "yaoi": "Yaoi",
     "title": "Cari",
     "filter_tags": "Tapis tag",
     "placeholder": "cari...",
@@ -669,6 +682,15 @@
     "stream_load_failed": "Strim tidak dapat dimuatkan."
   },
   "content": {
+    "error": "Ralat",
+    "relation_tree": {
+      "zoom_in": "Zum masuk",
+      "zoom_out": "Zum keluar",
+      "recenter": "Pusatkan semula",
+      "partial": "Sesetengah hubungan mungkin tiada, untuk mengelakkan had permintaan.",
+      "building": "Membina pokok hubungan...",
+      "failed": "Tidak dapat memuatkan pokok hubungan."
+    },
     "details": "Butiran",
     "episode_in": "Episod {{num}} dalam {{time}}",
     "resume": "Sambung",
@@ -788,6 +810,8 @@
     "page_setup": "Menyediakan"
   },
   "settings": {
+    "version": "Versi",
+    "save_failed": "Gagal mengemas kini keutamaan",
     "title": "Tetapan",
     "preferences": "Keutamaan",
     "loading": "memuatkan",
@@ -866,6 +890,8 @@
       "confirm_delete": "Sahkan Padam"
     },
     "trackers_section": {
+      "select_strategy": "Pilih strategi...",
+      "view_profile": "Lihat profil",
       "token_required": "Token akses diperlukan untuk menyambung.",
       "connected_successfully": "{{name}} berjaya disambung!",
       "trackers_title": "Penjejak",
@@ -935,6 +961,9 @@
       "cancel": "Batal"
     },
     "ui_section": {
+      "theme_light": "Cerah",
+      "theme_dark": "Gelap",
+      "custom_color": "Warna tersuai",
       "interface_desc": "Sesuaikan rupa dan tingkah laku antara muka.",
       "title_language": "Bahasa Tajuk",
       "title_language_desc": "Pilih cara anda mahu melihat nama kandungan dalam aplikasi.",

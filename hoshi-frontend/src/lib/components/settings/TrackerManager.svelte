@@ -194,7 +194,7 @@
 
                     <div class="space-y-2">
                         <label class="text-xs font-semibold text-muted-foreground" for="idsl">{i18n.t('content.id_slug')}</label>
-                        <Input id="idsl" class="h-10 text-sm rounded-sm bg-background border-border/60" placeholder="ID / Slug" bind:value={formId} disabled={isLoading} />
+                        <Input id="idsl" class="h-10 text-sm rounded-sm bg-background border-border/60" placeholder={i18n.t('content.id_slug')} bind:value={formId} disabled={isLoading} />
                     </div>
 
                     <Button

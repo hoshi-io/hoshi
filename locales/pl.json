@@ -1,5 +1,6 @@
 {
   "layout": {
+    "desktop_layout": "Układ komputerowy",
     "home": "Start",
     "search": "Szukaj",
     "list": "Lista",
@@ -257,6 +258,11 @@
     "clear_all": "Wyczyść wszystko",
     "status": "Status",
     "modal": {
+      "confirm_again": "Naciśnij ponownie, aby potwierdzić",
+      "conflicts": "Konflikty",
+      "field": "Pole",
+      "merged": "Scalone",
+      "used": "użyto",
       "episodes": "Odcinki",
       "chapters": "Rozdziały",
       "watching": "Ogląda",
@@ -494,6 +500,13 @@
     "showing_my_list": "Wyświetlanie tylko mojej listy"
   },
   "search": {
+    "gender_bender": "Zmiana płci",
+    "harem": "Harem",
+    "mature": "Dla dorosłych",
+    "school_life": "Życie szkolne",
+    "shoujo_ai": "Shoujo Ai",
+    "shounen_ai": "Shounen Ai",
+    "yaoi": "Yaoi",
     "title": "Szukaj",
     "filter_tags": "Filtruj tagi",
     "placeholder": "szukaj...",
@@ -669,6 +682,15 @@
     "stream_load_failed": "Nie udało się wczytać strumienia."
   },
   "content": {
+    "error": "Błąd",
+    "relation_tree": {
+      "zoom_in": "Powiększ",
+      "zoom_out": "Pomniejsz",
+      "recenter": "Wyśrodkuj",
+      "partial": "Niektórych powiązań może brakować, aby nie przekroczyć limitu zapytań.",
+      "building": "Tworzenie drzewa powiązań...",
+      "failed": "Nie udało się wczytać drzewa powiązań."
+    },
     "details": "Szczegóły",
     "episode_in": "Odcinek {{num}} za {{time}}",
     "resume": "Wznów",
@@ -788,6 +810,8 @@
     "page_setup": "Konfiguracja"
   },
   "settings": {
+    "version": "Wersja",
+    "save_failed": "Nie udało się zaktualizować preferencji",
     "title": "Ustawienia",
     "preferences": "Preferencje",
     "loading": "ładowanie",
@@ -866,6 +890,8 @@
       "confirm_delete": "Potwierdź usunięcie"
     },
     "trackers_section": {
+      "select_strategy": "Wybierz strategię...",
+      "view_profile": "Zobacz profil",
       "token_required": "Do połączenia wymagany jest token dostępu.",
       "connected_successfully": "{{name}} pomyślnie połączone!",
       "trackers_title": "Trackery",
@@ -935,6 +961,9 @@
       "cancel": "Anuluj"
     },
     "ui_section": {
+      "theme_light": "Jasny",
+      "theme_dark": "Ciemny",
+      "custom_color": "Własny kolor",
       "interface_desc": "Dostosuj wygląd i zachowanie interfejsu.",
       "title_language": "Język tytułów",
       "title_language_desc": "Wybierz, jak chcesz widzieć nazwy treści w aplikacji.",

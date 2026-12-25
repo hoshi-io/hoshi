@@ -199,7 +199,7 @@
         <div class="flex-1 min-w-0 space-y-4" in:fly={{ y: 20, duration: 500, delay: 200 }}>
 
             <h1 class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black leading-tight tracking-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)] line-clamp-2">
-                {displayTitle || "Unknown title"}
+                {displayTitle || i18n.t('list.modal.default_title')}
             </h1>
 
             <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-2 text-xs text-muted-foreground font-semibold">
@@ -287,10 +287,10 @@
 
                     <div class="w-[1px] h-4 bg-border/40 mx-0.5"></div>
 
-                    <Button size="icon" variant="ghost" class="rounded-sm w-8 h-8 hover:bg-muted/40 text-muted-foreground hover:text-foreground" onclick={() => showTrackerModal = true} title="Trackers">
+                    <Button size="icon" variant="ghost" class="rounded-sm w-8 h-8 hover:bg-muted/40 text-muted-foreground hover:text-foreground" onclick={() => showTrackerModal = true} title={i18n.t('content.trackers')}>
                         <Link class="w-4 h-4" />
                     </Button>
-                    <Button size="icon" variant="ghost" class="rounded-sm w-8 h-8 hover:bg-muted/40 text-muted-foreground hover:text-foreground" onclick={() => showExtensionModal = true} title="Extensions">
+                    <Button size="icon" variant="ghost" class="rounded-sm w-8 h-8 hover:bg-muted/40 text-muted-foreground hover:text-foreground" onclick={() => showExtensionModal = true} title={i18n.t('content.extensions')}>
                         <Plug class="w-4 h-4" />
                     </Button>
                     <Button size="icon" variant="ghost" class="rounded-sm w-8 h-8 hover:bg-muted/40 text-muted-foreground hover:text-foreground" onclick={() => showMergeModal = true} title={i18n.t('content.merge_entries')}>

@@ -87,7 +87,7 @@
     {#if detail.isLoading}
         <title>{i18n.t('content.loading')}</title>
     {:else if detail.error}
-        <title>Error</title>
+        <title>{i18n.t('content.error')}</title>
     {:else if detail.fullContent}
         {@const meta = primaryMetadata(detail.fullContent, appConfig.data?.content?.preferredMetadataProvider)}
         {@const pref = appConfig.data?.ui?.titleLanguage || 'romaji'}

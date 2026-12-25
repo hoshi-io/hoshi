@@ -1,5 +1,6 @@
 {
   "layout": {
+    "desktop_layout": "واجهة سطح المكتب",
     "home": "الرئيسية",
     "search": "بحث",
     "list": "القائمة",
@@ -257,6 +258,11 @@
     "clear_all": "مسح الكل",
     "status": "الحالة",
     "modal": {
+      "confirm_again": "اضغط مرة أخرى للتأكيد",
+      "conflicts": "تعارضات",
+      "field": "الحقل",
+      "merged": "المدمج",
+      "used": "مستخدم",
       "episodes": "الحلقات",
       "chapters": "الفصول",
       "watching": "مشاهدة",
@@ -494,6 +500,13 @@
     "showing_my_list": "يتم عرض قائمتي فقط"
   },
   "search": {
+    "gender_bender": "تبديل الجنس",
+    "harem": "حريم",
+    "mature": "للبالغين",
+    "school_life": "الحياة المدرسية",
+    "shoujo_ai": "شوجو آي",
+    "shounen_ai": "شونين آي",
+    "yaoi": "ياوي",
     "title": "بحث",
     "filter_tags": "تصفية الوسوم",
     "placeholder": "بحث...",
@@ -669,6 +682,15 @@
     "stream_load_failed": "تعذر تحميل البث."
   },
   "content": {
+    "error": "خطأ",
+    "relation_tree": {
+      "zoom_in": "تكبير",
+      "zoom_out": "تصغير",
+      "recenter": "إعادة التوسيط",
+      "partial": "قد تنقص بعض العلاقات لتجنب تجاوز حد الطلبات.",
+      "building": "جارٍ إنشاء شجرة العلاقات...",
+      "failed": "تعذر تحميل شجرة العلاقات."
+    },
     "details": "التفاصيل",
     "episode_in": "الحلقة {{num}} خلال {{time}}",
     "resume": "متابعة",
@@ -788,6 +810,8 @@
     "page_setup": "يجري الإعداد"
   },
   "settings": {
+    "version": "الإصدار",
+    "save_failed": "فشل تحديث التفضيلات",
     "title": "الإعدادات",
     "preferences": "التفضيلات",
     "loading": "جاري التحميل",
@@ -866,6 +890,8 @@
       "confirm_delete": "تأكيد الحذف"
     },
     "trackers_section": {
+      "select_strategy": "اختر استراتيجية...",
+      "view_profile": "عرض الملف الشخصي",
       "token_required": "مطلوب رمز وصول للاتصال.",
       "connected_successfully": "تم اتصال {{name}} بنجاح!",
       "trackers_title": "المتعقبات",
@@ -935,6 +961,9 @@
       "cancel": "إلغاء"
     },
     "ui_section": {
+      "theme_light": "فاتح",
+      "theme_dark": "داكن",
+      "custom_color": "لون مخصص",
       "interface_desc": "تخصيص مظهر وسلوك الواجهة.",
       "title_language": "لغة العناوين",
       "title_language_desc": "اختر كيف تفضل رؤية أسماء المحتوى في التطبيق.",

@@ -395,7 +395,7 @@
                     pageState.executeSkip(pageState.manualSkipChapter);
                 }}
             >
-                Skip
+                {i18n.t('setup.navigation.skip')}
             </button>
         </div>
     {/if}

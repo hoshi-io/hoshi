@@ -234,7 +234,7 @@
             await appConfig.update(appConfig.data);
         } catch (err) {
             console.error(err);
-            toast.error("Failed to update preferences");
+            toast.error(i18n.t('settings.save_failed'));
         }
     }
 </script>
@@ -319,7 +319,7 @@
                         <div class="mt-8 md:mt-auto pt-4 pb-4 px-3 w-full flex flex-col items-center md:items-start gap-4 text-center md:text-left">
                             <div class="flex flex-col gap-1 text-[10px] font-bold text-muted-foreground/40 uppercase tracking-wider w-full">
                                 {#if appVersion}
-                                    <span class="text-xs text-primary/80 mb-1">Version {appVersion} ★</span>
+                                    <span class="text-xs text-primary/80 mb-1">{i18n.t('settings.version')} {appVersion} ★</span>
                                 {/if}
                                 {#if osInfo}
                                     <span class="truncate" title={osInfo}>{osInfo}</span>

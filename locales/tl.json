@@ -1,5 +1,6 @@
 {
   "layout": {
+    "desktop_layout": "Layout na pang-desktop",
     "home": "Home",
     "search": "Maghanap",
     "list": "Listahan",
@@ -257,6 +258,11 @@
     "clear_all": "Burahin lahat",
     "status": "Katayuan",
     "modal": {
+      "confirm_again": "Pindutin ulit para kumpirmahin",
+      "conflicts": "Mga salungatan",
+      "field": "Field",
+      "merged": "Pinagsama",
+      "used": "ginamit",
       "episodes": "Mga Episode",
       "chapters": "Mga Kabanata",
       "watching": "Nanonood",
@@ -494,6 +500,13 @@
     "showing_my_list": "Ipinapakita lang ang aking listahan"
   },
   "search": {
+    "gender_bender": "Gender Bender",
+    "harem": "Harem",
+    "mature": "Pang-matanda",
+    "school_life": "Buhay-paaralan",
+    "shoujo_ai": "Shoujo Ai",
+    "shounen_ai": "Shounen Ai",
+    "yaoi": "Yaoi",
     "title": "Maghanap",
     "filter_tags": "I-filter ang mga tag",
     "placeholder": "maghanap...",
@@ -669,6 +682,15 @@
     "stream_load_failed": "Hindi ma-load ang stream."
   },
   "content": {
+    "error": "Error",
+    "relation_tree": {
+      "zoom_in": "Palakihin",
+      "zoom_out": "Paliitin",
+      "recenter": "Igitna",
+      "partial": "Maaaring may kulang na mga ugnayan, para hindi lumampas sa limitasyon ng request.",
+      "building": "Binubuo ang puno ng mga ugnayan...",
+      "failed": "Hindi ma-load ang puno ng mga ugnayan."
+    },
     "details": "Mga Detalye",
     "episode_in": "Episode {{num}} sa loob ng {{time}}",
     "resume": "Ituloy",
@@ -788,6 +810,8 @@
     "page_setup": "Nagse-setup"
   },
   "settings": {
+    "version": "Bersyon",
+    "save_failed": "Hindi na-update ang mga kagustuhan",
     "title": "Mga Setting",
     "preferences": "Mga Kagustuhan",
     "loading": "naglo-load",
@@ -866,6 +890,8 @@
       "confirm_delete": "Kumpirmahin ang Pagbura"
     },
     "trackers_section": {
+      "select_strategy": "Pumili ng estratehiya...",
+      "view_profile": "Tingnan ang profile",
       "token_required": "Kailangan ng access token para makakonekta.",
       "connected_successfully": "Matagumpay na nakakonekta ang {{name}}!",
       "trackers_title": "Mga Tracker",
@@ -935,6 +961,9 @@
       "cancel": "Kanselahin"
     },
     "ui_section": {
+      "theme_light": "Maliwanag",
+      "theme_dark": "Madilim",
+      "custom_color": "Sariling kulay",
       "interface_desc": "I-customize ang hitsura at gawi ng interface.",
       "title_language": "Wika ng Pamagat",
       "title_language_desc": "Pumili kung paano mo gustong makita ang mga pangalan ng nilalaman sa application.",

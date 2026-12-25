@@ -26,11 +26,11 @@
         onSave: () => Promise<void> | void
     } = $props();
 
-    const themes = [
-        { id: 'light', label: 'Light', classes: 'bg-zinc-50 text-zinc-950 border-zinc-200' },
-        { id: 'dark', label: 'Dark', classes: 'bg-zinc-900 text-zinc-50 border-zinc-800' },
+    const themes = $derived([
+        { id: 'light', label: i18n.t('settings.ui_section.theme_light'), classes: 'bg-zinc-50 text-zinc-950 border-zinc-200' },
+        { id: 'dark', label: i18n.t('settings.ui_section.theme_dark'), classes: 'bg-zinc-900 text-zinc-50 border-zinc-800' },
         { id: 'oled', label: 'OLED', classes: 'bg-black text-white border-zinc-900' }
-    ];
+    ]);
 
     const colorPresets = [
         { name: 'Purple', value: '#a855f7' },
@@ -145,7 +145,7 @@
 
             <!-- Custom colour: rainbow swatch until a non-preset colour is active, then it shows that colour. -->
             <label
-                    title="Custom"
+                    title={i18n.t('settings.ui_section.custom_color')}
                     class="relative grid place-items-center size-9 rounded-full shadow-sm cursor-pointer transition-all duration-200 hover:scale-110 active:scale-90
                            focus-within:ring-2 focus-within:ring-primary/50 focus-within:ring-offset-2 focus-within:ring-offset-background
                            {!isPreset && accent ? 'ring-2 ring-offset-2 ring-offset-background scale-105' : ''}"
@@ -158,7 +158,7 @@
                         type="color"
                         value={accent || '#ffffff'}
                         onchange={handleCustomColor}
-                        aria-label="Custom colour"
+                        aria-label={i18n.t('settings.ui_section.custom_color')}
                         class="absolute inset-0 size-full opacity-0 cursor-pointer"
                 />
                 {#if !isPreset && accent}

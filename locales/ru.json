@@ -1,5 +1,6 @@
 {
   "layout": {
+    "desktop_layout": "Интерфейс для ПК",
     "home": "Главная",
     "search": "Поиск",
     "list": "Список",
@@ -257,6 +258,11 @@
     "clear_all": "Очистить всё",
     "status": "Статус",
     "modal": {
+      "confirm_again": "Нажмите ещё раз для подтверждения",
+      "conflicts": "Конфликты",
+      "field": "Поле",
+      "merged": "Итог",
+      "used": "выбрано",
       "episodes": "Серии",
       "chapters": "Главы",
       "watching": "Смотрю",
@@ -494,6 +500,13 @@
     "showing_my_list": "Показан только мой список"
   },
   "search": {
+    "gender_bender": "Смена пола",
+    "harem": "Гарем",
+    "mature": "Для взрослых",
+    "school_life": "Школьная жизнь",
+    "shoujo_ai": "Сёдзё-ай",
+    "shounen_ai": "Сёнэн-ай",
+    "yaoi": "Яой",
     "title": "Поиск",
     "filter_tags": "Фильтр тегов",
     "placeholder": "поиск...",
@@ -669,6 +682,15 @@
     "stream_load_failed": "Не удалось загрузить поток."
   },
   "content": {
+    "error": "Ошибка",
+    "relation_tree": {
+      "zoom_in": "Приблизить",
+      "zoom_out": "Отдалить",
+      "recenter": "По центру",
+      "partial": "Некоторые связи могут отсутствовать, чтобы не превысить лимит запросов.",
+      "building": "Построение дерева связей...",
+      "failed": "Не удалось загрузить дерево связей."
+    },
     "details": "Детали",
     "episode_in": "Эпизод {{num}} через {{time}}",
     "resume": "Продолжить",
@@ -788,6 +810,8 @@
     "page_setup": "Настройка"
   },
   "settings": {
+    "version": "Версия",
+    "save_failed": "Не удалось обновить настройки",
     "title": "Настройки",
     "preferences": "Предпочтения",
     "loading": "загрузка",
@@ -866,6 +890,8 @@
       "confirm_delete": "Подтвердить удаление"
     },
     "trackers_section": {
+      "select_strategy": "Выберите стратегию...",
+      "view_profile": "Открыть профиль",
       "token_required": "Для подключения требуется токен доступа.",
       "connected_successfully": "{{name}} успешно подключен!",
       "trackers_title": "Трекеры",
@@ -935,6 +961,9 @@
       "cancel": "Отмена"
     },
     "ui_section": {
+      "theme_light": "Светлая",
+      "theme_dark": "Тёмная",
+      "custom_color": "Свой цвет",
       "interface_desc": "Настройте внешний вид и поведение интерфейса.",
       "title_language": "Язык названий",
       "title_language_desc": "Выберите, как отображать названия контента в приложении.",

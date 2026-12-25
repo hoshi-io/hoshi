@@ -17,11 +17,11 @@
         onSave: () => Promise<void> | void;
     } = $props();
 
-    const themes = [
-        { id: 'light', label: 'Light', classes: 'bg-zinc-50 text-zinc-950' },
-        { id: 'dark', label: 'Dark', classes: 'bg-zinc-900 text-zinc-50' },
+    const themes = $derived([
+        { id: 'light', label: i18n.t('settings.ui_section.theme_light'), classes: 'bg-zinc-50 text-zinc-950' },
+        { id: 'dark', label: i18n.t('settings.ui_section.theme_dark'), classes: 'bg-zinc-900 text-zinc-50' },
         { id: 'oled', label: 'OLED', classes: 'bg-black text-white' }
-    ];
+    ]);
 
     const accentPresets = [
         '#a855f7', '#3b82f6', '#06b6d4', '#22c55e', '#f59e0b', '#f97316', '#f43f5e', '#ec4899'
