@@ -19,6 +19,8 @@
 
     const save = () => onSave();
 
+    const lowPower = $derived(playerConfig.lowPower);
+
     // ------------------------------------------------------------------ options
     const sec = (n: number) => ({ value: String(n), label: i18n.t('settings.player_section.seconds', { num: n }) });
     const seekSteps = [5, 10, 15, 30].map(sec);
@@ -188,34 +190,42 @@
                 />
             </TvSettingRow>
 
+            <TvSettingRow label={i18n.t('settings.player_section.low_power')} description={i18n.t('settings.player_section.low_power_desc')}>
+                <TvSwitch label={i18n.t('settings.player_section.low_power')} bind:checked={playerConfig.lowPower} onchange={save} />
+            </TvSettingRow>
+
             <TvSettingRow
                     stacked
+                    disabled={lowPower}
                     label={i18n.t('settings.player_section.scale_algorithm')}
                     description={i18n.t('settings.player_section.scale_algorithm_desc')}
             >
                 <TvSegmented
                         label={i18n.t('settings.player_section.scale_algorithm')}
+                        disabled={lowPower}
                         value={playerConfig.scaleAlgorithm}
                         options={scaleOptions}
                         onchange={(v) => { playerConfig.scaleAlgorithm = v; onSave(); }}
                 />
             </TvSettingRow>
 
-            <TvSettingRow label={i18n.t('settings.player_section.interpolation')} description={i18n.t('settings.player_section.interpolation_desc')}>
-                <TvSwitch label={i18n.t('settings.player_section.interpolation')} bind:checked={playerConfig.interpolation} onchange={save} />
+            <TvSettingRow disabled={lowPower} label={i18n.t('settings.player_section.interpolation')} description={i18n.t('settings.player_section.interpolation_desc')}>
+                <TvSwitch label={i18n.t('settings.player_section.interpolation')} disabled={lowPower} bind:checked={playerConfig.interpolation} onchange={save} />
             </TvSettingRow>
 
-            <TvSettingRow label={i18n.t('settings.player_section.deband')} description={i18n.t('settings.player_section.deband_desc')}>
-                <TvSwitch label={i18n.t('settings.player_section.deband')} bind:checked={playerConfig.deband} onchange={save} />
+            <TvSettingRow disabled={lowPower} label={i18n.t('settings.player_section.deband')} description={i18n.t('settings.player_section.deband_desc')}>
+                <TvSwitch label={i18n.t('settings.player_section.deband')} disabled={lowPower} bind:checked={playerConfig.deband} onchange={save} />
             </TvSettingRow>
 
             <TvSettingRow
                     stacked
+                    disabled={lowPower}
                     label={i18n.t('settings.player_section.anime4k')}
                     description={i18n.t('settings.player_section.anime4k_desc')}
             >
                 <TvSegmented
                         label={i18n.t('settings.player_section.anime4k')}
+                        disabled={lowPower}
                         value={playerConfig.anime4kTier}
                         options={anime4kTierOptions}
                         onchange={(v) => { playerConfig.anime4kTier = v; onSave(); }}
@@ -224,13 +234,13 @@
 
             <TvSettingRow
                     stacked
-                    disabled={anime4kOff}
+                    disabled={lowPower || anime4kOff}
                     label={i18n.t('settings.player_section.anime4k_mode')}
                     description={i18n.t('settings.player_section.anime4k_mode_desc')}
             >
                 <TvSegmented
                         label={i18n.t('settings.player_section.anime4k_mode')}
-                        disabled={anime4kOff}
+                        disabled={lowPower || anime4kOff}
                         value={playerConfig.anime4kMode}
                         options={anime4kModeOptions}
                         onchange={(v) => { playerConfig.anime4kMode = v; onSave(); }}

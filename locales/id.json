@@ -1055,6 +1055,8 @@
       "interpolation_desc": "Aktifkan interpolasi gerakan (video lebih halus)",
       "deband": "Debanding",
       "deband_desc": "Kurangi banding warna saat pemutaran video",
+      "low_power": "Rendering hemat daya",
+      "low_power_desc": "Menggunakan perender yang lebih sederhana dan cepat untuk perangkat lambat. Kualitas penskalaan, interpolasi, debanding, dan Anime4K tidak berfungsi dengannya",
       "sub_font": "Keluarga Font",
       "sub_font_desc": "Nama font sistem untuk subtitle",
       "sub_font_size": "Ukuran Font",

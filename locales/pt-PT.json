@@ -1055,6 +1055,8 @@
       "interpolation_desc": "Ativar interpolação de movimento (vídeo mais suave)",
       "deband": "Redução de banding",
       "deband_desc": "Reduzir o banding de cores durante a reprodução de vídeo",
+      "low_power": "Renderização de baixo consumo",
+      "low_power_desc": "Usa um renderizador mais simples e rápido para dispositivos lentos. A qualidade de escala, a interpolação, a redução de banding e o Anime4K não funcionam com ele",
       "sub_font": "Família tipográfica",
       "sub_font_desc": "Nome do tipo de letra do sistema para as legendas",
       "sub_font_size": "Tamanho da letra",

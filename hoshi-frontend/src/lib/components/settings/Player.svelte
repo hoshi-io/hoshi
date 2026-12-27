@@ -27,6 +27,7 @@
     } = $props();
 
     const os = platform();
+    const lowPower = $derived(playerConfig.lowPower);
 
     const seekSteps = [
         { value: "5",  label: i18n.t('settings.player_section.seconds', { num: 5 }) },
@@ -293,7 +294,11 @@
                             </div>
                         </SettingRow>
 
-                        <SettingRow label={i18n.t('settings.player_section.scale_algorithm')} description={i18n.t('settings.player_section.scale_algorithm_desc')}>
+                        <SettingRow inline for="lowPower" label={i18n.t('settings.player_section.low_power')} description={i18n.t('settings.player_section.low_power_desc')}>
+                            <Switch id="lowPower" bind:checked={playerConfig.lowPower} onCheckedChange={onSave} />
+                        </SettingRow>
+
+                        <SettingRow disabled={lowPower} label={i18n.t('settings.player_section.scale_algorithm')} description={i18n.t('settings.player_section.scale_algorithm_desc')}>
                             <SegmentedControl
                                     label={i18n.t('settings.player_section.scale_algorithm')}
                                     value={playerConfig.scaleAlgorithm}
@@ -302,15 +307,15 @@
                             />
                         </SettingRow>
 
-                        <SettingRow inline for="interpolation" label={i18n.t('settings.player_section.interpolation')} description={i18n.t('settings.player_section.interpolation_desc')}>
+                        <SettingRow disabled={lowPower} inline for="interpolation" label={i18n.t('settings.player_section.interpolation')} description={i18n.t('settings.player_section.interpolation_desc')}>
                             <Switch id="interpolation" bind:checked={playerConfig.interpolation} onCheckedChange={onSave} />
                         </SettingRow>
 
-                        <SettingRow inline for="deband" label={i18n.t('settings.player_section.deband')} description={i18n.t('settings.player_section.deband_desc')}>
+                        <SettingRow disabled={lowPower} inline for="deband" label={i18n.t('settings.player_section.deband')} description={i18n.t('settings.player_section.deband_desc')}>
                             <Switch id="deband" bind:checked={playerConfig.deband} onCheckedChange={onSave} />
                         </SettingRow>
 
-                        <SettingRow label={i18n.t('settings.player_section.anime4k')} description={i18n.t('settings.player_section.anime4k_desc')} extra={anime4kLink}>
+                        <SettingRow disabled={lowPower} label={i18n.t('settings.player_section.anime4k')} description={i18n.t('settings.player_section.anime4k_desc')} extra={anime4kLink}>
                             <SegmentedControl
                                     label={i18n.t('settings.player_section.anime4k')}
                                     value={playerConfig.anime4kTier}
@@ -319,7 +324,7 @@
                             />
                         </SettingRow>
 
-                        <SettingRow disabled={anime4kOff} label={i18n.t('settings.player_section.anime4k_mode')} description={i18n.t('settings.player_section.anime4k_mode_desc')}>
+                        <SettingRow disabled={lowPower || anime4kOff} label={i18n.t('settings.player_section.anime4k_mode')} description={i18n.t('settings.player_section.anime4k_mode_desc')}>
                             <SegmentedControl
                                     label={i18n.t('settings.player_section.anime4k_mode')}
                                     value={playerConfig.anime4kMode}

@@ -1055,6 +1055,8 @@
       "interpolation_desc": "Bewegungsinterpolation aktivieren (flüssigeres Video)",
       "deband": "Debanding",
       "deband_desc": "Farbbänder bei der Videowiedergabe reduzieren",
+      "low_power": "Energiesparende Darstellung",
+      "low_power_desc": "Verwendet einen einfacheren, schnelleren Renderer für langsame Geräte. Skalierungsqualität, Interpolation, Debanding und Anime4K funktionieren damit nicht",
       "sub_font": "Schriftfamilie",
       "sub_font_desc": "Systemschriftname für Untertitel",
       "sub_font_size": "Schriftgröße",

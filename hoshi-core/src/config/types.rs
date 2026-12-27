@@ -220,6 +220,9 @@ pub struct PlayerConfig {
     pub video_fit: String,
     pub interpolation: bool,
     pub deband: bool,
+    /// Cheapest mpv rendering, overrides scaling, interpolation, deband and Anime4K.
+    #[serde(default = "default_low_power")]
+    pub low_power: bool,
     pub anime4k_mode: String,
     pub anime4k_tier: String,
     pub thumbnails_enabled: bool,
@@ -231,6 +234,24 @@ pub struct PlayerConfig {
     pub thumbnail_torrent: bool,
     pub thumbnail_hwdec: bool,
     pub thumbnail_precise_seek: bool,
+}
+
+/// On for Android 9 and below, where the GPU is likely too slow for mpv's default rendering.
+#[cfg(target_os = "android")]
+fn default_low_power() -> bool {
+    let mut buf = [0u8; libc::PROP_VALUE_MAX as usize];
+    let len = unsafe {
+        libc::__system_property_get(c"ro.build.version.sdk".as_ptr(), buf.as_mut_ptr().cast())
+    };
+    std::str::from_utf8(&buf[..len.max(0) as usize])
+        .ok()
+        .and_then(|sdk| sdk.trim().parse::<u32>().ok())
+        .is_some_and(|sdk| sdk <= 28)
+}
+
+#[cfg(not(target_os = "android"))]
+fn default_low_power() -> bool {
+    false
 }
 
 impl Default for PlayerConfig {
@@ -248,6 +269,7 @@ impl Default for PlayerConfig {
             video_fit: "contain".to_string(),
             interpolation: false,
             deband: true,
+            low_power: default_low_power(),
             anime4k_mode: "a".to_string(),
             anime4k_tier: "off".to_string(),
             thumbnails_enabled: true,

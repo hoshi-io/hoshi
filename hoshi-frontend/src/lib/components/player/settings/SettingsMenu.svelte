@@ -28,6 +28,7 @@
     import Timer from 'phosphor-svelte/lib/TimerIcon';
     import Droplet from 'phosphor-svelte/lib/DropIcon';
     import Layers from 'phosphor-svelte/lib/StackIcon';
+    import Leaf from 'phosphor-svelte/lib/LeafIcon';
     import Lock from 'phosphor-svelte/lib/LockIcon';
     import EyeOff from 'phosphor-svelte/lib/EyeSlashIcon';
     import FastForward from 'phosphor-svelte/lib/FastForwardIcon';
@@ -382,47 +383,57 @@
                             activeId={player.hwdec}
                             onSelect={(id) => appConfig.update({ player: { hwdec: id } })}
                     />
-                    <SettingsSegmentedRow
-                            icon={Maximize}
-                            label={i18n.t("watch.settings.video_section.upscale_quality")}
-                            options={scaleOptions}
-                            activeId={player.scaleAlgorithm}
-                            onSelect={(id) => appConfig.update({ player: { scaleAlgorithm: id } })}
-                    />
-
-                    <div class="h-px bg-border my-1 mx-2"></div>
-
                     <SettingsSwitchRow
-                            icon={Activity}
-                            label={i18n.t("watch.settings.video_section.smooth_motion")}
-                            checked={player.interpolation}
-                            onCheckedChange={(v) => appConfig.update({ player: { interpolation: v } })}
-                    />
-                    <SettingsSwitchRow
-                            icon={Contrast}
-                            label={i18n.t("watch.settings.video_section.reduce_banding")}
-                            checked={player.deband}
-                            onCheckedChange={(v) => appConfig.update({ player: { deband: v } })}
+                            icon={Leaf}
+                            label={i18n.t("settings.player_section.low_power")}
+                            checked={player.lowPower}
+                            onCheckedChange={(v) => appConfig.update({ player: { lowPower: v } })}
                     />
 
-                    <div class="h-px bg-border my-1 mx-2"></div>
-
-                    <SettingsSegmentedRow
-                            icon={Sparkles}
-                            label={i18n.t("settings.player_section.anime4k")}
-                            options={anime4kTierOptions}
-                            activeId={player.anime4kTier}
-                            onSelect={(id) => appConfig.update({ player: { anime4kTier: id } })}
-                    />
-                    {#if player.anime4kTier !== "off"}
+                    <!-- Low power overrides all of these. -->
+                    <div class="flex flex-col transition-opacity {player.lowPower ? 'opacity-50' : ''}" inert={player.lowPower}>
                         <SettingsSegmentedRow
-                                icon={SlidersHorizontal}
-                                label={i18n.t("settings.player_section.anime4k_mode")}
-                                options={anime4kModeOptions}
-                                activeId={player.anime4kMode}
-                                onSelect={(id) => appConfig.update({ player: { anime4kMode: id } })}
+                                icon={Maximize}
+                                label={i18n.t("watch.settings.video_section.upscale_quality")}
+                                options={scaleOptions}
+                                activeId={player.scaleAlgorithm}
+                                onSelect={(id) => appConfig.update({ player: { scaleAlgorithm: id } })}
                         />
-                    {/if}
+
+                        <div class="h-px bg-border my-1 mx-2"></div>
+
+                        <SettingsSwitchRow
+                                icon={Activity}
+                                label={i18n.t("watch.settings.video_section.smooth_motion")}
+                                checked={player.interpolation}
+                                onCheckedChange={(v) => appConfig.update({ player: { interpolation: v } })}
+                        />
+                        <SettingsSwitchRow
+                                icon={Contrast}
+                                label={i18n.t("watch.settings.video_section.reduce_banding")}
+                                checked={player.deband}
+                                onCheckedChange={(v) => appConfig.update({ player: { deband: v } })}
+                        />
+
+                        <div class="h-px bg-border my-1 mx-2"></div>
+
+                        <SettingsSegmentedRow
+                                icon={Sparkles}
+                                label={i18n.t("settings.player_section.anime4k")}
+                                options={anime4kTierOptions}
+                                activeId={player.anime4kTier}
+                                onSelect={(id) => appConfig.update({ player: { anime4kTier: id } })}
+                        />
+                        {#if player.anime4kTier !== "off"}
+                            <SettingsSegmentedRow
+                                    icon={SlidersHorizontal}
+                                    label={i18n.t("settings.player_section.anime4k_mode")}
+                                    options={anime4kModeOptions}
+                                    activeId={player.anime4kMode}
+                                    onSelect={(id) => appConfig.update({ player: { anime4kMode: id } })}
+                            />
+                        {/if}
+                    </div>
 
                 {:else if activeSection === "subtitleStyle" && appConfig.data}
                     {@const sub = appConfig.data.subtitles}

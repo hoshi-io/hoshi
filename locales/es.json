@@ -1055,6 +1055,8 @@
       "interpolation_desc": "Activar la interpolación de movimiento (vídeo fluido)",
       "deband": "Reducción de bandas",
       "deband_desc": "Reducir las bandas de color durante la reproducción",
+      "low_power": "Renderizado de bajo consumo",
+      "low_power_desc": "Usa un renderizador más simple y rápido para dispositivos lentos. La calidad de escalado, la interpolación, la reducción de bandas y Anime4K no funcionan con él",
       "sub_font": "Familia de fuente",
       "sub_font_desc": "Nombre de la fuente del sistema para los subtítulos",
       "sub_font_size": "Tamaño de fuente",

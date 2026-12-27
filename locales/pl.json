@@ -1055,6 +1055,8 @@
       "interpolation_desc": "Włącz interpolację ruchu (płynniejszy obraz)",
       "deband": "Redukcja pasmowania",
       "deband_desc": "Zmniejsz pasmowanie kolorów podczas odtwarzania wideo",
+      "low_power": "Renderowanie o niskim poborze mocy",
+      "low_power_desc": "Używa prostszego, szybszego renderera dla wolnych urządzeń. Jakość skalowania, interpolacja, redukcja pasmowania i Anime4K z nim nie działają",
       "sub_font": "Rodzina czcionki",
       "sub_font_desc": "Nazwa czcionki systemowej używanej do napisów",
       "sub_font_size": "Rozmiar czcionki",

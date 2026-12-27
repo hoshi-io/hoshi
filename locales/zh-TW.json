@@ -1055,6 +1055,8 @@
       "interpolation_desc": "啟用動態插幀（使影片更流暢）",
       "deband": "去色帶",
       "deband_desc": "減少影片播放中的色帶現象",
+      "low_power": "低功耗渲染",
+      "low_power_desc": "為低效能裝置使用更簡單、更快的渲染器。啟用後，高品質縮放、插幀、去色帶和 Anime4K 不會生效",
       "sub_font": "字型",
       "sub_font_desc": "字幕使用的系統字型名稱",
       "sub_font_size": "字型大小",

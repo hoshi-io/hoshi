@@ -1055,6 +1055,8 @@
       "interpolation_desc": "모션 보간을 활성화합니다 (부드러운 영상)",
       "deband": "디밴딩",
       "deband_desc": "비디오 재생 중 색상 밴딩을 줄입니다",
+      "low_power": "저전력 렌더링",
+      "low_power_desc": "느린 기기를 위해 더 단순하고 빠른 렌더러를 사용합니다. 스케일링 품질, 보간, 디밴딩 및 Anime4K는 함께 작동하지 않습니다",
       "sub_font": "글꼴",
       "sub_font_desc": "자막에 사용할 시스템 글꼴 이름",
       "sub_font_size": "글꼴 크기",

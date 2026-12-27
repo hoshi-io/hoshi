@@ -73,6 +73,7 @@ export interface PlayerConfig {
     videoFit: string, // contain | cover | fill
     interpolation: boolean,
     deband: boolean,
+    lowPower: boolean,
     anime4kMode: string,
     anime4kTier: string,
     thumbnailsEnabled: boolean;

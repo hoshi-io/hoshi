@@ -1055,6 +1055,8 @@
       "interpolation_desc": "Dayakan interpolasi gerakan (video lancar)",
       "deband": "Penyahjaluran",
       "deband_desc": "Kurangkan jalur warna dalam main balik video",
+      "low_power": "Pemaparan kuasa rendah",
+      "low_power_desc": "Menggunakan pemapar yang lebih ringkas dan pantas untuk peranti perlahan. Kualiti penskalaan, interpolasi, debanding dan Anime4K tidak berfungsi dengannya",
       "sub_font": "Keluarga Fon",
       "sub_font_desc": "Nama fon sistem untuk sari kata",
       "sub_font_size": "Saiz Fon",

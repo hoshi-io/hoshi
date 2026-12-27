@@ -638,23 +638,36 @@ export class WatchState {
     private async applyVideoOptions(player: PlayerConfig) {
         const key = JSON.stringify([
             player.hwdec, player.scaleAlgorithm, player.interpolation, player.deband,
-            player.anime4kMode, player.anime4kTier, player.videoFit,
+            player.anime4kMode, player.anime4kTier, player.videoFit, player.lowPower,
         ]);
         if (key === this.appliedVideoKey) return;
         this.appliedVideoKey = key;
+
+        const low = player.lowPower;
+        const scale = low ? "bilinear" : player.scaleAlgorithm;
+        // mpv's "fast" profile, or its defaults. With all of it off mpv uses its simplest renderer.
+        const renderOptions = [
+            ["dscale", low ? "bilinear" : "hermite"],
+            ["dither", low ? "no" : "fruit"],
+            ["correct-downscaling", low ? "no" : "yes"],
+            ["linear-downscaling", low ? "no" : "yes"],
+            ["sigmoid-upscaling", low ? "no" : "yes"],
+            ["hdr-compute-peak", low ? "no" : "auto"],
+        ];
 
         try {
             await invoke("set_player_options", {
                 options: [
                     ["hwdec", player.hwdec],
-                    ["scale", player.scaleAlgorithm],
-                    ["cscale", player.scaleAlgorithm],
+                    ["scale", scale],
+                    ["cscale", scale],
                     ["keepaspect", player.videoFit === "fill" ? "no" : "yes"],
                     ["panscan", player.videoFit === "cover" ? "1" : "0"],
-                    ["interpolation", player.interpolation ? "yes" : "no"],
-                    ["deband", player.deband ? "yes" : "no"],
+                    ["interpolation", player.interpolation && !low ? "yes" : "no"],
+                    ["deband", player.deband && !low ? "yes" : "no"],
                     ["anime4kMode", player.anime4kMode],
-                    ["anime4kTier", player.anime4kTier],
+                    ["anime4kTier", low ? "off" : player.anime4kTier],
+                    ...renderOptions,
                 ],
             });
         } catch (e) {

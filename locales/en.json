@@ -1081,6 +1081,8 @@
       "interpolation_desc": "Enable motion interpolation (smooth video)",
       "deband": "Debanding",
       "deband_desc": "Reduce color banding in video playback",
+      "low_power": "Low-power rendering",
+      "low_power_desc": "Uses a simpler, faster renderer for slow devices. Scaling quality, interpolation, debanding and Anime4K don't work with it",
       "sub_font": "Font Family",
       "sub_font_desc": "System font name for subtitles",
       "sub_font_size": "Font Size",

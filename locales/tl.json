@@ -1055,6 +1055,8 @@
       "interpolation_desc": "I-enable ang motion interpolation (mas makinis na video)",
       "deband": "Debanding",
       "deband_desc": "Bawasan ang color banding sa pag-playback ng video",
+      "low_power": "Low-power na rendering",
+      "low_power_desc": "Gumagamit ng mas simple at mas mabilis na renderer para sa mabagal na device. Hindi gumagana rito ang kalidad ng scaling, interpolation, debanding at Anime4K",
       "sub_font": "Font Family",
       "sub_font_desc": "Pangalan ng system font para sa mga subtitle",
       "sub_font_size": "Laki ng Font",

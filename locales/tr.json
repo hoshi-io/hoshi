@@ -1055,6 +1055,8 @@
       "interpolation_desc": "Hareket enterpolasyonunu etkinleştir (akıcı video)",
       "deband": "Bantlaşmayı Azalt",
       "deband_desc": "Video oynatımındaki renk bantlaşmasını azalt",
+      "low_power": "Düşük güçlü işleme",
+      "low_power_desc": "Yavaş cihazlar için daha basit ve hızlı bir işleyici kullanır. Ölçekleme kalitesi, enterpolasyon, renk bandı azaltma ve Anime4K bununla çalışmaz",
       "sub_font": "Yazı Tipi Ailesi",
       "sub_font_desc": "Altyazılar için sistem yazı tipi adı",
       "sub_font_size": "Yazı Tipi Boyutu",

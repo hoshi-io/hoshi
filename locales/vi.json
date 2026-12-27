@@ -1055,6 +1055,8 @@
       "interpolation_desc": "Bật nội suy chuyển động (video mượt hơn)",
       "deband": "Giảm dải màu",
       "deband_desc": "Giảm hiện tượng dải màu khi phát video",
+      "low_power": "Kết xuất tiết kiệm năng lượng",
+      "low_power_desc": "Dùng trình kết xuất đơn giản và nhanh hơn cho thiết bị chậm. Chất lượng thu phóng, nội suy, giảm dải màu và Anime4K không hoạt động khi bật",
       "sub_font": "Họ phông chữ",
       "sub_font_desc": "Tên phông chữ hệ thống cho phụ đề",
       "sub_font_size": "Cỡ chữ",
