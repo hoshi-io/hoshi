@@ -5,11 +5,14 @@
 
     let {
         isLoading,
+        large = false,
         error,
         onFixMatch,
         onRetry,
     }: {
         isLoading: boolean;
+        /** Matches the size of the mobile play button, which the spinner replaces. */
+        large?: boolean;
         error?: { key?: string; message?: string } | null;
         /** Shown as a button when the extension couldn't match this title. */
         onFixMatch?: () => void;
@@ -19,7 +22,7 @@
 
 {#if isLoading}
     <div class="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
-        <Spinner class="size-10" />
+        <Spinner class="{large ? 'size-12' : 'size-10'} text-white" />
     </div>
 {/if}
 

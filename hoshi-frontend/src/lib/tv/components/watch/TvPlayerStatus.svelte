@@ -32,7 +32,7 @@
 
 {#if loading}
     <div class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
-        <Spinner class="size-16 animate-spin text-white/70" />
+        <Spinner class="size-16 animate-spin text-white" />
     </div>
 {:else if pageState.error}
     <div class="absolute inset-0 z-40 flex items-center justify-center bg-black/70">

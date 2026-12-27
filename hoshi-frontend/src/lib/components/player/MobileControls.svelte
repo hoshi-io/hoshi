@@ -25,6 +25,8 @@
     const ptr = $derived(showControls ? "pointer-events-auto" : "pointer-events-none");
 
     const isLoading = $derived(pageState.isLoadingMeta || pageState.isLoadingPlay);
+    // The spinner takes the place of play/pause.
+    const isBuffering = $derived(pageState.isBuffering && !pageState.error);
     const showMiddle = $derived(showControls && !isLoading);
     const middlePtr = $derived(showMiddle && sheet.reveal === 0 ? "pointer-events-auto" : "pointer-events-none");
     const slide = $derived(sheet.dragging ? "" : "transition-[transform,opacity] duration-300 ease-out");
@@ -56,7 +58,7 @@
 
     <button
             onclick={() => pageState.togglePlay()}
-            class="p-5 rounded-full text-white {middlePtr} transition-transform active:scale-95"
+            class="p-5 rounded-full text-white {middlePtr} {isBuffering ? 'invisible' : ''} transition-transform active:scale-95"
     >
         {#if pageState.isPaused}
             <Play class="w-12 h-12 fill-current" weight="fill" />

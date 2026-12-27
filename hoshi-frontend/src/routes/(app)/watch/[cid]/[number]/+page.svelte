@@ -526,6 +526,7 @@
             <LevelIndicator show={showVolumeOverlay} value={volume} type="volume" side="right" />
 
             <LoadingError
+                    large
                     isLoading={!sheet.open && (pageState.isLoadingMeta || pageState.isLoadingPlay || (pageState.isBuffering && !pageState.error))}
                     error={pageState.error}
                     onFixMatch={pageState.isNoMatchError ? () => (pageState.showMatchDialog = true) : undefined}
