@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { watchNear } from '@/utils/nearView';
     import { onMount, tick } from 'svelte';
     import Puzzle from 'phosphor-svelte/lib/PuzzlePieceIcon';
     import Store from 'phosphor-svelte/lib/StorefrontIcon';
@@ -143,16 +144,10 @@
     // ---- Infinite scroll (observer + a focusable fallback for the D-pad) ----
     function onVisible(node: HTMLElement, params: { key: unknown; cb: () => void }) {
         let current = params;
-        let io: IntersectionObserver | null = null;
+        let stop: (() => void) | undefined;
         const start = () => {
-            io?.disconnect();
-            io = new IntersectionObserver(
-                (entries) => {
-                    if (entries[0]?.isIntersecting) current.cb();
-                },
-                { rootMargin: '300px' }
-            );
-            io.observe(node);
+            stop?.();
+            stop = watchNear(node, (near) => { if (near) current.cb(); }, '300px');
         };
         start();
         return {
@@ -160,7 +155,7 @@
                 current = next;
                 start();
             },
-            destroy: () => io?.disconnect()
+            destroy: () => stop?.()
         };
     }
 

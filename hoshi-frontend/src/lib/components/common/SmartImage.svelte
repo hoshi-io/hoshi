@@ -17,6 +17,7 @@
 
     let objectUrl = $state<string | null>(null);
     let isLoaded = $state(false);
+    let isCached = $state(false); // came back at once: nothing to fade in
     let imgEl = $state<HTMLImageElement | null>(null);
 
     // Plain strings, so refreshed card data with the same image doesn't restart (or cancel) the load below.
@@ -40,6 +41,8 @@
         let revoked = false;
         let blobUrl: string | null = null;
         isLoaded = false;
+        isCached = false;
+        const startedAt = performance.now();
 
         const tryDirect = () => new Promise<string>((resolve, reject) => {
             if (!direct) { reject(); return; }
@@ -51,7 +54,11 @@
         });
 
         tryDirect()
-            .then(loaded => { if (!revoked) objectUrl = loaded; })
+            .then(loaded => {
+                if (revoked) return;
+                isCached = performance.now() - startedAt < 100;
+                objectUrl = loaded;
+            })
             .catch(() => {
                 if (revoked) return;
                 proxyApi.fetch({ url: target, ...headers })
@@ -86,9 +93,9 @@
                 bind:this={imgEl}
                 src={objectUrl}
                 {alt}
-                loading="lazy"
+                decoding="async"
                 onload={() => isLoaded = true}
-                class="smart-image {shouldBlur ? 'is-blurred' : ''} {isLoaded ? 'is-loaded' : 'is-loading'}"
+                class="smart-image {shouldBlur ? 'is-blurred' : ''} {isLoaded ? '' : 'is-loading'} {isCached ? 'is-cached' : ''}"
         />
     {/if}
 </div>
@@ -120,24 +127,21 @@
         50% { opacity: .4; }
     }
 
-    /* --- Image Pop Animations --- */
     .smart-image {
         width: 100%;
         height: 100%;
         object-fit: cover;
         display: block;
-        transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease, filter 0.3s ease;
+        transition: transform 0.3s ease, opacity 0.15s ease, filter 0.3s ease;
         will-change: transform, opacity;
     }
 
     .smart-image.is-loading {
         opacity: 0;
-        transform: scale(0.92);
     }
 
-    .smart-image.is-loaded {
-        opacity: 1;
-        transform: scale(1);
+    .smart-image.is-cached {
+        transition-property: transform, filter;
     }
 
     /* Handle blur explicitly to prevent edge-bleeding */

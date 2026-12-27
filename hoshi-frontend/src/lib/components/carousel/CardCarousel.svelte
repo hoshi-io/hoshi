@@ -3,6 +3,7 @@
     import CardWrapper from "@/components/card/CardWrapper.svelte";
     import type { NormalizedCard } from "@/utils/normalize";
     import { Skeleton } from '@/components/ui/skeleton';
+    import { onceNear } from '@/utils/nearView';
     import type { Snippet } from "svelte";
 
     let { title, items = [], ranked = false, loading = false, onvisible, actions }: {
@@ -18,16 +19,11 @@
     const shown = $derived(ranked ? items.slice(0, 10) : items);
 
     let el = $state<HTMLElement | null>(null);
-    let visible = $state(false);
+    let near = $state(false);
 
     $effect(() => {
         if (!el) return;
-        const observer = new IntersectionObserver(
-            ([entry]) => { if (entry.isIntersecting) { visible = true; onvisible?.(); observer.disconnect(); } },
-            { rootMargin: '800px' }
-        );
-        observer.observe(el);
-        return () => observer.disconnect();
+        return onceNear(el, () => { near = true; onvisible?.(); });
     });
 </script>
 
@@ -37,7 +33,7 @@
         {@render actions?.()}
     </div>
 
-    {#if visible && items.length > 0}
+    {#if near && items.length > 0}
         <Carousel.Root
                 opts={{ align: 'start', dragFree: true, skipSnaps: false, containScroll: 'trimSnaps' }}
                 class="w-full relative group/carousel px-1 md:px-6 md:-mx-5"
@@ -66,14 +62,16 @@
                 {/each}
             </Carousel.Content>
         </Carousel.Root>
-    {:else if !visible}
-        <div class="h-40 md:h-56"></div>
-    {:else if loading}
+    {:else if !near || loading}
+        <!-- Same height as the real row, so nothing moves when it fills in. -->
         <div class="overflow-hidden px-1 md:px-6 md:-mx-5">
             <div class="flex -ml-3 md:-ml-5 py-2 md:py-6">
                 {#each Array(7) as _}
                     <div class="shrink-0 pl-3 md:pl-5 {ranked ? 'basis-[55%] sm:basis-[40%] md:basis-[30%] lg:basis-1/4 xl:basis-1/5 2xl:basis-[18%]' : 'basis-[42%] sm:basis-1/3 md:basis-1/4 lg:basis-1/5 xl:basis-1/6 2xl:basis-[14%]'}">
-                        <div class={ranked ? 'pl-9 md:pl-12' : ''}><Skeleton class="w-full aspect-[2/3] rounded-sm" /></div>
+                        <div class={ranked ? 'pl-9 md:pl-12' : ''}>
+                            <Skeleton class="w-full aspect-[2/3] rounded-sm {near ? '' : 'animate-none'}" />
+                            <div class="h-14"></div>
+                        </div>
                     </div>
                 {/each}
             </div>

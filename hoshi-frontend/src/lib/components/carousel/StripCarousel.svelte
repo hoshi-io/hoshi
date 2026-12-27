@@ -2,6 +2,7 @@
     import * as Carousel from '@/components/ui/carousel';
     import SmartImage from '@/components/common/SmartImage.svelte';
     import { Skeleton } from '@/components/ui/skeleton';
+    import { onceNear } from '@/utils/nearView';
     import type { Snippet } from 'svelte';
     import { HoverPeek } from '@/components/card/hoverPeek.svelte.js';
     import { getCardContentTypeLabel, getCardScore, getCardShouldBlur, getCardTitle, type NormalizedCard } from '@/utils/normalize';
@@ -17,7 +18,7 @@
     } = $props();
 
     let el = $state<HTMLElement | null>(null);
-    let visible = $state(false);
+    let near = $state(false);
 
     const columns = $derived.by(() => {
         const cols: NormalizedCard[][] = [];
@@ -27,12 +28,7 @@
 
     $effect(() => {
         if (!el) return;
-        const observer = new IntersectionObserver(
-            ([entry]) => { if (entry.isIntersecting) { visible = true; onvisible?.(); observer.disconnect(); } },
-            { rootMargin: '800px' }
-        );
-        observer.observe(el);
-        return () => observer.disconnect();
+        return onceNear(el, () => { near = true; onvisible?.(); });
     });
 
     const peek = new HoverPeek();
@@ -45,7 +41,7 @@
         {@render actions?.()}
     </div>
 
-    {#if visible && items.length > 0}
+    {#if near && items.length > 0}
         <Carousel.Root opts={{ align: 'start', dragFree: true, containScroll: 'trimSnaps' }} class="w-full px-1">
             <Carousel.Content class="-ml-3 md:-ml-4">
                 {#each columns as col, ci (ci)}
@@ -71,13 +67,18 @@
                 {/each}
             </Carousel.Content>
         </Carousel.Root>
-    {:else if !visible}
-        <div class="h-48"></div>
-    {:else if loading}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 px-1">
-            {#each Array(ROWS * 3) as _}
-                <Skeleton class="h-[4.5rem] rounded-md" />
-            {/each}
+    {:else if !near || loading}
+        <!-- Same height as the real row, so nothing moves when it fills in. -->
+        <div class="overflow-hidden px-1">
+            <div class="flex -ml-3 md:-ml-4">
+                {#each Array(4) as _}
+                    <div class="flex shrink-0 flex-col gap-2 pl-3 md:pl-4 basis-[85%] sm:basis-1/2 lg:basis-1/3 2xl:basis-1/4">
+                        {#each Array(ROWS) as __}
+                            <Skeleton class="h-[5.25rem] rounded-md {near ? '' : 'animate-none'}" />
+                        {/each}
+                    </div>
+                {/each}
+            </div>
         </div>
     {/if}
 </section>

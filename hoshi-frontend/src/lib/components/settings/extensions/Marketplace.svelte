@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { watchNear } from '@/utils/nearView';
     import { fade } from "@/utils/transitions";
     import Search from 'phosphor-svelte/lib/MagnifyingGlassIcon';
     import PackageOpen from 'phosphor-svelte/lib/PackageIcon';
@@ -40,14 +41,10 @@
 
     function onVisible(node: HTMLElement, params: { key: unknown; cb: () => void }) {
         let current = params;
-        let io: IntersectionObserver | null = null;
+        let stop: (() => void) | undefined;
         const start = () => {
-            io?.disconnect();
-            io = new IntersectionObserver(
-                (entries) => { if (entries[0]?.isIntersecting) current.cb(); },
-                { rootMargin: "200px" }
-            );
-            io.observe(node);
+            stop?.();
+            stop = watchNear(node, (near) => { if (near) current.cb(); }, '200px');
         };
         start();
         return {
@@ -55,7 +52,7 @@
                 current = next;
                 start();
             },
-            destroy: () => io?.disconnect()
+            destroy: () => stop?.()
         };
     }
 </script>

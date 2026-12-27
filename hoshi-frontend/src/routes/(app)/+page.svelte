@@ -29,22 +29,16 @@
 
     const reveal: Action<HTMLElement, { delay?: number } | undefined> = (node, params) => {
         if (motionOff() || skipReveal) return;
+        // Further down, rows are ready before they're scrolled to: fading them in would only hide them.
+        if (node.getBoundingClientRect().top > window.innerHeight) return;
 
         const delay = params?.delay ?? 0;
         node.style.opacity = '0';
         node.style.transform = 'translateY(10px)';
         node.style.transition = `opacity 300ms cubic-bezier(.22,1,.36,1) ${delay}ms, transform 300ms cubic-bezier(.22,1,.36,1) ${delay}ms`;
         void node.offsetHeight; // commit the start state so the transition actually runs
-
-        const io = new IntersectionObserver(([entry]) => {
-            if (!entry.isIntersecting) return;
-            node.style.opacity = '1';
-            node.style.transform = 'none';
-            io.disconnect();
-        }, { rootMargin: '0px 0px -8% 0px' });
-        io.observe(node);
-
-        return { destroy: () => io.disconnect() };
+        node.style.opacity = '1';
+        node.style.transform = 'none';
     };
 
     const isSkeletonVisible = $derived(

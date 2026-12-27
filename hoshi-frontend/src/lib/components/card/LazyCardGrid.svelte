@@ -3,7 +3,8 @@
     import { fly, fade } from "@/utils/transitions";
     import { cubicOut } from "svelte/easing";
     import type { Snippet } from "svelte";
-    import { tick, untrack } from "svelte";
+    import { untrack } from "svelte";
+    import { watchNear } from "@/utils/nearView";
     import { Skeleton } from "@/components/ui/skeleton";
     import Check from 'phosphor-svelte/lib/CheckIcon';
 
@@ -89,33 +90,12 @@
     }
 
     let sentinel = $state<HTMLElement | null>(null);
-    let isIntersecting = $state(false);
 
     $effect(() => {
         if (!sentinel || !hasMore) return;
-
-        const observer = new IntersectionObserver((entries) => {
-            isIntersecting = entries[0].isIntersecting;
-        }, {
-            rootMargin: "600px"
-        });
-
-        observer.observe(sentinel);
-        return () => observer.disconnect();
+        void items; // Watch again after each batch: a short one can leave the end still near.
+        return watchNear(sentinel, (near) => { if (near) onLoadMore?.(); }, '600px');
     });
-
-    let loadingMore = false;
-
-    $effect(() => {
-        if (isIntersecting && hasMore && !loadingMore) {
-            loadingMore = true;
-            onLoadMore?.();
-            tick().then(() => {
-                loadingMore = false;
-            });
-        }
-    });
-
 
     const STAGGER_MS = 20;   // gap between consecutive cards
     const STAGGER_CAP = 8;   // ...but never more than ~160ms in total, so long lists don't crawl
