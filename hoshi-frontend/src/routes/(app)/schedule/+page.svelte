@@ -114,7 +114,7 @@
     </div>
 {/snippet}
 
-<main class="bg-background px-4 md:px-8 lg:pl-32 lg:pr-12 lg:pt-20 pb-16 w-full max-w-[2000px] mx-auto space-y-5 lg:space-y-10 pt-5">
+<main class="bg-background px-4 md:px-8 lg:pl-24 lg:pr-6 xl:pl-32 xl:pr-12 lg:pt-20 pb-16 w-full max-w-[2000px] mx-auto space-y-5 lg:space-y-10 pt-5">
     <div class="hidden lg:block">
         <PageHeader title={i18n.t("schedule.upcoming_episodes")} actions={headerActions} />
     </div>
@@ -164,7 +164,7 @@
         {:else}
             {#each visibleGroups as group, gi (group.key)}
                 <div class="relative z-10" in:fade={{ duration: 400 }}>
-                    <div class="flex items-center gap-2 mb-3 z-20 {gi > 0 ? 'pt-7' : ''} lg:gap-4 lg:mb-6 lg:pt-10 lg:px-14 lg:-ml-[5px]">
+                    <div class="flex items-center gap-2 mb-3 z-20 {gi > 0 ? 'pt-7' : ''} lg:gap-4 lg:mb-6 lg:pt-10 xl:px-14 xl:-ml-[5px]">
                         <h2 class="text-xl lg:text-2xl font-bold tracking-tight {group.isToday ? 'text-primary' : 'text-foreground'}">
                             {group.header}
                         </h2>
@@ -182,8 +182,8 @@
                             keyFn={(i) => `${i.trackerId}-${i.episode}`}
                             hasMore={hasMore && gi === visibleGroups.length - 1}
                             onLoadMore={() => (limit += PAGE_SIZE)}
-                            class="lg:pl-16"
-                            gridClass="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 2xl:grid-cols-8 gap-4"
+                            class="xl:pl-16"
+                            gridClass="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-4"
                     >
                         {#snippet cardContent(item)}
                             <CardWrapper {...item.card} disablePreview={true}>

@@ -231,10 +231,10 @@
     </div>
 {/snippet}
 
-<div class="bg-background px-4 md:px-8 lg:pl-32 lg:pr-12 lg:pt-20 w-full max-w-[2000px] mx-auto space-y-10 pt-[max(0.5rem,calc(var(--mobile-top-h,6rem)_-_6rem_+_0.75rem))]">
-    <section class="flex flex-col lg:flex-row gap-8 lg:gap-10 w-full items-start">
+<div class="bg-background px-4 md:px-8 lg:pl-24 lg:pr-6 xl:pl-32 xl:pr-12 lg:pt-20 w-full max-w-[2000px] mx-auto space-y-10 pt-[max(0.5rem,calc(var(--mobile-top-h,6rem)_-_6rem_+_0.75rem))]">
+    <section class="flex flex-col lg:flex-row gap-8 lg:gap-6 xl:gap-10 w-full items-start">
 
-        <aside class="hidden lg:flex flex-col gap-5 w-[280px] shrink-0 sticky top-18 max-h-[calc(100vh-6rem)] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden select-none">
+        <aside class="hidden lg:flex flex-col gap-5 w-[220px] xl:w-[280px] shrink-0 sticky top-18 max-h-[calc(100vh-6rem)] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden select-none">
             <div class="space-y-1.5 p-0.5">
                 <form onsubmit={(e) => { e.preventDefault(); handleSearch(); }} class="relative w-full group">
                     <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
