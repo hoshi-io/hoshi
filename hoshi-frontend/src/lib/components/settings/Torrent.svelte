@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onDestroy } from "svelte";
-    import { fly } from "svelte/transition";
+    import { fly } from "@/utils/transitions";
     import { cubicOut } from "svelte/easing";
     import * as Tabs from "@/components/ui/tabs";
     import { Switch } from "@/components/ui/switch";

@@ -225,8 +225,9 @@ body {
   }
 }
 /* ---- Performance mode (themeManager.performance) ---------------------------------
-   No animations or transitions (Svelte's fade/fly run as CSS animations too) and no
-   backdrop blur, the most expensive effect on TVs and older GPUs. Spinners keep
+   No CSS animations or transitions, no GPU layers kept ready for them, and no backdrop
+   blur, the most expensive effect on TVs and older GPUs. Svelte's transitions run in JS:
+   import them from @/utils/transitions, which skips them. Spinners keep
    spinning so loading doesn't look frozen. `filter: blur` is left alone: it hides NSFW
    covers. The OS "reduce motion" setting gets the motion part automatically. */
 html[data-performance] *:not(.animate-spin),
@@ -242,6 +243,10 @@ html[data-performance] *::after {
 html[data-performance] * {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+/* .keep-layer: moved by dragging, so its layer still pays off. */
+html[data-performance] *:not(.keep-layer) {
+  will-change: auto !important;
 }
 @media (prefers-reduced-motion: reduce) {
   *:not(.animate-spin), *::before, *::after {

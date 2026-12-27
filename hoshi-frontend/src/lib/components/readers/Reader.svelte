@@ -15,7 +15,7 @@
 
 <script lang="ts">
     import { onDestroy, onMount } from "svelte";
-    import { fade, slide } from "svelte/transition";
+    import { fade, slide } from "@/utils/transitions";
     import { goto } from "$app/navigation";
     import { Button } from "@/components/ui/button";
     import * as Drawer from "@/components/ui/drawer";

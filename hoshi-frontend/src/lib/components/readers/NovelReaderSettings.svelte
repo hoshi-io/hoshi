@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { slide } from "svelte/transition";
+    import { slide } from "@/utils/transitions";
     import SegmentedControl from "@/components/settings/parts/SegmentedControl.svelte";
     import { NOVEL_THEMES } from "@/app/novel.svelte";
     import { Slider } from "@/components/ui/slider";

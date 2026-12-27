@@ -1,7 +1,7 @@
 <script lang="ts">
     import { afterNavigate, beforeNavigate } from '$app/navigation';
     import { page } from '$app/state';
-    import { slide, fade, type SlideParams } from 'svelte/transition';
+    import { slide, fade, type SlideParams } from '@/utils/transitions';
     import HouseIcon from 'phosphor-svelte/lib/HouseIcon';
     import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
     import BookmarksSimpleIcon from 'phosphor-svelte/lib/BookmarksSimpleIcon';

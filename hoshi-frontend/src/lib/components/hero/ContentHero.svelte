@@ -1,6 +1,6 @@
 <script lang="ts">
     import { HoverPeek } from "@/components/card/hoverPeek.svelte.js";
-    import { fade, fly } from "svelte/transition";
+    import { fade, fly, scrollBehavior } from "@/utils/transitions";
     import { i18n } from "@/stores/i18n.svelte.js";
     import { appConfig } from "@/stores/config.svelte";
     import { Button } from "@/components/ui/button";
@@ -79,7 +79,7 @@
     // No episode/chapter list to resume from (movies, or no extension picked yet).
     function startWithoutResume() {
         if (isAnime) onWatchNow();
-        else document.getElementById('units')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        else document.getElementById('units')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
     }
 
     let trackersExpanded = $state(false);

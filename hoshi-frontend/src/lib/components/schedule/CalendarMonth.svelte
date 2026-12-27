@@ -9,7 +9,7 @@
     import { Button } from "@/components/ui/button";
     import CaretLeft from "phosphor-svelte/lib/CaretLeftIcon";
     import CaretRight from "phosphor-svelte/lib/CaretRightIcon";
-    import { fade } from "svelte/transition";
+    import { fade } from "@/utils/transitions";
     import { untrack } from "svelte";
 
     const ms = (ts: number) => (ts > 1e11 ? ts : ts * 1000);

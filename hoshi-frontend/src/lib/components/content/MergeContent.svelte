@@ -11,7 +11,7 @@
     import { toast } from "svelte-sonner";
     import { i18n } from "@/stores/i18n.svelte.js";
     import type { CoreError } from "@/api/client";
-    import { fade } from 'svelte/transition';
+    import { fade } from '@/utils/transitions';
     import type {SearchResult} from "@/api/content/types";
     import {goto} from "$app/navigation";
     import {listStore} from "@/app/list.svelte.js";

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount, tick } from 'svelte';
-    import { fade } from 'svelte/transition';
+    import { fade } from '@/utils/transitions';
     import { toast } from 'svelte-sonner';
     import Globe from 'phosphor-svelte/lib/GlobeIcon';
     import LayoutTemplate from 'phosphor-svelte/lib/LayoutIcon';

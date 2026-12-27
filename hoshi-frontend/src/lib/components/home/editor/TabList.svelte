@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { flip } from 'svelte/animate';
+    import { flip } from '@/utils/transitions';
     import { crossfade } from '@/utils/crossfade';
     import { cubicOut } from 'svelte/easing';
     import GripVertical from 'phosphor-svelte/lib/DotsSixVerticalIcon';

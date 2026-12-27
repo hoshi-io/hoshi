@@ -16,7 +16,7 @@
     import Lock from 'phosphor-svelte/lib/LockIcon';
     import Check from 'phosphor-svelte/lib/CheckIcon';
     import { Spinner } from "@/components/ui/spinner";
-    import { fly } from 'svelte/transition';
+    import { fly } from '@/utils/transitions';
     import { cubicOut } from 'svelte/easing';
     import type { CoreError } from "@/api/client";
     import TvDialog from '@/tv/components/TvDialog.svelte';
@@ -36,9 +36,7 @@
 
     const currentId = $derived(auth.user?.id);
 
-    const prefersReducedMotion =
-        typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const slideIn = (x: number) => ({ x: prefersReducedMotion ? 0 : x, duration: prefersReducedMotion ? 0 : 200, easing: cubicOut });
+    const slideIn = (x: number) => ({ x, duration: 200, easing: cubicOut });
 
     $effect(() => {
         if (open) {

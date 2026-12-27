@@ -4,7 +4,7 @@
     import HomeSectionView from '@/components/home/HomeSectionView.svelte';
     import { tabIcon } from '@/components/home/icons';
     import { onMount, tick } from 'svelte';
-    import { fade, slide } from 'svelte/transition';
+    import { fade, slide, motionOff } from '@/utils/transitions';
     import { crossfade } from '@/utils/crossfade';
     import { cubicOut } from 'svelte/easing';
     import type { Action } from 'svelte/action';
@@ -17,11 +17,8 @@
     import Pencil from 'phosphor-svelte/lib/PencilSimpleIcon';
     import { beforeNavigate } from '$app/navigation';
 
-    const prefersReducedMotion =
-        typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-
     const [send, receive] = crossfade({
-        duration: prefersReducedMotion ? 0 : 300,
+        duration: 300,
         easing: cubicOut,
         fallback: (node) => fade(node, { duration: 300 })
     });
@@ -31,7 +28,7 @@
     onMount(() => { skipReveal = false; });
 
     const reveal: Action<HTMLElement, { delay?: number } | undefined> = (node, params) => {
-        if (prefersReducedMotion || skipReveal) return;
+        if (motionOff() || skipReveal) return;
 
         const delay = params?.delay ?? 0;
         node.style.opacity = '0';
@@ -211,7 +208,7 @@
     {:else if activeTab}
         <div in:fade={{ duration: 500 }}>
             {#if hasHero}
-                <div class="w-full relative overflow-hidden" transition:slide={{ duration: prefersReducedMotion ? 0 : 450, easing: cubicOut }}>
+                <div class="w-full relative overflow-hidden" transition:slide={{ duration: 450, easing: cubicOut }}>
                     {#key heroSection?.id}
                         <div in:fade={{ duration: 400 }}>
                             {#if heroItems.length > 0}
@@ -223,7 +220,7 @@
                     {/key}
                 </div>
             {:else}
-                <div class="h-24 lg:h-20" transition:slide={{ duration: prefersReducedMotion ? 0 : 450, easing: cubicOut }}></div>
+                <div class="h-24 lg:h-20" transition:slide={{ duration: 450, easing: cubicOut }}></div>
             {/if}
 
             <div class="w-full px-4 md:px-12 lg:pl-32 pt-4 md:pt-6 relative z-20 space-y-4 md:space-y-6 pb-safe transition-[margin] duration-500 {hasHero ? '-mt-8 md:-mt-16' : ''}">

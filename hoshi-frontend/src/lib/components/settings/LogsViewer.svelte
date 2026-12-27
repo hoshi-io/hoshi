@@ -13,7 +13,7 @@
     import Terminal from 'phosphor-svelte/lib/TerminalIcon';
     import Trash2 from 'phosphor-svelte/lib/TrashIcon';
     import {onMount} from "svelte";
-    import {fly} from "svelte/transition";
+    import {fly} from "@/utils/transitions";
     import {cubicOut} from "svelte/easing";
     import ResponsiveSelect from "@/components/common/ResponsiveSelect.svelte";
 

@@ -1,7 +1,7 @@
 <script lang="ts">
     import EmptyState from "@/components/common/EmptyState.svelte";
     import { onMount } from 'svelte';
-    import { fade } from 'svelte/transition';
+    import { fade } from '@/utils/transitions';
     import { goto } from '$app/navigation';
     import AlertCircle from 'phosphor-svelte/lib/WarningCircleIcon';
     import Compass from 'phosphor-svelte/lib/CompassIcon';

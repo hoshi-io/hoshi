@@ -1,7 +1,7 @@
 <script lang="ts">
     import { tick } from 'svelte';
-    import { flip } from 'svelte/animate';
-    import { fade } from 'svelte/transition';
+    import { flip, scrollBehavior } from '@/utils/transitions';
+    import { fade } from '@/utils/transitions';
     import { cubicOut } from 'svelte/easing';
     import Plus from 'phosphor-svelte/lib/PlusIcon';
     import { Button } from '@/components/ui/button';
@@ -48,7 +48,7 @@
     async function onAdded(id: string) {
         flash = id;
         await tick();
-        document.querySelector(`[data-section-id="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        document.querySelector(`[data-section-id="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
         setTimeout(() => { if (flash === id) flash = null; }, 1000);
     }
 </script>

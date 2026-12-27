@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { fade } from "svelte/transition";
+    import { fade } from "@/utils/transitions";
     import Search from 'phosphor-svelte/lib/MagnifyingGlassIcon';
     import PackageOpen from 'phosphor-svelte/lib/PackageIcon';
     import SearchX from 'phosphor-svelte/lib/MagnifyingGlassIcon';

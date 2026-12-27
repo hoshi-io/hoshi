@@ -1,7 +1,7 @@
 <script lang="ts">
     import Star from 'phosphor-svelte/lib/StarIcon';
     import Play from 'phosphor-svelte/lib/PlayIcon';
-    import { fade } from 'svelte/transition';
+    import { fade } from '@/utils/transitions';
     import ListEditorButton from "@/components/list/ListEditorButton.svelte";
     import {i18n} from "@/stores/i18n.svelte";
     import SmartImage from "@/components/common/SmartImage.svelte";

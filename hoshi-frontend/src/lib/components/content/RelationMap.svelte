@@ -2,7 +2,7 @@
     import { i18n } from '@/stores/i18n.svelte.js';
     import { encodeContentId } from "@/utils/contentId";
     import { goto } from '$app/navigation';
-    import { scale as scaleTransition, draw } from 'svelte/transition';
+    import { scale as scaleTransition, draw } from '@/utils/transitions';
     import { cubicOut } from 'svelte/easing';
     import { Button } from '@/components/ui/button';
     import ZoomIn from 'phosphor-svelte/lib/MagnifyingGlassPlusIcon';
@@ -127,7 +127,7 @@
             onwheel={onWheel}
     >
         <div
-                class="absolute origin-top-left will-change-transform"
+                class="absolute origin-top-left will-change-transform keep-layer"
                 style="transform: translate({panX}px, {panY}px) scale({scale});"
         >
             <svg class="absolute top-0 left-0 pointer-events-none" width={layout.width} height={layout.height}>

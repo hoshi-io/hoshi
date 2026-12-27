@@ -6,6 +6,7 @@
 		setEmblaContext,
 	} from "./context.js";
 	import { cn, type WithElementRef } from "@/utils/cn";
+	import { motionOff } from "@/utils/transitions";
 
 	let {
 		ref = $bindable(null),
@@ -37,11 +38,11 @@
 	setEmblaContext(carouselState);
 
 	function scrollPrev() {
-		carouselState.api?.scrollPrev();
+		carouselState.api?.scrollPrev(motionOff());
 	}
 
 	function scrollNext() {
-		carouselState.api?.scrollNext();
+		carouselState.api?.scrollNext(motionOff());
 	}
 
 	function scrollTo(index: number, jump?: boolean) {

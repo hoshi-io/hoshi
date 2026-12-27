@@ -1,7 +1,7 @@
 <script lang="ts">
     import { auth } from "@/stores/auth.svelte.js";
     import { toast } from "svelte-sonner";
-    import { fade, fly } from "svelte/transition";
+    import { fade, fly, motionOff, scrollBehavior } from "@/utils/transitions";
     import { cubicOut } from "svelte/easing";
     import { goto } from '$app/navigation';
     import User from 'phosphor-svelte/lib/UserIcon';
@@ -47,9 +47,6 @@
     let osInfo = $state("");
     let hardwareInfo = $state("");
     let webviewInfo = $state("");
-
-    const prefersReducedMotion =
-        typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // One pill that moves between tabs. A crossfade adds the new pill at the
     // clicked tab before animating it, so it could flash there first.
@@ -279,7 +276,7 @@
                         onValueChange={(v) => {
                         activeTab = v;
                         if (!isDesktop) goto(`?tab=${v}`);
-                        document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });
+                        document.querySelector('main')?.scrollTo({ top: 0, behavior: scrollBehavior() });
                     }}
                         class="flex flex-col md:flex-row gap-8 lg:gap-12 w-full items-start"
                 >
@@ -289,7 +286,7 @@
                                     aria-hidden="true"
                                     in:fade={{ duration: 200 }}
                                     class="pointer-events-none absolute inset-x-0 top-0 hidden md:block rounded-sm bg-primary/10 ring-1 ring-inset ring-primary/15
-                                           {pillMoves && !prefersReducedMotion ? 'transition-[transform,height] duration-[280ms] ease-[cubic-bezier(0.33,1,0.68,1)]' : ''}"
+                                           {pillMoves && !motionOff() ? 'transition-[transform,height] duration-[280ms] ease-[cubic-bezier(0.33,1,0.68,1)]' : ''}"
                                     style="transform: translateY({pill.top}px); height: {pill.height}px;"
                             ></span>
                         {/if}

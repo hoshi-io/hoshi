@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onDestroy } from "svelte";
-    import { slide } from "svelte/transition";
+    import { slide } from "@/utils/transitions";
     import { Badge } from "@/components/ui/badge";
     import { Button } from "@/components/ui/button";
     import * as Drawer from "@/components/ui/drawer";

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount, type Snippet } from 'svelte';
-    import { fly } from 'svelte/transition';
+    import { fly } from '@/utils/transitions';
 
     let {
         title,

@@ -6,7 +6,7 @@
     import { getCardTitle, getCardShouldBlur, getCardTrailerUrl } from "@/utils/normalize";
     import { layoutState } from "@/stores/layout.svelte";
     import { appConfig } from "@/stores/config.svelte";
-    import { scale, fade } from 'svelte/transition';
+    import { scale, fade } from '@/utils/transitions';
     import { cubicOut } from 'svelte/easing';
     import type { Snippet } from "svelte";
     import { HoverPeek } from "@/components/card/hoverPeek.svelte.js";

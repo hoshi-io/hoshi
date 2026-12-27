@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onDestroy, onMount, tick, untrack } from 'svelte';
-    import { fade } from 'svelte/transition';
+    import { fade } from '@/utils/transitions';
     import FastForward from 'phosphor-svelte/lib/FastForwardIcon';
     import Rewind from 'phosphor-svelte/lib/RewindIcon';
     import { goto } from '$app/navigation';

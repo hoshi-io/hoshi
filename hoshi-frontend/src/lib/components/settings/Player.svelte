@@ -4,7 +4,7 @@
     import { Input } from "@/components/ui/input";
     import type { PlayerConfig, SubtitleConfig } from "@/api/config/types";
     import { i18n } from "@/stores/i18n.svelte.js";
-    import { fly } from "svelte/transition";
+    import { fly } from "@/utils/transitions";
     import { cubicOut } from "svelte/easing";
     import { platform } from "@tauri-apps/plugin-os";
     import ResponsiveSelect from "@/components/common/ResponsiveSelect.svelte";

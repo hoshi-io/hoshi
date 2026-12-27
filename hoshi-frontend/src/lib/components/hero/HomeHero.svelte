@@ -6,7 +6,7 @@
     import Play from 'phosphor-svelte/lib/PlayIcon';
     import Clock from 'phosphor-svelte/lib/ClockIcon';
     import Star from 'phosphor-svelte/lib/StarIcon';
-    import { fade, fly } from 'svelte/transition';
+    import { fade, fly } from '@/utils/transitions';
     import { i18n } from "@/stores/i18n.svelte.js";
     import { scheduleStore } from "@/app/schedule.svelte.js";
     import { appConfig } from "@/stores/config.svelte.js";
@@ -44,8 +44,8 @@
     let thumbnailSrc = $derived(trailerId ? `https://i.ytimg.com/vi/${trailerId}/maxresdefault.jpg` : null);
 
     const startTimer = () => {
-        if (items.length <= 1) return;
         clearInterval(timer);
+        if (items.length <= 1 || themeManager.performance) return;
         timer = setInterval(() => {
             currentIndex = (currentIndex + 1) % items.length;
         }, DURATION);
@@ -143,7 +143,7 @@
                         <img
                                 src={currentItem.cover}
                                 alt={title}
-                                class="w-full h-full object-cover object-center opacity-55 blur-xl scale-110"
+                                class="w-full h-full object-cover object-center opacity-55 scale-110 {shouldBlur || !themeManager.performance ? 'blur-xl' : ''}"
                         />
                     </div>
                 {/if}

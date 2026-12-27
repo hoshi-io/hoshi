@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { scale } from "svelte/transition";
+    import { scale } from "@/utils/transitions";
     import { Switch } from "@/components/ui/switch";
     import { Label } from "@/components/ui/label";
     import type { UiConfig } from "@/api/config/types";

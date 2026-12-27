@@ -3,7 +3,7 @@
     import { Label } from "@/components/ui/label";
     import SettingSlider from "@/components/settings/parts/SettingSlider.svelte";
     import SegmentedControl from "@/components/settings/parts/SegmentedControl.svelte";
-    import { fade } from "svelte/transition";
+    import { fade } from "@/utils/transitions";
     import BookOpen from 'phosphor-svelte/lib/BookOpenIcon';
     import MoveHorizontal from 'phosphor-svelte/lib/ArrowsHorizontalIcon';
     import MoveVertical from 'phosphor-svelte/lib/ArrowsVerticalIcon';

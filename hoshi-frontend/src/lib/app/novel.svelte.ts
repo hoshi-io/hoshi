@@ -1,3 +1,4 @@
+import { motionOff, scrollBehavior } from "@/utils/transitions";
 import { appConfig } from "@/stores/config.svelte";
 import type { NovelConfig } from "@/api/config/types";
 import type { CoreError } from "@/api/client";
@@ -181,8 +182,7 @@ export class NovelReaderState extends BaseReaderState {
         this.pageOffset = page * this.pageStep;
         // Text selection can still scroll the clipped pager; keep it pinned.
         if (this.pager) this.pager.scrollLeft = 0;
-        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (smooth && moved && !reduce) {
+        if (smooth && moved && !motionOff()) {
             this.article?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "ease-out" });
         }
 
@@ -240,17 +240,17 @@ export class NovelReaderState extends BaseReaderState {
         switch (e.key) {
             case "ArrowDown":
                 e.preventDefault();
-                container?.scrollBy({ top: SCROLL_STEP, behavior: "smooth" });
+                container?.scrollBy({ top: SCROLL_STEP, behavior: scrollBehavior() });
                 break;
             case "ArrowUp":
                 e.preventDefault();
-                container?.scrollBy({ top: -SCROLL_STEP, behavior: "smooth" });
+                container?.scrollBy({ top: -SCROLL_STEP, behavior: scrollBehavior() });
                 break;
             case " ":
                 e.preventDefault();
                 container?.scrollBy({
                     top: e.shiftKey ? -window.innerHeight * 0.85 : window.innerHeight * 0.85,
-                    behavior: "smooth",
+                    behavior: scrollBehavior(),
                 });
                 break;
         }

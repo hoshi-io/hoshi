@@ -1,7 +1,7 @@
 <script lang="ts">
     // Desktop: an inline status card in the sidebar. Collapsed it's one line (what's happening +
     // progress); click to expand the full panel in place. No popover, no overlay.
-    import { slide } from "svelte/transition";
+    import { slide } from "@/utils/transitions";
     import { listStore } from "@/app/list.svelte.js";
     import { i18n } from "@/stores/i18n.svelte.js";
     import SyncPanel from "@/components/list/SyncPanel.svelte";

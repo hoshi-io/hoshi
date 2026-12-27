@@ -19,7 +19,7 @@
     import { setWindowFullscreen, isWindowFullscreen } from "@/utils/fullscreen";
     import EpisodeList from "@/components/player/EpisodeList.svelte";
     import { EpisodeSheet } from "@/components/player/episodeSheet.svelte.js";
-    import { fly } from "svelte/transition";
+    import { fly } from "@/utils/transitions";
     import ExtensionManager from "@/components/settings/ExtensionManager.svelte";
     import { primaryMetadata } from "@/api/content/types";
     import { toast } from "svelte-sonner";

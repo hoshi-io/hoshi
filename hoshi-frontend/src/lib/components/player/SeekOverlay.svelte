@@ -1,7 +1,7 @@
 <script lang="ts">
     import Rewind from 'phosphor-svelte/lib/RewindIcon';
     import FastForward from 'phosphor-svelte/lib/FastForwardIcon';
-    import { scale } from "svelte/transition";
+    import { scale } from "@/utils/transitions";
 
     let {
         show,

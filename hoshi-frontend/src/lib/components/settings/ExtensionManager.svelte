@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { themeManager } from '@/stores/theme.svelte';
     import { contentApi } from '@/api/content/content';
     import * as Dialog from '@/components/ui/dialog';
     import type { ExtensionSource, Metadata } from '@/api/content/types';
@@ -18,7 +19,7 @@
     import { i18n } from "@/stores/i18n.svelte.js";
     import { Spinner } from "@/components/ui/spinner";
     import type { CoreError } from "@/api/client";
-    import { slide, fade } from 'svelte/transition';
+    import { slide, fade } from '@/utils/transitions';
     import SmartImage from "@/components/common/SmartImage.svelte";
     import { untrack } from "svelte";
 
@@ -135,7 +136,7 @@
     <Dialog.Content class="sm:max-w-[580px] w-[95vw] bg-card border-border/40 max-h-[90vh] flex flex-col p-0 overflow-hidden rounded-sm">
 
         <div class="relative w-full shrink-0 bg-muted/30">
-            {#if metadata?.bannerImage}
+            {#if metadata?.bannerImage && !themeManager.performance}
                 <div class="absolute inset-0 overflow-hidden">
                     <SmartImage
                             src={metadata.bannerImage}

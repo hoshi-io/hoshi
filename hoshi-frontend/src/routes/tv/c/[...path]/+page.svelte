@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { fade } from 'svelte/transition';
+    import { fade, scrollBehavior } from '@/utils/transitions';
     import AlertCircle from 'phosphor-svelte/lib/WarningCircleIcon';
     import BookMarked from 'phosphor-svelte/lib/BookBookmarkIcon';
     import Building2 from 'phosphor-svelte/lib/BuildingsIcon';
@@ -57,7 +57,7 @@
 
     function revealTop(e: FocusEvent) {
         const main = (e.currentTarget as HTMLElement).closest('main');
-        requestAnimationFrame(() => main?.scrollTo({ top: 0, behavior: 'smooth' }));
+        requestAnimationFrame(() => main?.scrollTo({ top: 0, behavior: scrollBehavior() }));
     }
 
     // ---------------------------------------------------------------- progress

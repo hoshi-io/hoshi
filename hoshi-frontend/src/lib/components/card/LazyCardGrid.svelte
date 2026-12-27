@@ -1,6 +1,6 @@
 <script lang="ts" generics="T">
-    import { flip } from "svelte/animate";
-    import { fly, fade } from "svelte/transition";
+    import { flip, motionOff } from "@/utils/transitions";
+    import { fly, fade } from "@/utils/transitions";
     import { cubicOut } from "svelte/easing";
     import type { Snippet } from "svelte";
     import { tick, untrack } from "svelte";
@@ -117,9 +117,6 @@
     });
 
 
-    const prefersReducedMotion =
-        typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-
     const STAGGER_MS = 20;   // gap between consecutive cards
     const STAGGER_CAP = 8;   // ...but never more than ~160ms in total, so long lists don't crawl
 
@@ -149,9 +146,10 @@
         _node: HTMLElement,
         { delay = 0, duration = 400 }: { delay?: number; duration?: number } = {}
     ) {
+        if (motionOff()) return { duration: 0 };
         return {
-            delay: prefersReducedMotion ? 0 : delay,
-            duration: prefersReducedMotion ? 0 : duration,
+            delay,
+            duration,
             css: (t: number) => {
                 const eased = cubicOut(t);
                 return `

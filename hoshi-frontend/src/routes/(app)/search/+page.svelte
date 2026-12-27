@@ -6,7 +6,7 @@
     import { extensionsApi } from "@/api/extensions/extensions";
     import { auth } from "@/stores/auth.svelte.js";
     import { i18n } from "@/stores/i18n.svelte.js";
-    import { fade } from "svelte/transition";
+    import { fade } from "@/utils/transitions";
     import { layoutState } from '@/stores/layout.svelte.js';
     import { searchState } from '@/app/search.svelte.js';
 

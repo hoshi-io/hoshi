@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { themeManager } from '@/stores/theme.svelte';
     import { contentApi } from '@/api/content/content';
     import type { TrackerMapping, Metadata } from '@/api/content/types';
     import * as Dialog from '@/components/ui/dialog';
@@ -105,7 +106,7 @@
     <Dialog.Content class="sm:max-w-[650px] w-[95vw] bg-card border-border/40 max-h-[90vh] flex flex-col p-0 overflow-hidden rounded-sm shadow-xl">
 
         <div class="relative w-full shrink-0 bg-muted/20">
-            {#if metadata?.bannerImage}
+            {#if metadata?.bannerImage && !themeManager.performance}
                 <div class="absolute inset-0 overflow-hidden">
                     <img src={metadata.bannerImage} class="w-full h-full object-cover opacity-25 blur-md" alt="" />
                 </div>

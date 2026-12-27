@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { fade } from "svelte/transition";
+    import { fade } from "@/utils/transitions";
     import { i18n } from '@/stores/i18n.svelte.js';
     import { openUrl } from "@tauri-apps/plugin-opener";
     import Trash2 from 'phosphor-svelte/lib/TrashIcon';

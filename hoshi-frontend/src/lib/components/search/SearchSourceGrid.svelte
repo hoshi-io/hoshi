@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { slide } from "svelte/transition";
+    import { slide } from "@/utils/transitions";
     import { cubicOut } from "svelte/easing";
     import Plug from 'phosphor-svelte/lib/PlugIcon';
     import Database from 'phosphor-svelte/lib/DatabaseIcon';
@@ -23,8 +23,6 @@
         availableExtensions: any[];
         onSelectSource: SelectSource;
     } = $props();
-
-    const slideMs = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 250;
 
     // The filter drawer starts with both closed, so its filters aren't pushed far down.
     let trackersOpen = $state(untrack(() => expanded || !isMobile));
@@ -58,7 +56,7 @@
         </button>
 
         {#if trackersOpen}
-            <div class="space-y-0.5" transition:slide={{ duration: slideMs, easing: cubicOut }}>
+            <div class="space-y-0.5" transition:slide={{ duration: 250, easing: cubicOut }}>
                 {#each trackers as tracker (tracker.id)}
                     {@const active = searchState.searchMode === 'tracker' && searchState.tracker === tracker.id}
                     <button
@@ -91,7 +89,7 @@
 
 
                 {#if extensionsOpen}
-                    <div class="space-y-0.5 {expanded ? '' : 'max-h-[300px] overflow-y-auto'} scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent" transition:slide={{ duration: slideMs, easing: cubicOut }}>
+                    <div class="space-y-0.5 {expanded ? '' : 'max-h-[300px] overflow-y-auto'} scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent" transition:slide={{ duration: 250, easing: cubicOut }}>
                         {#each sortedExtensions as ext}
                             <div class="{rowClasses} pr-1.5 justify-between {searchState.searchMode === 'extension' && searchState.selectedExtension === ext.id ? activeRow : inactiveRow}">
 

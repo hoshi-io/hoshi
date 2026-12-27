@@ -23,7 +23,7 @@
     import Star from 'phosphor-svelte/lib/StarIcon';
 
     import { tick } from "svelte";
-    import { fade, slide } from "svelte/transition";
+    import { fade, slide, scrollBehavior } from "@/utils/transitions";
 
     import { i18n } from "@/stores/i18n.svelte.js";
     import { layoutState } from '@/stores/layout.svelte.js';
@@ -487,7 +487,7 @@
                                     class="flex h-9 shrink-0 select-none items-center gap-1.5 rounded-sm px-3.5 text-sm font-semibold whitespace-nowrap transition-colors duration-200 {active ? 'bg-primary/15 text-primary' : 'text-muted-foreground active:text-foreground'} {count === 0 && !active ? 'opacity-50' : ''}"
                                     onclick={(e) => {
                                         listStore.activeStatus = option.value;
-                                        e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                                        e.currentTarget.scrollIntoView({ behavior: scrollBehavior(), inline: 'center', block: 'nearest' });
                                     }}
                             >
                                 {option.label}

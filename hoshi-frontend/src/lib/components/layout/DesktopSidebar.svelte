@@ -9,17 +9,14 @@
     import HistoryMenu from "@/components/history/HistoryMenu.svelte";
     import { layoutState } from "@/stores/layout.svelte";
     import { WebviewWindow } from '@tauri-apps/api/webviewWindow';
-    import { fade } from 'svelte/transition';
+    import { fade } from '@/utils/transitions';
     import { crossfade } from '@/utils/crossfade';
     import { cubicOut } from 'svelte/easing';
 
     let { mainRoutes, profileRoutes, showSwitchProfileModal = $bindable(false) } = $props();
 
-    const prefersReducedMotion =
-        typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-
     const [send, receive] = crossfade({
-        duration: prefersReducedMotion ? 0 : 260,
+        duration: 260,
         easing: cubicOut,
         fallback: (node) => fade(node, { duration: 300 })
     });

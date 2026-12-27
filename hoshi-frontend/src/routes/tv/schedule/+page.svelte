@@ -2,7 +2,7 @@
     import EmptyState from "@/components/common/EmptyState.svelte";
     import { viewPrefs } from "@/stores/viewPrefs.svelte";
     import { onMount } from 'svelte';
-    import { fade } from 'svelte/transition';
+    import { fade } from '@/utils/transitions';
     import CalendarIcon from 'phosphor-svelte/lib/CalendarBlankIcon';
     import AlertCircle from 'phosphor-svelte/lib/WarningCircleIcon';
     import ListFilter from 'phosphor-svelte/lib/FunnelIcon';

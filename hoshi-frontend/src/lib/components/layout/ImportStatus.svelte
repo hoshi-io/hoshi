@@ -4,7 +4,7 @@
     import CheckCircle2 from 'phosphor-svelte/lib/CheckCircleIcon';
     import Loader2 from 'phosphor-svelte/lib/CircleNotchIcon';
     import { i18n } from "@/stores/i18n.svelte.js";
-    import { fade, fly } from "svelte/transition";
+    import { fade, fly } from "@/utils/transitions";
 
     let entries = $derived(Object.entries(importStatuses));
     let visible = $derived(entries.length > 0);

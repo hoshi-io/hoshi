@@ -39,16 +39,28 @@ function syncTheme(theme: string) {
     invoke('set_app_theme', { theme }).catch(() => {}); // mobile only
 }
 
+/** Copy of the setting, readable before the first render (the store loads async). */
+function savedPerformance(): boolean {
+    try { return localStorage.getItem('app_performance') === '1'; } catch { return false; }
+}
+
+function syncPerformance(on: boolean) {
+    try { localStorage.setItem('app_performance', on ? '1' : '0'); } catch { /* ignore */ }
+}
+
 class ThemeManager {
     theme = $state<string>('dark');
     accentColor = $state<string | null>(null);
     font = $state<string>('system');
     /** No animations, transitions, blur, trailers or hover previews. */
-    performance = $state(false);
+    performance = $state(savedPerformance());
     /** Stronger muted text and borders. */
     contrast = $state(false);
 
     constructor() {
+        if (typeof document !== 'undefined') {
+            document.documentElement.toggleAttribute('data-performance', this.performance);
+        }
         this.init();
     }
 
@@ -65,11 +77,13 @@ class ThemeManager {
 
         this.applyToDOM();
         syncTheme(this.theme);
+        syncPerformance(this.performance);
     }
 
     async setPerformance(on: boolean) {
         this.performance = on;
         this.applyToDOM();
+        syncPerformance(on);
         await persistValue('app_performance', on ? '1' : null);
     }
 

@@ -1,7 +1,7 @@
 <script lang="ts">
     import * as Tabs from "@/components/ui/tabs";
     import { i18n } from "@/stores/i18n.svelte.js";
-    import { fly } from "svelte/transition";
+    import { fly } from "@/utils/transitions";
     import { cubicOut } from "svelte/easing";
     import SettingsSection from "@/components/settings/parts/SettingsSection.svelte";
     import MangaReader from "./MangaReader.svelte";

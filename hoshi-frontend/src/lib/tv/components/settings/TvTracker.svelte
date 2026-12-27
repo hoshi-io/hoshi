@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onDestroy, onMount } from 'svelte';
-    import { fade } from 'svelte/transition';
+    import { fade } from '@/utils/transitions';
     import { toast } from 'svelte-sonner';
     import { invoke } from '@tauri-apps/api/core';
     import BarChart2 from 'phosphor-svelte/lib/ChartBarIcon';

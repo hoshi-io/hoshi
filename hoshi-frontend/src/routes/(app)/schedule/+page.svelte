@@ -9,7 +9,7 @@
     import CalendarIcon from 'phosphor-svelte/lib/CalendarBlankIcon';
     import AlertCircle from 'phosphor-svelte/lib/WarningCircleIcon';
     import RefreshCw from 'phosphor-svelte/lib/ArrowsClockwiseIcon';
-    import { fade } from "svelte/transition";
+    import { fade } from "@/utils/transitions";
     import { layoutState } from "@/stores/layout.svelte.js";
     import CardWrapper from "@/components/card/CardWrapper.svelte";
     import {Button} from "@/components/ui/button";

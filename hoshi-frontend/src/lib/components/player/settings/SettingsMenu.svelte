@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { fly, fade } from "svelte/transition";
+    import { fly, fade } from "@/utils/transitions";
     import { appConfig } from "@/stores/config.svelte.js";
     import PuzzleIcon from 'phosphor-svelte/lib/PuzzlePieceIcon';
     import LinkBreak from 'phosphor-svelte/lib/LinkBreakIcon';

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { fly } from "svelte/transition";
+    import { fly } from "@/utils/transitions";
     import { listStore, trackerLabel } from "@/app/list.svelte.js";
     import { layoutState } from "@/stores/layout.svelte.js";
     import { i18n } from "@/stores/i18n.svelte.js";

@@ -2,7 +2,7 @@
     import { onMount, tick } from 'svelte';
     import { afterNavigate } from '$app/navigation';
     import { page } from '$app/state';
-    import { fade } from 'svelte/transition';
+    import { fade } from '@/utils/transitions';
     import Search from 'phosphor-svelte/lib/MagnifyingGlassIcon';
     import Home from 'phosphor-svelte/lib/HouseIcon';
     import Calendar from 'phosphor-svelte/lib/CalendarBlankIcon';

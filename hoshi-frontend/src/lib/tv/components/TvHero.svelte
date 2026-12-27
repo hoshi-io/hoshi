@@ -1,7 +1,8 @@
 <script lang="ts">
-    import { fade } from 'svelte/transition';
+    import { fade, scrollBehavior } from '@/utils/transitions';
     import Play from 'phosphor-svelte/lib/PlayIcon';
     import Star from 'phosphor-svelte/lib/StarIcon';
+    import { themeManager } from '@/stores/theme.svelte';
     import { i18n } from '@/stores/i18n.svelte.js';
     import {
         getCardTitle,
@@ -25,7 +26,7 @@
     // Bring the whole hero back into view when its button gets focus.
     function revealTop(e: FocusEvent) {
         const main = (e.currentTarget as HTMLElement).closest('main');
-        requestAnimationFrame(() => main?.scrollTo({ top: 0, behavior: 'smooth' }));
+        requestAnimationFrame(() => main?.scrollTo({ top: 0, behavior: scrollBehavior() }));
     }
 
     let paused = $state(false);
@@ -55,7 +56,7 @@
                             src={current.cover}
                             alt=""
                             decoding="async"
-                            class="size-full scale-110 object-cover object-center opacity-50 blur-xl"
+                            class="size-full scale-110 object-cover object-center opacity-50 {shouldBlur || !themeManager.performance ? 'blur-xl' : ''}"
                     />
                 {/if}
 

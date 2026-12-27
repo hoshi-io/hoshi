@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { fade } from "svelte/transition";
+    import { fade } from "@/utils/transitions";
 
     import { i18n } from "@/stores/i18n.svelte.js";
     import { primaryMetadata } from "@/api/content/types";
