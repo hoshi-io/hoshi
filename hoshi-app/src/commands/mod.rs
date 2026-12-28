@@ -17,7 +17,26 @@ pub mod torrent;
 #[cfg(feature = "discord-rpc")]
 pub mod discord;
 
+const APP_WINDOWS: [&str; 2] = ["main", "extension-ide"];
+
+/// Tauri lets any window call app commands, and the headless ones ("hl-*") show whatever
+/// website an extension opens: only our own windows get through.
 pub fn generate_handlers() -> impl Fn(tauri::ipc::Invoke) -> bool {
+    let commands = all_commands();
+    move |invoke| {
+        if !APP_WINDOWS.contains(&invoke.message.webview_ref().label()) {
+            tracing::warn!(
+                window = invoke.message.webview_ref().label(), command = invoke.message.command(),
+                "Blocked an app command from a foreign window"
+            );
+            invoke.resolver.reject("not allowed");
+            return true;
+        }
+        commands(invoke)
+    }
+}
+
+fn all_commands() -> impl Fn(tauri::ipc::Invoke) -> bool {
     tauri::generate_handler![
         i18n::load_locale,
         logs::get_system_logs, logs::list_log_files, logs::get_log_file, logs::delete_log_file,
