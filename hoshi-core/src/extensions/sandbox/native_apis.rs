@@ -4,7 +4,7 @@ use std::rc::Rc;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
-use tracing::debug;
+use tracing::{debug, info};
 
 use super::{error_json, NativeBridge};
 use crate::extensions::html_query::DomStore;
@@ -25,7 +25,7 @@ pub(super) fn register_native_apis(
         Function::new(ctx.clone(), {
             let extension_id = extension_id.clone();
             move |msg: String| {
-                debug!(target: "sandbox_js", extension = %extension_id, "{}", msg);
+                info!(target: "sandbox_js", extension = %extension_id, "{}", msg);
                 if let Some(buf) = &console_buffer {
                     let mut guard = buf.lock().unwrap_or_else(|p| p.into_inner());
                     guard.push(msg);
