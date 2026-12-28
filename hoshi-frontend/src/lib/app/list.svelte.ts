@@ -240,6 +240,7 @@ class ListStore {
                 cid: e.cid,
                 status: e.status,
                 progress: (e.progress || 0) + 1,
+                raiseOnly: true,
             }));
         if (bodies.length === 0) return;
         await this.batchUpsert(bodies);
@@ -332,6 +333,7 @@ class ListStore {
             cid: entry.cid,
             status: entry.status,
             progress: nextProgress,
+            raiseOnly: true,
         };
 
         await listApi.upsert(body);
@@ -366,11 +368,13 @@ class ListStore {
         await this.refreshSyncStatus();
         this.schedulePoll();
         try {
-            this.unlistenSync = await listen("sync-progress", () => {
-                void this.onSyncEvent();
+            // Sent after a background tracker pull that changed something.
+            this.unlistenSync = await listen("list-changed", () => {
+                if (this.isInitialized) this.scheduleReload();
+                this.kickSync();
             });
         } catch (err) {
-            console.warn("sync-progress listener unavailable:", err);
+            console.warn("list-changed listener unavailable:", err);
         }
     }
 
@@ -572,7 +576,7 @@ class ListStore {
                 : current?.status === "REPEATING" ? "REPEATING"
                     : "CURRENT";
 
-        const body: UpsertEntryBody = { cid, status, progress };
+        const body: UpsertEntryBody = { cid, status, progress, raiseOnly: true };
         await listApi.upsert(body);
         this.kickSync();
 

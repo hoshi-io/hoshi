@@ -135,6 +135,9 @@ pub struct UpsertEntryBody {
     #[serde(default, deserialize_with = "present")]
     pub notes: Option<Option<String>>,
     pub is_private: Option<bool>,
+    /// Automatic progress ("+1", player, readers): dropped unless it raises the stored one.
+    #[serde(default)]
+    pub raise_only: bool,
 }
 
 /// Tells a field sent as `null` (`Some(None)`) apart from one left out (`None`, via `default`).

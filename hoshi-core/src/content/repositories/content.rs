@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use chrono::Utc;
-use sqlx::{Row, SqlitePool};
+use sqlx::{Row, SqliteConnection, SqlitePool};
 
 use crate::content::models::{
     Content, ContentType,
@@ -397,6 +397,77 @@ impl ContentRepository {
         Ok(())
     }
 
+    /// Users with both titles on their list: combine the two entries, since the loser's is
+    /// deleted along with its content. Runs after the tracker mappings were moved.
+    async fn merge_list_entries(
+        conn: &mut SqliteConnection,
+        survivor_cid: &str,
+        loser_cid: &str,
+    ) -> CoreResult<()> {
+        sqlx::query(
+            r#"
+        UPDATE ListEntry AS s SET
+            status       = CASE WHEN l.progress > s.progress THEN l.status ELSE s.status END,
+            progress     = MAX(s.progress, l.progress),
+            score        = CASE WHEN COALESCE(s.score, 0) > 0 THEN s.score ELSE COALESCE(l.score, s.score) END,
+            start_date   = COALESCE(s.start_date, l.start_date),
+            end_date     = COALESCE(s.end_date, l.end_date),
+            repeat_count = MAX(s.repeat_count, l.repeat_count),
+            notes        = CASE
+                               WHEN COALESCE(TRIM(l.notes), '') IN ('', TRIM(COALESCE(s.notes, ''))) THEN s.notes
+                               WHEN COALESCE(TRIM(s.notes), '') = '' THEN l.notes
+                               ELSE s.notes || char(10) || l.notes
+                           END,
+            is_private   = MAX(s.is_private, l.is_private),
+            updated_at   = CURRENT_TIMESTAMP
+        FROM ListEntry AS l
+        WHERE s.cid = ? AND l.cid = ? AND l.user_id = s.user_id
+        "#,
+        )
+            .bind(survivor_cid)
+            .bind(loser_cid)
+            .execute(&mut *conn)
+            .await?;
+
+        // What a tracker last had only makes sense for the id the survivor is now linked to.
+        sqlx::query(
+            r#"
+        UPDATE OR IGNORE ListEntrySource AS src SET entry_id = s.id
+        FROM ListEntry AS l
+        JOIN ListEntry AS s ON s.user_id = l.user_id AND s.cid = ?
+        JOIN tracker_mappings AS m ON m.cid = s.cid
+        WHERE l.cid = ? AND src.entry_id = l.id
+          AND m.tracker_name = src.tracker AND m.tracker_id = src.remote_id
+        "#,
+        )
+            .bind(survivor_cid)
+            .bind(loser_cid)
+            .execute(&mut *conn)
+            .await?;
+
+        sqlx::query(
+            r#"
+        UPDATE ListEntryChange AS c SET entry_id = s.id
+        FROM ListEntry AS l
+        JOIN ListEntry AS s ON s.user_id = l.user_id AND s.cid = ?
+        WHERE l.cid = ? AND c.entry_id = l.id
+        "#,
+        )
+            .bind(survivor_cid)
+            .bind(loser_cid)
+            .execute(&mut *conn)
+            .await?;
+
+        sqlx::query(
+            "UPDATE OR IGNORE TrackerSyncJob SET cid = ? WHERE cid = ? AND status = 'PENDING' AND op = 'UPSERT'",
+        )
+            .bind(survivor_cid)
+            .bind(loser_cid)
+            .execute(&mut *conn)
+            .await?;
+        Ok(())
+    }
+
     pub async fn merge(
         pool: &SqlitePool,
         survivor_cid: &str,
@@ -496,6 +567,8 @@ impl ContentRepository {
             .bind(loser_cid)
             .execute(&mut *tx)
             .await?;
+
+        Self::merge_list_entries(&mut tx, survivor_cid, loser_cid).await?;
 
         sqlx::query(
             r#"

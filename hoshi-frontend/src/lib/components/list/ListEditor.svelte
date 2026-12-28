@@ -8,7 +8,7 @@
     import { Textarea } from "@/components/ui/textarea";
     import { Checkbox } from "@/components/ui/checkbox";
     import { listApi } from "@/api/list/list";
-    import type { EntrySource, ListEntryChange, ListStatus, UpsertEntryBody } from "@/api/list/types";
+    import type { EnrichedListEntry, EntrySource, ListEntryChange, ListStatus, UpsertEntryBody } from "@/api/list/types";
     import { toast } from "svelte-sonner";
     import Trash2 from 'phosphor-svelte/lib/TrashIcon';
     import Save from 'phosphor-svelte/lib/FloppyDiskIcon';
@@ -198,50 +198,93 @@
     );
 
     $effect(() => {
+        // Not tied to the list store: a background sync must not wipe unsaved edits.
         if (open && cid) {
-            // Reload only for these: a background list sync must not wipe unsaved edits.
-            void listStore.isInitialized;
-            untrack(loadEntry);
+            untrack(() => loadEntry(cid));
         } else if (!open) {
+            loadToken++;
+            loading = true;
             resetForm();
         }
     });
 
-    async function loadEntry() {
-        loading = true;
-        showHistory = false;
-        showSources = false;
-        history = [];
-        sources = [];
+    let loadToken = 0;
+    /** The form as it was loaded (null for a new entry): only what was changed gets saved. */
+    let loaded: FormValues | null = null;
 
+    type FormValues = Required<Omit<UpsertEntryBody, "cid" | "raiseOnly">>;
+
+    function formValues(): FormValues {
+        // An emptied number box isn't a 0.
+        const count = (value: unknown, kept = 0) =>
+            value === "" || value == null || !Number.isFinite(Number(value)) ? kept : Math.max(0, Math.trunc(Number(value)));
+        return {
+            status,
+            progress: count(progress, loaded?.progress),
+            score: scoreToSave(),
+            startDate: startValue?.toString() ?? null,
+            endDate: endValue?.toString() ?? null,
+            repeatCount: count(repeatCount, loaded?.repeatCount),
+            notes: notes.trim() || null,
+            isPrivate,
+        };
+    }
+
+    /** Trackers can send partial dates ("2017-10"), which the calendar can't show. */
+    function safeDate(value?: string | null): CalendarDate | undefined {
         try {
-            const existing = listStore.entries.find(e => e.cid === cid);
-            if (existing) {
-                isNew = false;
-                status = existing.status;
-                progress = existing.progress;
-                score = existing.score != null ? toDisplayScore(existing.score) : "";
-                loadedScore = { shown: String(score), stored: existing.score ?? null };
-                startValue = existing.startDate ? parseDate(existing.startDate.split('T')[0]) : undefined;
-                endValue = existing.endDate ? parseDate(existing.endDate.split('T')[0]) : undefined;
-                repeatCount = existing.repeatCount ?? 0;
-                notes = existing.notes || "";
-                isPrivate = existing.isPrivate;
-                totalUnits = existing.totalUnits ?? null;
-                sources = existing.sources ?? [];
-
-                historyLoading = true;
-                listApi.getEntryHistory(cid)
-                    .then(r => { history = r.changes; })
-                    .catch(() => {})
-                    .finally(() => { historyLoading = false; });
-            } else {
-                isNew = true;
-                resetForm();
-            }
-        } finally {
-            loading = false;
+            return value ? parseDate(value.split('T')[0]) : undefined;
+        } catch {
+            return undefined;
         }
+    }
+
+    /** The entry as stored now, or null if it isn't on the list. Throws if it can't be read. */
+    async function fetchEntry(id: string): Promise<EnrichedListEntry | null> {
+        const res = await listApi.getEntry(id);
+        if (res.found && !res.entry) throw { key: "error.system.unknown" };
+        return res.entry ?? null;
+    }
+
+    async function loadEntry(id: string) {
+        const token = ++loadToken;
+        loading = true;
+        resetForm();
+
+        let existing: EnrichedListEntry | null;
+        try {
+            existing = await fetchEntry(id);
+        } catch (err) {
+            if (token !== loadToken) return;
+            // An empty form here would overwrite the real entry.
+            toast.error(i18n.t((err as CoreError).key ?? "error.system.unknown"));
+            open = false;
+            return;
+        }
+        if (token !== loadToken) return;
+
+        isNew = !existing;
+        if (existing) {
+            status = existing.status;
+            progress = existing.progress;
+            score = existing.score != null ? toDisplayScore(existing.score) : "";
+            loadedScore = { shown: String(score), stored: existing.score ?? null };
+            startValue = safeDate(existing.startDate);
+            endValue = safeDate(existing.endDate);
+            repeatCount = existing.repeatCount ?? 0;
+            notes = existing.notes || "";
+            isPrivate = existing.isPrivate;
+            totalUnits = existing.totalUnits ?? null;
+            sources = existing.sources ?? [];
+            loaded = formValues();
+
+            historyLoading = true;
+            listApi.getEntryHistory(id)
+                .then(r => { if (token === loadToken) history = r.changes; })
+                .catch(() => {})
+                .finally(() => { if (token === loadToken) historyLoading = false; });
+        }
+        loading = false;
     }
 
     function resetForm() {
@@ -249,6 +292,7 @@
         progress = 0;
         score = "";
         loadedScore = null;
+        loaded = null;
         totalUnits = null;
         startValue = undefined;
         endValue = undefined;
@@ -271,17 +315,23 @@
         submitting = true;
 
         try {
-            const body: UpsertEntryBody = {
-                cid,
-                status,
-                progress: progress || 0,
-                score: scoreToSave(),
-                startDate: startValue?.toString() ?? null,
-                endDate: endValue?.toString() ?? null,
-                repeatCount: repeatCount || 0,
-                notes: notes.trim() || null,
-                isPrivate
-            };
+            const form = formValues();
+            let body: UpsertEntryBody = { cid, ...form };
+
+            if (loaded) {
+                const before = loaded;
+                const changed = Object.fromEntries(
+                    Object.entries(form).filter(([key, value]) => value !== before[key as keyof FormValues]),
+                ) as Partial<FormValues>;
+                if (Object.keys(changed).length === 0) {
+                    open = false;
+                    return;
+                }
+                // The status is always sent: use the current one, it may have changed meanwhile.
+                const current = changed.status ? null : await fetchEntry(cid);
+                const status = changed.status ?? current?.status;
+                if (status) body = { ...changed, cid, status };
+            }
 
             await listApi.upsert(body);
             listStore.kickSync();
@@ -362,17 +412,13 @@
 </script>
 
 {#if layoutState.isTV}
-    {#if open}
+    <!-- Once loaded: the dialog focuses its first control when it mounts. -->
+    {#if open && !loading}
         <TvDialog
                 title={title}
                 description={isNew ? i18n.t('list.add_to_list') : i18n.t('list.modal.edit')}
                 onclose={() => (open = false)}
         >
-            {#if loading}
-                <div class="flex h-40 items-center justify-center">
-                    <Spinner class="size-10 animate-spin text-primary" />
-                </div>
-            {:else}
                 <div>
                     <TvSettingRow label={i18n.t('list.modal.status')} stacked>
                         <TvChoice bind:value={status} items={statusOptions} label={i18n.t('list.modal.status')} size="sm" />
@@ -469,7 +515,6 @@
                         </button>
                     </div>
                 </div>
-            {/if}
         </TvDialog>
     {/if}
 {:else}

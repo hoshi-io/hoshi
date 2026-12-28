@@ -1,7 +1,9 @@
 use std::sync::Arc;
-use tracing::warn;
+use serde_json::{json, Value};
+use tracing::{info, warn};
 use crate::config::types::MergeStrategy;
 use crate::config::repository::ConfigRepository;
+use crate::content::models::ContentType;
 use crate::content::services::enrichment::EnrichmentService;
 use crate::diff_field;
 use crate::error::CoreResult;
@@ -9,12 +11,37 @@ use crate::list::repository::ListRepository;
 use crate::list::service::diff_optional;
 use crate::list::types::{FinalFields, ListEntry};
 use crate::state::AppState;
-use crate::tracker::provider::UserListEntry;
+use crate::tracker::provider::{TrackerProvider, UserListEntry};
 use crate::tracker::repository::TrackerRepository;
+
+const ENRICH_INTERVAL: std::time::Duration = std::time::Duration::from_millis(500);
 
 pub struct MergeService;
 
-type MergedFields = (i32, String, Option<f64>, Option<String>, Option<String>, Option<String>, i32);
+/// One pull of a tracker's list, shared by all the entries merged from it.
+pub struct Pull<'a> {
+    pub user_id: i32,
+    pub tracker: &'a str,
+    pub score_format: Option<&'a str>,
+    /// Unix time just before the list was requested.
+    pub fetched_at: i64,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum MergeOutcome {
+    Unchanged,
+    /// The local entry changed.
+    Updated(String),
+    /// The entry wasn't on the local list.
+    Added(String),
+}
+
+#[derive(Clone, Copy)]
+enum Side {
+    Local,
+    Remote,
+    Highest,
+}
 
 impl MergeService {
     pub fn diff_entry(
@@ -83,116 +110,117 @@ impl MergeService {
         }.to_string()
     }
 
-    fn resolve_merge_strategy(
-        strategy: &MergeStrategy,
-        tracker_name: &str,
-        local: Option<&ListEntry>,
-        entry: &UserListEntry,
-        remote_changed: Option<bool>,
-    ) -> MergedFields {
-        let Some(l) = local else {
-            return (
-                entry.progress,
-                Self::normalize_tracker_status(&entry.status.clone().unwrap_or_else(|| "PLANNING".into())),
-                entry.score,
-                entry.start_date.clone(),
-                entry.end_date.clone(),
-                entry.notes.clone(),
-                entry.repeat_count,
-            );
-        };
+    /// The tracker a "<tracker> first" strategy follows.
+    fn preferred_tracker(strategy: &MergeStrategy) -> Option<&'static str> {
+        Some(match strategy {
+            MergeStrategy::AnilistFirst => "anilist",
+            MergeStrategy::MalFirst => "mal",
+            MergeStrategy::KitsuFirst => "kitsu",
+            MergeStrategy::SimklFirst => "simkl",
+            MergeStrategy::MangabakaFirst => "mangabaka",
+            MergeStrategy::ShikimoriFirst => "shikimori",
+            MergeStrategy::MangaupdatesFirst => "mangaupdates",
+            _ => return None,
+        })
+    }
 
-        let remote_status = Self::normalize_tracker_status(&entry.status.clone().unwrap_or_else(|| "PLANNING".into()));
-        let remote_wins = |name: &str| tracker_name == name
-            || (name == "myanimelist" && tracker_name == "mal");
-
-        match strategy {
-            MergeStrategy::KeepLocal => (
-                l.progress, l.status.clone(), l.score,
-                l.start_date.clone(), l.end_date.clone(),
-                l.notes.clone(), l.repeat_count,
-            ),
-            MergeStrategy::KeepRemote => (
-                entry.progress, remote_status, entry.score,
-                entry.start_date.clone(), entry.end_date.clone(),
-                entry.notes.clone(), entry.repeat_count,
-            ),
-            // Three-way: the remote wins only if it changed since we last synced it, so a
-            // local edit isn't reverted by a sync of an unchanged remote entry.
-            MergeStrategy::KeepLatest => match remote_changed {
-                Some(true) => (
-                    entry.progress, remote_status, entry.score,
-                    entry.start_date.clone(), entry.end_date.clone(),
-                    entry.notes.clone(), entry.repeat_count,
-                ),
-                Some(false) => (
-                    l.progress, l.status.clone(), l.score,
-                    l.start_date.clone(), l.end_date.clone(),
-                    l.notes.clone(), l.repeat_count,
-                ),
-                // first time this tracker meets an existing local entry
-                None => Self::keep_highest(l, entry, remote_status),
-            },
-            MergeStrategy::KeepHighest => Self::keep_highest(l, entry, remote_status),
-            MergeStrategy::AnilistFirst if remote_wins("anilist") => (
-                entry.progress, remote_status, entry.score,
-                entry.start_date.clone(), entry.end_date.clone(),
-                entry.notes.clone(), entry.repeat_count,
-            ),
-            MergeStrategy::MalFirst if remote_wins("myanimelist") => (
-                entry.progress, remote_status, entry.score,
-                entry.start_date.clone(), entry.end_date.clone(),
-                entry.notes.clone(), entry.repeat_count,
-            ),
-            MergeStrategy::KitsuFirst if remote_wins("kitsu") => (
-                entry.progress, remote_status, entry.score,
-                entry.start_date.clone(), entry.end_date.clone(),
-                entry.notes.clone(), entry.repeat_count,
-            ),
-            MergeStrategy::SimklFirst if remote_wins("simkl") => (
-                entry.progress, remote_status, entry.score,
-                entry.start_date.clone(), entry.end_date.clone(),
-                entry.notes.clone(), entry.repeat_count,
-            ),
-            MergeStrategy::MangabakaFirst if remote_wins("mangabaka") => (
-                entry.progress, remote_status, entry.score,
-                entry.start_date.clone(), entry.end_date.clone(),
-                entry.notes.clone(), entry.repeat_count,
-            ),
-            MergeStrategy::ShikimoriFirst if remote_wins("shikimori") => (
-                entry.progress, remote_status, entry.score,
-                entry.start_date.clone(), entry.end_date.clone(),
-                entry.notes.clone(), entry.repeat_count,
-            ),
-            MergeStrategy::MangaupdatesFirst if remote_wins("mangaupdates") => (
-                entry.progress, remote_status, entry.score,
-                entry.start_date.clone(), entry.end_date.clone(),
-                entry.notes.clone(), entry.repeat_count,
-            ),
-            MergeStrategy::AnilistFirst | MergeStrategy::MalFirst
-            | MergeStrategy::KitsuFirst | MergeStrategy::SimklFirst | MergeStrategy::MangabakaFirst | MergeStrategy::ShikimoriFirst
-            | MergeStrategy::MangaupdatesFirst => (
-                l.progress, l.status.clone(), l.score,
-                l.start_date.clone(), l.end_date.clone(),
-                l.notes.clone(), l.repeat_count,
-            ),
+    /// The remote entry in the app's terms. Unscored is 0 on some trackers, None here.
+    fn remote_fields(entry: &UserListEntry) -> FinalFields {
+        let date = |d: &Option<String>| d.as_deref()
+            .map(|d| d.get(..10).unwrap_or(d).to_string())
+            .filter(|d| !d.is_empty());
+        FinalFields {
+            status: Self::normalize_tracker_status(entry.status.as_deref().unwrap_or("PLANNING")),
+            progress: entry.progress.max(0),
+            score: entry.score.filter(|s| *s > 0.0),
+            start_date: date(&entry.start_date),
+            end_date: date(&entry.end_date),
+            repeat_count: entry.repeat_count.max(0),
+            notes: entry.notes.clone().filter(|n| !n.trim().is_empty()),
+            is_private: entry.is_private,
         }
     }
 
-    fn keep_highest(l: &ListEntry, entry: &UserListEntry, remote_status: String) -> MergedFields {
-        (
-            entry.progress.max(l.progress),
-            if Self::status_priority(&remote_status) >= Self::status_priority(&l.status) { remote_status } else { l.status.clone() },
-            entry.score.or(l.score),
-            l.start_date.clone().or(entry.start_date.clone()),
-            l.end_date.clone().or(entry.end_date.clone()),
-            entry.notes.clone().or_else(|| l.notes.clone()),
-            entry.repeat_count.max(l.repeat_count),
-        )
+    /// Merges field by field, so a change to one never overwrites the others.
+    /// `snapshot` is what this tracker had at the last sync.
+    fn merge_fields(
+        strategy: &MergeStrategy,
+        provider: &dyn TrackerProvider,
+        score_format: Option<&str>,
+        local: &ListEntry,
+        entry: &UserListEntry,
+        snapshot: Option<&Value>,
+    ) -> FinalFields {
+        let remote = Self::remote_fields(entry);
+        let current = Self::remote_snapshot(entry);
+        let kept = provider.list_fields();
+
+        let changed = |key: &str| -> Option<bool> {
+            let before = snapshot?.get(key)?;
+            Some(Self::comparable(key, before) != Self::comparable(key, &current[key]))
+        };
+        let side = |key: &str| match strategy {
+            MergeStrategy::KeepLocal => Side::Local,
+            MergeStrategy::KeepRemote => Side::Remote,
+            // Not changed there since the last sync: nothing new, a local edit stays.
+            MergeStrategy::KeepLatest | MergeStrategy::KeepHighest => match changed(key) {
+                Some(false) => Side::Local,
+                Some(true) if matches!(strategy, MergeStrategy::KeepLatest) => Side::Remote,
+                _ => Side::Highest,
+            },
+            _ if Self::preferred_tracker(strategy) == Some(provider.name()) => Side::Remote,
+            _ => Side::Local,
+        };
+
+        let date = |key: &str, remote: Option<String>, local: &Option<String>| match side(key) {
+            Side::Remote if remote.is_some() || kept.dates => remote,
+            Side::Highest => local.clone().or(remote),
+            _ => local.clone(),
+        };
+
+        // The tracker only rounded our own score (7.5 -> 8): not a change.
+        let rounded = |s: f64| (s * 10.0).round();
+        let same_score = local.score.filter(|s| *s > 0.0).map(|s| rounded(provider.stored_score(s, score_format)))
+            == remote.score.map(rounded);
+
+        FinalFields {
+            status: match side("status") {
+                _ if entry.status.is_none() => local.status.clone(),
+                Side::Remote => remote.status,
+                Side::Highest if Self::status_priority(&remote.status) >= Self::status_priority(&local.status) => remote.status,
+                _ => local.status.clone(),
+            },
+            progress: match side("progress") {
+                Side::Local => local.progress,
+                Side::Remote => remote.progress,
+                Side::Highest => remote.progress.max(local.progress),
+            },
+            score: match side("score") {
+                _ if same_score => local.score,
+                Side::Local => local.score,
+                Side::Remote => remote.score,
+                Side::Highest => remote.score.or(local.score),
+            },
+            start_date: date("startDate", remote.start_date, &local.start_date),
+            end_date: date("endDate", remote.end_date, &local.end_date),
+            repeat_count: match side("repeatCount") {
+                Side::Remote if remote.repeat_count > 0 || kept.repeat_count => remote.repeat_count,
+                Side::Highest => remote.repeat_count.max(local.repeat_count),
+                _ => local.repeat_count,
+            },
+            notes: match side("notes") {
+                Side::Remote if remote.notes.is_some() || kept.notes => remote.notes,
+                Side::Highest if changed("notes") == Some(true) => remote.notes.or_else(|| local.notes.clone()),
+                Side::Highest => local.notes.clone().filter(|n| !n.trim().is_empty()).or(remote.notes),
+                _ => local.notes.clone(),
+            },
+            // Never override a privacy choice already made locally.
+            is_private: local.is_private,
+        }
     }
 
-    fn remote_snapshot(entry: &UserListEntry) -> serde_json::Value {
-        serde_json::json!({
+    fn remote_snapshot(entry: &UserListEntry) -> Value {
+        json!({
             "status": entry.status,
             "progress": entry.progress,
             "score": entry.score,
@@ -204,46 +232,62 @@ impl MergeService {
         })
     }
 
-    /// Some(true): remote differs from the snapshot saved at the last sync.
-    /// Some(false): identical. None: no snapshot (or no local entry) to compare with.
-    async fn remote_changed_since_last_sync(
-        pool: &sqlx::SqlitePool,
-        tracker_name: &str,
-        local: Option<&ListEntry>,
-        entry: &UserListEntry,
-    ) -> Option<bool> {
-        let entry_id = local?.id?;
-        let snapshot = match ListRepository::get_entry_source_snapshot(pool, entry_id, tracker_name).await {
-            Ok(Some(s)) => s,
-            Ok(None) => return None,
-            Err(e) => {
-                warn!(error = ?e, "Failed to load entry source snapshot for KeepLatest, falling back");
-                return None;
-            }
-        };
-        let snapshot = snapshot.as_object()?;
-        let current = Self::remote_snapshot(entry);
+    /// What the tracker holds after pushing `entry` to it. Fields it doesn't take, and empty
+    /// ones (most trackers keep the old value), stay as in the `previous` snapshot.
+    pub fn pushed_snapshot(
+        provider: &dyn TrackerProvider,
+        score_format: Option<&str>,
+        entry: &ListEntry,
+        previous: Option<&Value>,
+    ) -> Value {
+        let kept = provider.list_fields();
+        let mut snap = previous.and_then(Value::as_object).cloned().unwrap_or_default();
 
-        // Snapshots are written in two formats: by a pull (raw remote values, e.g.
-        // MAL "watching") and by a push from the sync queue (local values, e.g.
-        // "CURRENT"). Compare normalized values so a push isn't mistaken for a
-        // remote change. Keys missing from a snapshot (e.g. "notes" after a push)
-        // are simply not compared.
-        Some(snapshot.iter().any(|(k, v)| {
-            Self::comparable(k, v) != Self::comparable(k, current.get(k).unwrap_or(&serde_json::Value::Null))
+        snap.insert("status".into(), json!(entry.status));
+        snap.insert("progress".into(), json!(entry.progress));
+        if let Some(s) = entry.score {
+            snap.insert("score".into(), json!(provider.stored_score(s, score_format)));
+        }
+        if kept.dates {
+            for (key, date) in [("startDate", &entry.start_date), ("endDate", &entry.end_date)] {
+                if date.is_some() {
+                    snap.insert(key.into(), json!(date));
+                }
+            }
+        }
+        if kept.repeat_count {
+            snap.insert("repeatCount".into(), json!(entry.repeat_count));
+        }
+        if kept.notes && entry.notes.is_some() {
+            snap.insert("notes".into(), json!(entry.notes));
+        }
+        Value::Object(snap)
+    }
+
+    /// Whether pushing `entry` would change anything on a tracker last seen as `snapshot`.
+    pub fn needs_push(
+        provider: &dyn TrackerProvider,
+        score_format: Option<&str>,
+        entry: &ListEntry,
+        snapshot: Option<&Value>,
+    ) -> bool {
+        let Some(before) = snapshot.and_then(Value::as_object) else { return true };
+        let after = Self::pushed_snapshot(provider, score_format, entry, snapshot);
+        after.as_object().is_some_and(|after| after.iter().any(|(k, v)| {
+            Self::comparable(k, v) != Self::comparable(k, before.get(k).unwrap_or(&Value::Null))
         }))
     }
 
-    fn comparable(key: &str, v: &serde_json::Value) -> serde_json::Value {
-        use serde_json::Value;
+    /// Snapshots hold raw remote values (MAL "watching") or, after a push, local ones ("CURRENT").
+    fn comparable(key: &str, v: &Value) -> Value {
         match key {
             "status" => Value::String(Self::normalize_tracker_status(v.as_str().unwrap_or("PLANNING"))),
             // Unscored is 0 on some trackers and null on others; compare at 1 decimal.
             "score" => match v.as_f64() {
-                Some(s) if s != 0.0 => serde_json::json!((s * 10.0).round() / 10.0),
+                Some(s) if s != 0.0 => json!((s * 10.0).round() / 10.0),
                 _ => Value::Null,
             },
-            "progress" | "repeatCount" => serde_json::json!(v.as_i64().unwrap_or(0)),
+            "progress" | "repeatCount" => json!(v.as_i64().unwrap_or(0)),
             // Dates may come as "YYYY-MM-DD" or with a time part.
             "startDate" | "endDate" | "notes" => match v.as_str().map(str::trim) {
                 Some(s) if !s.is_empty() => {
@@ -259,10 +303,13 @@ impl MergeService {
 
     pub async fn merge_entry(
         state: &Arc<AppState>,
-        user_id: i32,
-        tracker_name: &str,
+        pull: &Pull<'_>,
         entry: &UserListEntry,
-    ) -> CoreResult<bool> {
+    ) -> CoreResult<MergeOutcome> {
+        let Pull { user_id, tracker: tracker_name, .. } = *pull;
+        let provider = state.tracker_registry.get(tracker_name).ok_or_else(|| {
+            crate::error::CoreError::Internal("error.tracker.not_in_registry".into())
+        })?;
         let cid = match TrackerRepository::find_cid_by_tracker_of_kind(
             &state.pool, tracker_name, &entry.tracker_media_id, &entry.content_type,
         ).await? {
@@ -272,22 +319,22 @@ impl MergeService {
                 let media = match &entry.media {
                     Some(m) => m,
                     None => {
-                        let provider = state.tracker_registry.get(tracker_name).ok_or_else(|| {
-                            crate::error::CoreError::Internal("error.tracker.not_in_registry".into())
-                        })?;
                         match provider.get_by_id(&entry.tracker_media_id).await {
                             Ok(Some(m)) => { owned_media = m; &owned_media }
                             Ok(None) => {
                                 warn!(tracker = %tracker_name, id = %entry.tracker_media_id, "No inline media and get_by_id returned nothing, skipping entry");
-                                return Ok(false);
+                                return Ok(MergeOutcome::Unchanged);
                             }
                             Err(e) => {
                                 warn!(error = ?e, tracker = %tracker_name, id = %entry.tracker_media_id, "No inline media and get_by_id failed, skipping entry");
-                                return Ok(false);
+                                return Ok(MergeOutcome::Unchanged);
                             }
                         }
                     }
                 };
+                if matches!(entry.content_type, ContentType::Manga | ContentType::Novel) {
+                    tokio::time::sleep(ENRICH_INTERVAL).await;
+                }
                 let full = EnrichmentService::create_enriched_content(
                     state, &entry.content_type, media,
                     &entry.tracker_media_id, tracker_name, None,
@@ -296,56 +343,54 @@ impl MergeService {
             }
         };
 
+        // Edited or deleted here since the list was requested: what we got is older than that.
+        if ListRepository::has_sync_job_since(&state.pool, user_id, &cid, tracker_name, pull.fetched_at).await? {
+            info!(cid = %cid, tracker = %tracker_name, "Entry changed locally during the pull, skipping it this time");
+            return Ok(MergeOutcome::Unchanged);
+        }
+
         let config = ConfigRepository::get_config(&state.pool, user_id).await?;
         let local = ListRepository::get_entry(&state.pool, user_id, &cid).await?;
 
-        let remote_changed = if matches!(config.list.merge_strategy, MergeStrategy::KeepLatest) {
-            Self::remote_changed_since_last_sync(&state.pool, tracker_name, local.as_ref(), entry).await
-        } else {
-            None
-        };
-
-        let (final_progress, final_status, final_score, final_start, final_end, final_notes, final_repeat_count) =
-            Self::resolve_merge_strategy(&config.list.merge_strategy, tracker_name, local.as_ref(), entry, remote_changed);
-
-        let needs_update = match &local {
-            None => true,
+        let fields = match &local {
             Some(l) => {
-                l.progress != final_progress
-                    || l.status != final_status
-                    || l.score != final_score
-                    || l.start_date != final_start
-                    || l.end_date != final_end
-                    || l.notes != final_notes
-                    || l.repeat_count != final_repeat_count
+                let snapshot = match l.id {
+                    Some(id) => ListRepository::get_entry_source_snapshot(&state.pool, id, tracker_name).await?,
+                    None => None,
+                };
+                Self::merge_fields(
+                    &config.list.merge_strategy, provider.as_ref(), pull.score_format, l, entry, snapshot.as_ref(),
+                )
+            }
+            None => {
+                let mut fields = Self::remote_fields(entry);
+                fields.is_private |= config.list.private_by_default;
+                fields
             }
         };
 
+        let needs_update = local.as_ref().is_none_or(|l| {
+            l.progress != fields.progress
+                || l.status != fields.status
+                || l.score != fields.score
+                || l.start_date != fields.start_date
+                || l.end_date != fields.end_date
+                || l.notes != fields.notes
+                || l.repeat_count != fields.repeat_count
+        });
+
         let pool = &state.pool;
-
         if needs_update {
-            let fields = FinalFields {
-                status:       final_status.clone(),
-                progress:     final_progress,
-                score:        final_score,
-                start_date:   final_start.clone(),
-                end_date:     final_end.clone(),
-                repeat_count: final_repeat_count,
-                notes:        final_notes.clone(),
-                // Never override a privacy choice the user already made locally;
-                // defaults/remote only apply to brand-new entries.
-                is_private:   match &local {
-                    Some(l) => l.is_private,
-                    None => config.list.private_by_default || entry.is_private,
-                },
-            };
-
-            ListRepository::upsert_entry(pool, user_id, &cid, &fields            ).await?;
+            ListRepository::upsert_entry(pool, user_id, &cid, &fields).await?;
         }
 
         Self::record_sync_side_effects(pool, user_id, &cid, tracker_name, entry, local.as_ref(), needs_update).await;
 
-        Ok(needs_update)
+        Ok(match (needs_update, local) {
+            (false, _) => MergeOutcome::Unchanged,
+            (true, Some(_)) => MergeOutcome::Updated(cid),
+            (true, None) => MergeOutcome::Added(cid),
+        })
     }
 
     async fn record_sync_side_effects(

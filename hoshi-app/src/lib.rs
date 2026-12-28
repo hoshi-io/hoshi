@@ -194,6 +194,21 @@ pub fn run_inner() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                 spawn_player_event_listener(app.handle().clone(), app.state::<std::sync::Arc<hoshi_core::AppState>>().inner().clone())
             }
 
+            // A background tracker pull changed the list: the UI reloads it.
+            {
+                use tokio::sync::broadcast::error::RecvError;
+
+                let app_handle = app.handle().clone();
+                let mut rx = hoshi_core::tracker::sync::StartupSyncService::subscribe();
+                async_runtime::spawn(async move {
+                    while !matches!(rx.recv().await, Err(RecvError::Closed)) {
+                        if let Err(e) = app_handle.emit("list-changed", ()) {
+                            error!(error = ?e, "failed to emit list change");
+                        }
+                    }
+                });
+            }
+
             // Discord RPC is driven entirely off the same core event stream
             #[cfg(feature = "discord-rpc")]
             {

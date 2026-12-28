@@ -13,7 +13,7 @@ use crate::error::{CoreError, CoreResult};
 
 use super::{
     TokenData, TrackerAuthConfig, TrackerMedia, TrackerProvider, UpdateEntryParams,
-    UserListEntry,
+    UserListEntry, ListFields,
 };
 
 const SIMKL_AUTHORIZE_URL: &str = "https://simkl.com/oauth/authorize";
@@ -279,6 +279,9 @@ impl SimklListItem {
             media.format = self.anime_type.clone();
         }
 
+        // The last time it was watched, which is only an end date once finished.
+        let end_date = self.last_watched_at.filter(|_| self.status.as_deref() == Some("completed"));
+
         Some(UserListEntry {
             tracker_media_id,
             title,
@@ -289,7 +292,7 @@ impl SimklListItem {
             progress: self.watched_episodes_count.unwrap_or(0),
             score: self.user_rating.map(|r| r as f64),
             start_date: None,
-            end_date: self.last_watched_at,
+            end_date,
             repeat_count: 0,
             notes: None,
             is_private: self.private.unwrap_or(false),
@@ -671,7 +674,7 @@ impl TrackerProvider for SimklProvider {
                 .collect::<Vec<_>>()
         });
 
-        let rating = params.score.map(|s| s.round() as i64);
+        let rating = params.score.filter(|s| *s > 0.0).map(|s| s.round() as i64);
 
         if status.is_none() && rating.is_none() && episodes.is_none() {
             return Ok(());
@@ -711,6 +714,11 @@ impl TrackerProvider for SimklProvider {
             .unwrap_or(0);
 
         Ok(deleted_count > 0)
+    }
+
+    // Only status, progress and rating.
+    fn list_fields(&self) -> ListFields {
+        ListFields { dates: false, repeat_count: false, notes: false }
     }
 
     fn stored_score(&self, score: f64, _score_format: Option<&str>) -> f64 {

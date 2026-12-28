@@ -3,12 +3,12 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use chrono::Utc;
-use serde_json::json;
 use sqlx::{SqliteConnection, SqlitePool};
 use tokio::sync::{broadcast, Notify};
 use tracing::{debug, error, info, warn};
 
 use crate::error::{CoreError, CoreResult};
+use crate::list::merge::MergeService;
 use crate::list::repository::ListRepository;
 use crate::list::types::{BatchHandle, BatchIssue, BatchStatus, DeleteTarget, SyncEvent, SyncOp, SyncStatus, TrackerSyncStatus};
 use crate::state::AppState;
@@ -656,15 +656,14 @@ impl SyncQueue {
             None => return Ok(Outcome::Skipped("entry_missing")),
         };
 
-        let snapshot = json!({
-            "status":      entry.status,
-            "progress":    entry.progress,
-            "score":       entry.score.map(|s| provider.stored_score(s, integration.score_format.as_deref())),
-            "startDate":   entry.start_date,
-            "endDate":     entry.end_date,
-            "repeatCount": entry.repeat_count,
-        });
         let entry_id = entry.id;
+        let previous = match entry_id {
+            Some(id) => ListRepository::get_entry_source_snapshot(&state.pool, id, &job.tracker).await?,
+            None => None,
+        };
+        let snapshot = MergeService::pushed_snapshot(
+            provider.as_ref(), integration.score_format.as_deref(), &entry, previous.as_ref(),
+        );
 
         let params = UpdateEntryParams {
             media_id:     remote_id.clone(),

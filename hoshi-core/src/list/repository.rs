@@ -358,6 +358,28 @@ impl ListRepository {
     }
 
 
+    /// Whether a local change to this entry is waiting for the tracker, or reached it after `since`.
+    pub async fn has_sync_job_since(
+        pool: &SqlitePool,
+        user_id: i32,
+        cid: &str,
+        tracker: &str,
+        since: i64,
+    ) -> CoreResult<bool> {
+        Ok(sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM TrackerSyncJob
+              WHERE user_id = ? AND cid = ? AND tracker_name = ?
+                AND (status IN ('PENDING', 'RUNNING')
+                     OR (status = 'DONE' AND updated_at >= datetime(?, 'unixepoch'))))",
+        )
+            .bind(user_id)
+            .bind(cid)
+            .bind(tracker)
+            .bind(since)
+            .fetch_one(pool)
+            .await?)
+    }
+
     /// Startup recovery: interrupted jobs go back to PENDING
     pub async fn recover_sync_jobs(pool: &SqlitePool, retain_days: i64) -> CoreResult<()> {
         sqlx::query("UPDATE OR IGNORE TrackerSyncJob SET status = 'PENDING' WHERE status = 'RUNNING'")

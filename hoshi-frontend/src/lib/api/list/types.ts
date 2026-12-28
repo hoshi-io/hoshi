@@ -111,6 +111,8 @@ export interface UpsertEntryBody {
     repeatCount?: number;
     notes?: string | null;
     isPrivate?: boolean;
+    /** Automatic progress: ignored unless it's ahead of the stored one. */
+    raiseOnly?: boolean;
 }
 
 export interface FilterQuery {

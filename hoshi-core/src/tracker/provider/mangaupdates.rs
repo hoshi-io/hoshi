@@ -1,6 +1,6 @@
 use super::{
     http_status_error, RateLimit, TokenData, TrackerAuthConfig, TrackerMedia, TrackerProvider,
-    TrackerRelation, UpdateEntryParams, UserListEntry,
+    TrackerRelation, UpdateEntryParams, UserListEntry, ListFields,
 };
 use crate::content::models::{ContentType, StaffMember, Status};
 use crate::core_err;
@@ -598,6 +598,11 @@ impl TrackerProvider for MangaUpdatesProvider {
             .json(&json!([id]));
         Self::ensure_ok(self.send(req).await?).await?;
         Ok(true)
+    }
+
+    // Only status, progress and rating.
+    fn list_fields(&self) -> ListFields {
+        ListFields { dates: false, repeat_count: false, notes: false }
     }
 
     fn stored_score(&self, score: f64, _score_format: Option<&str>) -> f64 {

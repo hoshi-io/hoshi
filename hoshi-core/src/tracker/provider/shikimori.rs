@@ -1,6 +1,6 @@
 use super::{
     RateLimit, TokenData, TrackerAuthConfig, TrackerMedia, TrackerProvider, TrackerRelation,
-    UpdateEntryParams, UserListEntry,
+    UpdateEntryParams, UserListEntry, ListFields,
 };
 use crate::content::models::{Character, ContentType, StaffMember, Status};
 use crate::error::{CoreError, CoreResult};
@@ -1022,6 +1022,11 @@ impl TrackerProvider for ShikimoriProvider {
         }
         Self::ensure_ok(res)?;
         Ok(true)
+    }
+
+    // No dates on Shikimori.
+    fn list_fields(&self) -> ListFields {
+        ListFields { dates: false, repeat_count: true, notes: true }
     }
 
     fn stored_score(&self, score: f64, _score_format: Option<&str>) -> f64 {

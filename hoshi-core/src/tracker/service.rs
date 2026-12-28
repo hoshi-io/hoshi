@@ -7,7 +7,7 @@ use tracing::{error, info, instrument, warn};
 use crate::content::services::enrichment::EnrichmentService;
 use crate::core_err;
 use crate::error::{CoreError, CoreResult};
-use crate::list::merge::MergeService;
+use crate::list::merge::{MergeService, Pull};
 use crate::state::AppState;
 use crate::tracker::provider::{TrackerProvider};
 use crate::tracker::repository::TrackerRepository;
@@ -327,6 +327,12 @@ async fn import_from_tracker(
         state, user_id, &integration.tracker_name, provider,
     ).await?;
 
+    let pull = Pull {
+        user_id,
+        tracker: &integration.tracker_name,
+        score_format: integration.score_format.as_deref(),
+        fetched_at: chrono::Utc::now().timestamp(),
+    };
     let remote_entries = provider
         .get_user_list(&access_token, &integration.tracker_user_id, integration.score_format.as_deref())
         .await?;
@@ -342,7 +348,7 @@ async fn import_from_tracker(
         ).await?;
 
         if let Some(cid) = existing_cid {
-            if let Err(e) = MergeService::merge_entry(state, user_id, &integration.tracker_name, &remote).await {
+            if let Err(e) = MergeService::merge_entry(state, &pull, &remote).await {
                 warn!(error = ?e, cid = %cid, "Failed to upsert list entry");
             }
             count += 1;
@@ -392,7 +398,7 @@ async fn import_from_tracker(
             }
         };
 
-        if let Err(e) = MergeService::merge_entry(state, user_id, &integration.tracker_name, &remote).await {
+        if let Err(e) = MergeService::merge_entry(state, &pull, &remote).await {
             warn!(error = ?e, cid = %cid, "Failed to upsert list entry");
         }
 

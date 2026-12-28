@@ -1,6 +1,6 @@
 pub(crate) use super::{
     TokenData, TrackerAuthConfig, TrackerMedia, TrackerProvider, TrackerRelation, UpdateEntryParams,
-    UserListEntry,
+    UserListEntry, ListFields,
 };
 use crate::content::models::{ContentType, StaffMember, Status};
 use crate::error::{CoreError, CoreResult};
@@ -33,6 +33,19 @@ impl MalProvider {
             (parts[0], parts[1])
         } else {
             ("anime", id)
+        }
+    }
+
+    /// MAL has no "repeating" status: it's "completed" plus a flag.
+    fn list_status(status: &str, manga: bool) -> &'static str {
+        match (status, manga) {
+            ("CURRENT", false)  => "watching",
+            ("CURRENT", true)   => "reading",
+            ("COMPLETED" | "REPEATING", _) => "completed",
+            ("PAUSED", _)       => "on_hold",
+            ("DROPPED", _)      => "dropped",
+            (_, false)          => "plan_to_watch",
+            (_, true)           => "plan_to_read",
         }
     }
 
@@ -420,6 +433,7 @@ impl MalProvider {
         let _ = score_format; // MAL scores are always POINT_10
         let media  = node.node;
         let status = node.list_status;
+        let repeating = status.is_rewatching.or(status.is_rereading).unwrap_or(false);
 
         let tracker_media = Self::mal_media_to_tracker_media(&media, content_type.clone());
 
@@ -445,7 +459,7 @@ impl MalProvider {
             poster:           media.main_picture.map(|p| p.large.unwrap_or(p.medium)),
             content_type,
             format:           tracker_media.format.clone(),
-            status:           Some(status.status),
+            status:           Some(if repeating { "REPEATING".into() } else { status.status }),
             progress,
             score:            status.score.map(|s| s as f64),
             start_date:       status.start_date,
@@ -665,7 +679,11 @@ impl TrackerProvider for MalProvider {
 
         let mut form: Vec<(&str, String)> = Vec::new();
 
-        if let Some(st)     = params.status       { form.push(("status", st)); }
+        if let Some(st)     = params.status {
+            let manga = media_type == "manga";
+            form.push(("status", Self::list_status(&st, manga).to_string()));
+            form.push((if manga { "is_rereading" } else { "is_rewatching" }, (st == "REPEATING").to_string()));
+        }
         if let Some(prog)   = params.progress {
             let key = if media_type == "manga" { "num_chapters_read" } else { "num_watched_episodes" };
             form.push((key, prog.to_string()));
@@ -713,6 +731,11 @@ impl TrackerProvider for MalProvider {
                 Err(http_status_error("mal", s, &body))
             }
         }
+    }
+
+    // Dates aren't pushed; comments and rewatch counts are pushed but not in the pulled list.
+    fn list_fields(&self) -> ListFields {
+        ListFields { dates: false, repeat_count: false, notes: false }
     }
 
     fn stored_score(&self, score: f64, _score_format: Option<&str>) -> f64 {
@@ -810,6 +833,8 @@ struct MalRelatedNode {
 #[derive(Debug, Deserialize)]
 struct MalListStatus {
     status:               String,
+    is_rewatching:        Option<bool>,
+    is_rereading:         Option<bool>,
     score:                Option<i32>,
     num_episodes_watched: Option<i32>,
     num_times_rewatched:  Option<i32>,

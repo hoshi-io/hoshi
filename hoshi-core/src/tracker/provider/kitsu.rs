@@ -9,7 +9,7 @@ use std::collections::HashMap;
 
 use super::{
     TokenData, TrackerAuthConfig, TrackerMedia, TrackerProvider, TrackerRelation, UpdateEntryParams,
-    UserListEntry,
+    UserListEntry, ListFields,
 };
 
 const CLIENT_ID: &str = "dd031b32d2f56c990b1425efe6c42ad847e7fe3ab46bf1299f05ecd856bdb7dd";
@@ -778,6 +778,11 @@ impl TrackerProvider for KitsuProvider {
             Err(CoreError::NotFound(_))  => Ok(false),
             Err(e)                       => Err(e),
         }
+    }
+
+    // Dates are only read.
+    fn list_fields(&self) -> ListFields {
+        ListFields { dates: false, repeat_count: true, notes: true }
     }
 
     fn stored_score(&self, score: f64, _score_format: Option<&str>) -> f64 {

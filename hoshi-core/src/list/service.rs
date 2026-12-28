@@ -75,12 +75,13 @@ impl ListService {
     ) -> FinalFields {
         let today = Utc::now().format("%Y-%m-%d").to_string();
         let mut status = body.status.clone();
+        let raised = new_progress > prev.map_or(0, |p| p.progress);
 
         let mut start_date = match &body.start_date {
             Some(v) => v.clone(),
             None => prev.and_then(|p| p.start_date.clone()),
         };
-        if body.start_date.is_none() && start_date.is_none() && new_progress == 1 {
+        if body.start_date.is_none() && start_date.is_none() && raised && new_progress == 1 {
             start_date = Some(today.clone());
         }
 
@@ -89,7 +90,8 @@ impl ListService {
             None => prev.and_then(|p| p.end_date.clone()),
         };
         if let Some(total) = total_units.filter(|t| *t > 0) {
-            if new_progress >= total {
+            // Already at the end: only "watching" is corrected, a chosen "dropped" or "paused" stays.
+            if new_progress >= total && (raised || status == "CURRENT") {
                 status = "COMPLETED".to_string();
                 if body.end_date.is_none() && end_date.is_none() {
                     end_date = Some(today);
@@ -140,14 +142,15 @@ impl ListService {
         let is_new        = prev_entry.is_none();
         let prev_progress = prev_entry.as_ref().map(|e| e.progress).unwrap_or(0);
         // Progress never goes past the last episode/chapter (a "+1" on a finished entry).
-        // An entry already stored past it is compared at the cap, so it can come back down.
+        // One that isn't being changed stays as stored: the known total may be out of date.
         let cap = total_units.filter(|t| *t > 0);
-        let requested    = body.progress.unwrap_or(prev_progress);
-        let new_progress = cap.map_or(requested, |t| requested.min(t));
-        let prev_capped  = cap.map_or(prev_progress, |t| prev_progress.min(t));
+        let new_progress = match body.progress.map(|p| p.max(0)) {
+            Some(p) if is_new || p != prev_progress => cap.map_or(p, |t| p.min(t)),
+            _ => prev_progress,
+        };
 
-        if !is_new && body.progress.is_some() && new_progress < prev_capped {
-            warn!(prev = prev_progress, new = new_progress, "Ignoring progress downgrade for user");
+        if body.raise_only && !is_new && new_progress <= prev_progress {
+            info!(prev = prev_progress, new = new_progress, "Automatic progress is not ahead of the stored one, ignoring");
             return Ok(UpsertOutcome { changes: 0, is_new: false, written: false });
         }
 
@@ -400,12 +403,16 @@ impl ListService {
 
         diff_optional(&mut changes, "score",
             prev.and_then(|e| e.score).map(|s| s.to_string()), next.score.map(|s| s.to_string()));
+        diff_optional(&mut changes, "repeat_count",
+            Some(prev.map_or(0, |e| e.repeat_count).to_string()), Some(next.repeat_count.to_string()));
         diff_optional(&mut changes, "start_date",
             prev.and_then(|e| e.start_date.clone()), next.start_date.clone());
         diff_optional(&mut changes, "end_date",
             prev.and_then(|e| e.end_date.clone()), next.end_date.clone());
         diff_optional(&mut changes, "notes",
             prev.and_then(|e| e.notes.clone()), next.notes.clone());
+        diff_optional(&mut changes, "is_private",
+            Some((prev.is_some_and(|e| e.is_private) as i32).to_string()), Some((next.is_private as i32).to_string()));
 
         changes
     }

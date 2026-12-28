@@ -167,6 +167,15 @@ pub struct TrackerAuthConfig {
     pub scopes: Vec<String>,
 }
 
+/// List fields a tracker both takes on push and gives back on pull. For the others an empty
+/// remote value says nothing, so it must not clear the local one.
+#[derive(Debug, Clone, Copy)]
+pub struct ListFields {
+    pub dates: bool,
+    pub repeat_count: bool,
+    pub notes: bool,
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct RateLimit {
     pub min_interval: std::time::Duration,
@@ -248,6 +257,10 @@ pub trait TrackerProvider: Send + Sync {
     ) -> CoreResult<bool>;
 
     fn map_status(&self, status: &str) -> Option<Status>;
+
+    fn list_fields(&self) -> ListFields {
+        ListFields { dates: true, repeat_count: true, notes: true }
+    }
 
     /// A local score as this tracker will store it (many round), so the snapshot saved
     /// after a push matches what the next pull reads back.
