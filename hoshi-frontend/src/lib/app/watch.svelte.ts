@@ -86,6 +86,8 @@ interface NowPlaying {
 
 /// Changing episode remounts the page; this keeps the title and episode list up meanwhile.
 let lastContent: FullContent | null = null;
+/** Server and dub picked by hand, so the next episode (a new page) keeps them. */
+let lastStreamChoice: { cid: string; extension: string; server: string | null; isDub: boolean } | null = null;
 /// On an episode change the new page starts before the old one is destroyed.
 let openPlayers = 0;
 
@@ -519,13 +521,22 @@ export class WatchState {
     async selectServer(server: string) {
         if (server === this.selectedServer) return;
         this.selectedServer = server;
+        this.rememberStreamChoice();
         await this.loadPlay();
     }
 
     async toggleDub() {
         if (!this.supportsDub) return;
         this.isDub = !this.isDub;
+        this.rememberStreamChoice();
         await this.loadPlay();
+    }
+
+    private rememberStreamChoice() {
+        if (!this.selectedExtension) return;
+        lastStreamChoice = {
+            cid: this.cid, extension: this.selectedExtension, server: this.selectedServer, isDub: this.isDub,
+        };
     }
 
     private handlePlayerProgress(currentTime: number) {
@@ -825,7 +836,9 @@ export class WatchState {
                 if (this.selectedExtension !== ext) return;
                 this.servers = s.episodeServers ?? [];
                 this.supportsDub = s.supportsDub ?? false;
-                this.selectedServer = this.servers[0] ?? null;
+                const kept = lastStreamChoice?.cid === this.cid && lastStreamChoice.extension === ext ? lastStreamChoice : null;
+                this.selectedServer = this.servers.find(server => server === kept?.server) ?? this.servers[0] ?? null;
+                this.isDub = this.supportsDub && !!kept?.isDub;
             } catch {}
         }
 
