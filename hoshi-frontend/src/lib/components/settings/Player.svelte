@@ -9,6 +9,7 @@
     import { platform } from "@tauri-apps/plugin-os";
     import ResponsiveSelect from "@/components/common/ResponsiveSelect.svelte";
     import SettingsSection from "@/components/settings/parts/SettingsSection.svelte";
+    import SettingsTabs from "@/components/settings/parts/SettingsTabs.svelte";
     import SettingRow from "@/components/settings/parts/SettingRow.svelte";
     import SegmentedControl from "@/components/settings/parts/SegmentedControl.svelte";
     import SettingSlider from "@/components/settings/parts/SettingSlider.svelte";
@@ -182,11 +183,11 @@
 
     let activeTab = $state("player_general");
 
-    const tabs = [
-        { id: "player_general", label: () => i18n.t("settings.general") },
-        { id: "player_thumbnails", label: () => i18n.t("settings.player_section.thumbnails") },
-        { id: "player_subtitles", label: () => i18n.t("watch.settings.subtitles") }
-    ];
+    const tabs = $derived([
+        { id: "player_general", label: i18n.t("settings.general") },
+        { id: "player_thumbnails", label: i18n.t("settings.player_section.thumbnails") },
+        { id: "player_subtitles", label: i18n.t("watch.settings.subtitles") }
+    ]);
 
     const fieldWidth = "w-full sm:w-64";
 
@@ -219,23 +220,7 @@
 {/snippet}
 
 <SettingsSection main title={i18n.t('settings.player')}>
-    <Tabs.Root bind:value={activeTab} class="w-full">
-        <div class="pt-1 pb-4">
-            <Tabs.List class="flex w-full sm:inline-flex sm:w-auto h-auto gap-1 p-1 rounded-lg bg-muted/50">
-                {#each tabs as tab (tab.id)}
-                    <Tabs.Trigger
-                            value={tab.id}
-                            class="flex-1 sm:flex-none h-9 min-w-0 px-5 rounded-md text-sm font-semibold text-muted-foreground
-                                   transition-all duration-200 hover:text-foreground
-                                   data-[state=active]:bg-background data-[state=active]:text-foreground
-                                   data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-border/60
-                                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                    >
-                        <span class="truncate">{tab.label()}</span>
-                    </Tabs.Trigger>
-                {/each}
-            </Tabs.List>
-        </div>
+    <SettingsTabs bind:value={activeTab} {tabs}>
 
         <!-- GENERAL -->
         <Tabs.Content value="player_general" class="focus-visible:outline-none mt-0">
@@ -243,7 +228,7 @@
                 <div in:fly={{ y: 8, duration: 220, easing: cubicOut }} class="space-y-4">
                     <!-- Playback -->
                     <div>
-                        <SettingRow label={i18n.t('settings.player_section.preferred_sub_lang')} description={i18n.t('settings.player_section.preferred_sub_lang_desc')}>
+                        <SettingRow class="pt-0" label={i18n.t('settings.player_section.preferred_sub_lang')} description={i18n.t('settings.player_section.preferred_sub_lang_desc')}>
                             <Input bind:value={playerConfig.preferredSubLang} onchange={onSave} placeholder="en, es, ja" class="rounded-sm h-11 {fieldWidth}" />
                         </SettingRow>
 
@@ -358,7 +343,7 @@
         <Tabs.Content value="player_thumbnails" class="focus-visible:outline-none mt-0">
             {#if activeTab === "player_thumbnails"}
                 <div in:fly={{ y: 8, duration: 220, easing: cubicOut }}>
-                    <SettingRow inline for="thumbnailsEnabled" label={i18n.t('settings.player_section.thumbnails')} description={i18n.t('settings.player_section.thumbnails_desc')}>
+                    <SettingRow class="pt-0" inline for="thumbnailsEnabled" label={i18n.t('settings.player_section.thumbnails')} description={i18n.t('settings.player_section.thumbnails_desc')}>
                         <Switch id="thumbnailsEnabled" bind:checked={playerConfig.thumbnailsEnabled} onCheckedChange={onSave} />
                     </SettingRow>
 
@@ -532,5 +517,5 @@
                 </div>
             {/if}
         </Tabs.Content>
-    </Tabs.Root>
+    </SettingsTabs>
 </SettingsSection>

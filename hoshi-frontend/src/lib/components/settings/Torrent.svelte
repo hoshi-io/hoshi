@@ -9,6 +9,7 @@
     import { t, parseList, resolutionOptions, getCodecOptions, getBatchOptions } from "@/app/torrentSettings.svelte.js";
     import ResponsiveSelect from "@/components/common/ResponsiveSelect.svelte";
     import SettingsSection from "@/components/settings/parts/SettingsSection.svelte";
+    import SettingsTabs from "@/components/settings/parts/SettingsTabs.svelte";
     import SettingRow from "@/components/settings/parts/SettingRow.svelte";
     import SegmentedControl from "@/components/settings/parts/SegmentedControl.svelte";
 
@@ -72,10 +73,10 @@
 
     // ------------------------------------------------------------------ tabs
 
-    const tabs = [
-        { id: "torrent_selection", label: () => t("tab_selection") },
-        { id: "torrent_network", label: () => t("tab_network") }
-    ];
+    const tabs = $derived([
+        { id: "torrent_selection", label: t("tab_selection") },
+        { id: "torrent_network", label: t("tab_network") }
+    ]);
 
     // Dependent settings stay visible but inert while auto-select is off.
     const selectionOff = $derived(!torrentConfig.autoSelect);
@@ -86,29 +87,14 @@
 </script>
 
 <SettingsSection main title={i18n.t('settings.torrent')}>
-    <Tabs.Root bind:value={activeTab} class="w-full">
-        <div class="pt-1 pb-2">
-            <Tabs.List class="flex w-full sm:inline-flex sm:w-auto h-auto gap-1 p-1 rounded-lg bg-muted/50">
-                {#each tabs as tab (tab.id)}
-                    <Tabs.Trigger
-                            value={tab.id}
-                            class="flex-1 sm:flex-none h-9 px-5 rounded-md text-sm font-semibold text-muted-foreground
-                                   transition-all duration-200 hover:text-foreground
-                                   data-[state=active]:bg-background data-[state=active]:text-foreground
-                                   data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-border/60
-                                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                    >
-                        {tab.label()}
-                    </Tabs.Trigger>
-                {/each}
-            </Tabs.List>
-        </div>
+    <SettingsTabs bind:value={activeTab} {tabs}>
 
         <!-- AUTO SELECTION -->
         <Tabs.Content value="torrent_selection" class="focus-visible:outline-none mt-0">
             {#if activeTab === "torrent_selection"}
                 <div in:fly={{ y: 8, duration: 220, easing: cubicOut }}>
                     <SettingRow
+                            class="pt-0"
                             inline
                             for="autoSelect"
                             label={t('auto_select')}
@@ -203,7 +189,7 @@
         <Tabs.Content value="torrent_network" class="focus-visible:outline-none mt-0">
             {#if activeTab === "torrent_network"}
                 <div in:fly={{ y: 8, duration: 220, easing: cubicOut }}>
-                    <SettingRow label={t('download_limit')} description={t('download_limit_desc')}>
+                    <SettingRow class="pt-0" label={t('download_limit')} description={t('download_limit_desc')}>
                         <div class="flex items-center gap-3 w-full sm:w-52">
                             <Input
                                     type="number" min="0" step="1"
@@ -244,5 +230,5 @@
                 </div>
             {/if}
         </Tabs.Content>
-    </Tabs.Root>
+    </SettingsTabs>
 </SettingsSection>

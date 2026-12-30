@@ -4,11 +4,10 @@
     import { fly } from "@/utils/transitions";
     import { cubicOut } from "svelte/easing";
     import SettingsSection from "@/components/settings/parts/SettingsSection.svelte";
+    import SettingsTabs from "@/components/settings/parts/SettingsTabs.svelte";
     import MangaReader from "./MangaReader.svelte";
     import NovelReader from "./NovelReader.svelte";
     import type { MangaConfig, NovelConfig } from "@/api/config/types";
-    import BookOpen from 'phosphor-svelte/lib/BookOpenIcon';
-    import BookOpenText from 'phosphor-svelte/lib/BookOpenTextIcon';
 
     let {
         mangaConfig = $bindable(),
@@ -22,32 +21,14 @@
 
     let activeTab = $state("manga_sub");
 
-    const tabs = [
-        { id: "manga_sub", label: () => i18n.t("settings.manga"), icon: BookOpen },
-        { id: "novel_sub", label: () => i18n.t("settings.novel"), icon: BookOpenText }
-    ];
+    const tabs = $derived([
+        { id: "manga_sub", label: i18n.t("settings.manga") },
+        { id: "novel_sub", label: i18n.t("settings.novel") }
+    ]);
 </script>
 
 <SettingsSection main title={i18n.t('settings.readers')}>
-    <Tabs.Root bind:value={activeTab} class="w-full">
-        <div class="pt-1 pb-4">
-            <Tabs.List class="flex w-full sm:inline-flex sm:w-auto h-auto gap-1 p-1 rounded-lg bg-muted/50">
-                {#each tabs as tab (tab.id)}
-                    {@const Icon = tab.icon}
-                    <Tabs.Trigger
-                            value={tab.id}
-                            class="flex-1 sm:flex-none h-9 min-w-0 gap-2 px-5 rounded-md text-sm font-semibold text-muted-foreground
-                                   transition-all duration-200 hover:text-foreground
-                                   data-[state=active]:bg-background data-[state=active]:text-foreground
-                                   data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-border/60
-                                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                    >
-                        <Icon class="size-4 shrink-0" />
-                        <span class="truncate">{tab.label()}</span>
-                    </Tabs.Trigger>
-                {/each}
-            </Tabs.List>
-        </div>
+    <SettingsTabs bind:value={activeTab} {tabs}>
 
         <Tabs.Content value="manga_sub" class="focus-visible:outline-none mt-0">
             {#if activeTab === "manga_sub"}
@@ -64,5 +45,5 @@
                 </div>
             {/if}
         </Tabs.Content>
-    </Tabs.Root>
+    </SettingsTabs>
 </SettingsSection>

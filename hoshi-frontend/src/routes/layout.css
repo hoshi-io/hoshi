@@ -187,16 +187,6 @@ body {
     color: var(--primary-foreground);
   }
 
-  [role="tab"][data-state="active"] {
-    background-color: color-mix(in srgb, var(--primary) 15%, transparent) !important;
-    color: var(--primary) !important;
-  }
-
-  /* Tabs with their own sliding pill (settings sidebar) show that instead. */
-  [role="tab"][data-state="active"][data-pill] {
-    background-color: transparent !important;
-  }
-
   [role="checkbox"][data-state="checked"],
   [role="switch"][data-state="checked"],
   [role="radio"][data-state="checked"] {

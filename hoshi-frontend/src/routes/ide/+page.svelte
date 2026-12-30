@@ -24,6 +24,9 @@
     let newExtOpen = $state(false);
     let deleteTarget = $state<string | null>(null);
     let activeTab = $state('code');
+    const tabClass = "text-sm rounded-sm transition-colors data-[state=active]:shadow-none " +
+        "data-[state=active]:bg-primary/15 dark:data-[state=active]:bg-primary/15 " +
+        "data-[state=active]:text-primary dark:data-[state=active]:text-primary";
 
     $effect(() => {
         ideState.loadDevExtensions();
@@ -131,8 +134,8 @@
                 <Tabs.Root bind:value={activeTab} class="flex h-full flex-col gap-0">
                     <div class="flex items-center justify-between border-b border-border/60 px-1.5">
                         <Tabs.List class="h-10 bg-transparent gap-1">
-                            <Tabs.Trigger value="code" class="text-sm rounded-sm transition-colors data-[state=active]:shadow-none">Code</Tabs.Trigger>
-                            <Tabs.Trigger value="manifest" class="text-sm rounded-sm transition-colors data-[state=active]:shadow-none">Manifest</Tabs.Trigger>
+                            <Tabs.Trigger value="code" class={tabClass}>Code</Tabs.Trigger>
+                            <Tabs.Trigger value="manifest" class={tabClass}>Manifest</Tabs.Trigger>
                         </Tabs.List>
 
                         <div class="flex items-center gap-3 pr-2">

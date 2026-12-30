@@ -135,7 +135,7 @@
     const triggerClass =
         "group relative w-full flex items-center justify-between rounded-md md:rounded-sm px-3 py-3 md:py-2.5 " +
         "text-base md:text-[15px] font-semibold text-foreground/75 transition-colors duration-200 " +
-        "hover:text-foreground data-[state=active]:md:text-foreground " +
+        "data-[state=inactive]:hover:text-foreground data-[state=active]:text-primary dark:data-[state=active]:text-primary " +
         "data-[state=active]:bg-transparent dark:data-[state=active]:bg-transparent " +
         "data-[state=active]:shadow-none dark:data-[state=active]:border-transparent " +
         "data-[state=inactive]:md:hover:bg-muted/40 data-[state=inactive]:active:bg-muted/40 " +
@@ -303,7 +303,7 @@
                             <div class="w-full flex flex-col gap-0 md:gap-0.5 rounded-xl border border-border/40 bg-muted/20 p-1 md:contents">
                                 {#each group.items as item (item.id)}
                                     <div class="nav-item w-full" style="--i: {item.n}">
-                                        <Tabs.Trigger value={item.id} data-nav-id={item.id} data-pill class={triggerClass}>
+                                        <Tabs.Trigger value={item.id} data-nav-id={item.id} class={triggerClass}>
                                             <div class="relative flex items-center gap-3.5">
                                                 <span>
                                                     <item.icon class="size-[1.1rem] md:size-4 transition-transform duration-300 {item.hover}" />
@@ -381,9 +381,9 @@
                                 {/if}
                             </Tabs.Content>
 
-                            <Tabs.Content value="logs" class="focus-visible:outline-none mt-0 w-full max-h-[75vh] flex flex-col">
+                            <Tabs.Content value="logs" class="focus-visible:outline-none mt-0 w-full">
                                 {#if activeTab === 'logs'}
-                                    <div in:fly={{ y: 8, duration: 250, easing: cubicOut }} class="w-full flex-1 flex flex-col min-h-0">
+                                    <div in:fly={{ y: 8, duration: 250, easing: cubicOut }} class="logs-pane">
                                         <LogsViewer />
                                     </div>
                                 {/if}
@@ -466,6 +466,23 @@
 
     @media (prefers-reduced-motion: reduce) {
         .nav-item { animation: none; }
+    }
+
+    /* The rest of the window: only the log scrolls, not the page.
+       What's subtracted is the space above (page and top bar) and below (page and bottom bar). */
+    .logs-pane {
+        height: calc(100dvh - 5rem - 3rem);
+        min-height: 20rem;
+    }
+
+    @media (max-width: 1023.98px) {
+        .logs-pane { height: calc(100dvh - 11rem - 5.5rem); }
+    }
+
+    @media (max-width: 767.98px) {
+        .logs-pane {
+            height: calc(100dvh - 6rem - max(1.25rem, var(--mobile-top-h, 6rem) - 5.25rem) - 1.5rem - env(safe-area-inset-bottom, 0px));
+        }
     }
 
     @media (max-width: 768px) {
