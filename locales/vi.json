@@ -1853,6 +1853,12 @@
     "source": "Đã tải xuống",
     "source_failed": "Không tải được {{name}}, nên đây là các chương bạn đã lưu.",
     "chapters_count": "Chương: {{count}}",
+    "save_several": "Lưu nhiều chương",
+    "next_count": "{{count}} chương tiếp",
+    "all_unread": "Tất cả chưa đọc",
+    "from": "Từ",
+    "to": "Đến",
+    "cancel_all": "Hủy tất cả",
     "skipped_one": "Chương {{num}} chưa được lưu nên đã bị bỏ qua.",
     "skipped_many": "Các chương {{from}}–{{to}} chưa được lưu nên đã bị bỏ qua."
   }

@@ -1853,6 +1853,12 @@
     "source": "ダウンロード済み",
     "source_failed": "{{name}}を読み込めなかったため、保存済みのチャプターを表示しています。",
     "chapters_count": "チャプター: {{count}}",
+    "save_several": "まとめて保存",
+    "next_count": "次の{{count}}話",
+    "all_unread": "未読すべて",
+    "from": "開始",
+    "to": "終了",
+    "cancel_all": "すべてキャンセル",
     "skipped_one": "チャプター{{num}}は保存されていないため、スキップしました。",
     "skipped_many": "チャプター{{from}}～{{to}}は保存されていないため、スキップしました。"
   }

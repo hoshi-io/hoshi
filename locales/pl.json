@@ -1853,6 +1853,12 @@
     "source": "Pobrane",
     "source_failed": "Nie udało się wczytać źródła {{name}}, więc oto zapisane rozdziały.",
     "chapters_count": "Rozdziały: {{count}}",
+    "save_several": "Zapisz kilka",
+    "next_count": "Następne {{count}}",
+    "all_unread": "Wszystkie nieprzeczytane",
+    "from": "Od",
+    "to": "Do",
+    "cancel_all": "Anuluj wszystko",
     "skipped_one": "Rozdział {{num}} nie jest zapisany, więc został pominięty.",
     "skipped_many": "Rozdziały {{from}}–{{to}} nie są zapisane, więc zostały pominięte."
   }

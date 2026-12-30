@@ -13,7 +13,7 @@
     let { item, onSave }: {
         /** Undefined when the chapter isn't saved or queued. */
         item: DownloadItem | undefined;
-        onSave: () => Promise<void>;
+        onSave: () => Promise<unknown>;
     } = $props();
 
     const RADIUS = 9;
@@ -51,7 +51,7 @@
         return disarm;
     });
 
-    async function act(action: () => Promise<void>) {
+    async function act(action: () => Promise<unknown>) {
         busy = true;
         try {
             await action();

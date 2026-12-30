@@ -1853,6 +1853,12 @@
     "source": "İndirilenler",
     "source_failed": "{{name}} yüklenemedi, bu yüzden kaydedilen bölümleriniz gösteriliyor.",
     "chapters_count": "Bölümler: {{count}}",
+    "save_several": "Birden fazla kaydet",
+    "next_count": "Sonraki {{count}}",
+    "all_unread": "Tüm okunmamışlar",
+    "from": "İlk",
+    "to": "Son",
+    "cancel_all": "Tümünü iptal et",
     "skipped_one": "Bölüm {{num}} kaydedilmediği için atlandı.",
     "skipped_many": "{{from}}–{{to}} arası bölümler kaydedilmediği için atlandı."
   }

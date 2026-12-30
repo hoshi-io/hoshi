@@ -1853,6 +1853,12 @@
     "source": "Diunduh",
     "source_failed": "{{name}} gagal dimuat, jadi ini bab yang sudah kamu simpan.",
     "chapters_count": "Bab: {{count}}",
+    "save_several": "Simpan beberapa",
+    "next_count": "{{count}} berikutnya",
+    "all_unread": "Semua yang belum dibaca",
+    "from": "Dari",
+    "to": "Sampai",
+    "cancel_all": "Batalkan semua",
     "skipped_one": "Bab {{num}} tidak tersimpan, jadi dilewati.",
     "skipped_many": "Bab {{from}}–{{to}} tidak tersimpan, jadi dilewati."
   }

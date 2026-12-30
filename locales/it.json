@@ -1853,6 +1853,12 @@
     "source": "Scaricati",
     "source_failed": "{{name}} non si è caricato, quindi questi sono i tuoi capitoli salvati.",
     "chapters_count": "Capitoli: {{count}}",
+    "save_several": "Salva più capitoli",
+    "next_count": "Prossimi {{count}}",
+    "all_unread": "Tutti i non letti",
+    "from": "Da",
+    "to": "A",
+    "cancel_all": "Annulla tutto",
     "skipped_one": "Il capitolo {{num}} non è salvato, quindi è stato saltato.",
     "skipped_many": "I capitoli {{from}}–{{to}} non sono salvati, quindi sono stati saltati."
   }

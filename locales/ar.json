@@ -1853,6 +1853,12 @@
     "source": "المُنزَّلة",
     "source_failed": "تعذّر تحميل {{name}}، لذا هذه فصولك المحفوظة.",
     "chapters_count": "الفصول: {{count}}",
+    "save_several": "حفظ عدة فصول",
+    "next_count": "التالي: {{count}}",
+    "all_unread": "كل غير المقروء",
+    "from": "من",
+    "to": "إلى",
+    "cancel_all": "إلغاء الكل",
     "skipped_one": "الفصل {{num}} غير محفوظ، لذا تم تخطيه.",
     "skipped_many": "الفصول من {{from}} إلى {{to}} غير محفوظة، لذا تم تخطيها."
   }

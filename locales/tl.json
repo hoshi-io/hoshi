@@ -1853,6 +1853,12 @@
     "source": "Na-download",
     "source_failed": "Hindi nag-load ang {{name}}, kaya ito ang mga naka-save mong kabanata.",
     "chapters_count": "Mga kabanata: {{count}}",
+    "save_several": "Mag-save ng marami",
+    "next_count": "Susunod na {{count}}",
+    "all_unread": "Lahat ng hindi pa nababasa",
+    "from": "Mula",
+    "to": "Hanggang",
+    "cancel_all": "Kanselahin lahat",
     "skipped_one": "Hindi naka-save ang kabanata {{num}}, kaya nilaktawan ito.",
     "skipped_many": "Hindi naka-save ang mga kabanata {{from}}–{{to}}, kaya nilaktawan ang mga ito."
   }

@@ -1853,6 +1853,12 @@
     "source": "已下载",
     "source_failed": "{{name}} 加载失败，以下是你已保存的章节。",
     "chapters_count": "章节：{{count}}",
+    "save_several": "批量保存",
+    "next_count": "接下来 {{count}} 话",
+    "all_unread": "全部未读",
+    "from": "从",
+    "to": "到",
+    "cancel_all": "全部取消",
     "skipped_one": "第 {{num}} 章未保存，已跳过。",
     "skipped_many": "第 {{from}}–{{to}} 章未保存，已跳过。"
   }

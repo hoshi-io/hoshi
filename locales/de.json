@@ -1853,6 +1853,12 @@
     "source": "Heruntergeladen",
     "source_failed": "{{name}} konnte nicht geladen werden, daher siehst du deine gespeicherten Kapitel.",
     "chapters_count": "Kapitel: {{count}}",
+    "save_several": "Mehrere speichern",
+    "next_count": "Nächste {{count}}",
+    "all_unread": "Alle ungelesenen",
+    "from": "Von",
+    "to": "Bis",
+    "cancel_all": "Alle abbrechen",
     "skipped_one": "Kapitel {{num}} ist nicht gespeichert und wurde übersprungen.",
     "skipped_many": "Die Kapitel {{from}}–{{to}} sind nicht gespeichert und wurden übersprungen."
   }

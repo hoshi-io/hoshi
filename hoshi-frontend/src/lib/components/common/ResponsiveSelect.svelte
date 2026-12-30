@@ -77,7 +77,7 @@
                 value={value ?? ""}
                 onchange={(e) => (value = e.currentTarget.value as T)}
                 class={cn(
-                "flex h-10 w-full items-center justify-between rounded-sm border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 appearance-none",
+                "flex h-10 w-full items-center justify-between rounded-sm border border-input bg-background py-2 pr-8 pl-3 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 appearance-none",
                 className
             )}
         >

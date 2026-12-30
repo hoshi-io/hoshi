@@ -7,6 +7,7 @@
     import HardDrive from 'phosphor-svelte/lib/HardDriveIcon';
     import { buildTauriProxyUrl } from '@/api/proxy';
     import type { DownloadItem } from '@/api/downloads/types';
+    import ShowMoreToggle from '@/components/common/ShowMoreToggle.svelte';
     import { formatBytes } from '@/app/storage.svelte';
     import { downloads } from '@/stores/downloads.svelte';
     import { i18n } from '@/stores/i18n.svelte.js';
@@ -17,6 +18,8 @@
     let { onNavigate }: { onNavigate?: () => void } = $props();
 
     const RECENT = 10;
+    /** Chapters listed per title until it's expanded. */
+    const SHOWN = 3;
 
     const queue = $derived(downloads.queue);
     const recent = $derived(downloads.saved.slice(0, RECENT));
@@ -33,9 +36,30 @@
         }
         return [...byCid].map(([cid, items]) => {
             const title = queue.titles[cid];
+            // Failed ones need the user, so they aren't left among the hidden.
+            items.sort((a, b) => Number(isUrgent(b)) - Number(isUrgent(a)));
             return { cid, items, title: title ? displayTitle(title.titleI18n, title.title) : '—' };
         });
     });
+    const isUrgent = (item: DownloadItem) => item.status === 'downloading' || item.status === 'failed';
+
+    let expanded = $state<Record<string, boolean>>({});
+
+    /** Title whose whole queue is cancelled by the next press, within 3 s. */
+    let cancelling = $state<string | null>(null);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    $effect(() => () => clearTimeout(timer));
+
+    function cancelAll(cid: string, items: DownloadItem[]) {
+        clearTimeout(timer);
+        if (cancelling === cid) {
+            cancelling = null;
+            void downloads.remove(items.map(i => i.id));
+            return;
+        }
+        cancelling = cid;
+        timer = setTimeout(() => (cancelling = null), 3000);
+    }
 
     function statusText(item: DownloadItem) {
         const { filesDone, filesTotal } = downloads.progressOf(item);
@@ -85,16 +109,29 @@
 
             {#each groups as group (group.cid)}
                 <div class="mt-3">
-                    <a
-                            href="/c/{group.cid}"
-                            draggable="false"
-                            onclick={() => onNavigate?.()}
-                            class="block truncate text-sm font-semibold outline-none hover:text-primary focus-visible:text-primary"
-                    >
-                        {group.title}
-                    </a>
+                    <div class="flex items-center gap-2">
+                        <a
+                                href="/c/{group.cid}"
+                                draggable="false"
+                                onclick={() => onNavigate?.()}
+                                class="min-w-0 flex-1 truncate text-sm font-semibold outline-none hover:text-primary focus-visible:text-primary"
+                        >
+                            {group.title}
+                        </a>
+                        {#if group.items.length > 1}
+                            {@const armed = cancelling === group.cid}
+                            <button
+                                    type="button"
+                                    onclick={() => cancelAll(group.cid, group.items)}
+                                    class="shrink-0 rounded-sm px-2 py-1 text-xs font-semibold outline-none transition-colors
+                                           {armed ? 'bg-destructive text-destructive-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:bg-muted/60'}"
+                            >
+                                {i18n.t(armed ? 'downloads.confirm_cancel' : 'downloads.cancel_all')}
+                            </button>
+                        {/if}
+                    </div>
                     <ul>
-                        {#each group.items as item (item.id)}
+                        {#each expanded[group.cid] ? group.items : group.items.slice(0, SHOWN) as item (item.id)}
                             {@const { filesDone, filesTotal } = downloads.progressOf(item)}
                             {@const ids = [item.id]}
                             <li class="flex items-center gap-1 py-1">
@@ -123,6 +160,11 @@
                             </li>
                         {/each}
                     </ul>
+                    {#if group.items.length > SHOWN}
+                        <div class="-ml-2 flex">
+                            <ShowMoreToggle bind:expanded={() => !!expanded[group.cid], v => (expanded[group.cid] = v)} total={group.items.length} />
+                        </div>
+                    {/if}
                 </div>
             {/each}
         </section>

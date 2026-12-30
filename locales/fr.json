@@ -1853,6 +1853,12 @@
     "source": "Téléchargés",
     "source_failed": "{{name}} n'a pas pu être chargé, voici donc vos chapitres enregistrés.",
     "chapters_count": "Chapitres : {{count}}",
+    "save_several": "En enregistrer plusieurs",
+    "next_count": "{{count}} suivants",
+    "all_unread": "Tous les non lus",
+    "from": "De",
+    "to": "À",
+    "cancel_all": "Tout annuler",
     "skipped_one": "Le chapitre {{num}} n'est pas enregistré, il a donc été ignoré.",
     "skipped_many": "Les chapitres {{from}}–{{to}} ne sont pas enregistrés, ils ont donc été ignorés."
   }

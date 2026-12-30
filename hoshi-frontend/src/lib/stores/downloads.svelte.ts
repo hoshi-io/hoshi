@@ -66,20 +66,23 @@ class DownloadStore {
         return this.live.get(item.id) ?? item;
     }
 
-    save = (cid: string, extension: string, itemId: string) =>
-        this.run(() => downloadsApi.enqueue(cid, extension, [itemId]));
+    save = (cid: string, extension: string, itemIds: string[]) =>
+        this.run(() => downloadsApi.enqueue(cid, extension, itemIds));
     pause = (ids?: number[]) => this.run(() => downloadsApi.pause(ids));
     resume = (ids?: number[]) => this.run(() => downloadsApi.resume(ids));
     retry = (ids?: number[]) => this.run(() => downloadsApi.retry(ids));
     /** Cancels queued chapters and deletes saved ones. */
     remove = (ids: number[]) => this.run(() => downloadsApi.remove(ids));
 
-    private async run(action: () => Promise<unknown>) {
+    /** Resolves to false when it failed, which the user is told about here. */
+    private async run(action: () => Promise<unknown>): Promise<boolean> {
         try {
             await action();
+            return true;
         } catch (e) {
             console.error("Download action failed", e);
             toast.error(i18n.t((e as CoreError)?.key || "error.system.unknown"));
+            return false;
         }
     }
 }

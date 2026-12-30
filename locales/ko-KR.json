@@ -1853,6 +1853,12 @@
     "source": "다운로드한 회차",
     "source_failed": "{{name}}을(를) 불러오지 못해 저장된 회차를 표시합니다.",
     "chapters_count": "회차: {{count}}",
+    "save_several": "여러 화 저장",
+    "next_count": "다음 {{count}}화",
+    "all_unread": "읽지 않은 화 모두",
+    "from": "시작",
+    "to": "끝",
+    "cancel_all": "모두 취소",
     "skipped_one": "{{num}}화는 저장되어 있지 않아 건너뛰었습니다.",
     "skipped_many": "{{from}}~{{to}}화는 저장되어 있지 않아 건너뛰었습니다."
   }

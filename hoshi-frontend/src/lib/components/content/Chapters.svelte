@@ -5,6 +5,7 @@
     import { downloadsApi } from "@/api/downloads/downloads";
     import type { DownloadItem } from "@/api/downloads/types";
     import DownloadButton from "@/components/downloads/DownloadButton.svelte";
+    import SaveChapters from "@/components/downloads/SaveChapters.svelte";
     import { downloads } from "@/stores/downloads.svelte";
     import { extensions } from "@/stores/extensions.svelte.js";
     import { Skeleton } from "@/components/ui/skeleton";
@@ -120,11 +121,12 @@
     const progressMap = $derived(
         new Map(progress.map(p => [p.chapter, p]))
     );
+    const readNumbers = $derived(new Set(progress.filter(p => p.completed).map(p => p.chapter)));
+    const canSaveSeveral = $derived(
+        !isDownloaded && !loading && !error && !!selectedExtensionName && numbers.length > 1 && rawChapters.some(c => c.id)
+    );
 
-    const firstUnread = $derived.by(() => {
-        const completedNums = new Set(progress.filter(p => p.completed).map(p => p.chapter));
-        return chapters.find(ch => !completedNums.has(ch.number ?? ch.unitNumber));
-    });
+    const firstUnread = $derived(chapters.find(ch => !readNumbers.has(ch.number ?? ch.unitNumber)));
 
     const resumeChapter = $derived(
         chapters.length === 0 ? 1 : (firstUnread?.number ?? firstUnread?.unitNumber) ?? 1
@@ -271,7 +273,7 @@
             {/if}
         </h2>
 
-        {#if extensionItems.length > 1 || showUnlink || languageItems.length > 0 || scanlatorItems.length > 0 || (arcs && !loading && !error)}
+        {#if extensionItems.length > 1 || showUnlink || languageItems.length > 0 || scanlatorItems.length > 0 || (arcs && !loading && !error) || canSaveSeveral}
             <div class="flex flex-wrap items-center gap-3">
                 {#if extensionItems.length > 1}
                     <div class="w-[180px] shrink-0">
@@ -321,6 +323,19 @@
                             items={arcItems}
                             placeholder="..."
                             class="w-auto min-w-[7rem] bg-muted/50 border-input hover:bg-muted transition-colors rounded-sm font-medium text-xs h-8"
+                    />
+                {/if}
+
+                {#if canSaveSeveral}
+                    {@const ext = selectedExtensionName}
+                    <SaveChapters
+                            chapters={rawChapters}
+                            source={sourceName(ext)}
+                            {language}
+                            {scanlator}
+                            {readNumbers}
+                            downloadOf={id => downloadOf.get(downloadKey(ext, id))}
+                            onSave={ids => downloads.save(cid, ext, ids)}
                     />
                 {/if}
             </div>
@@ -449,7 +464,7 @@
                         <span class="px-1.5">
                             <DownloadButton
                                     item={downloadOf.get(downloadKey(ext, chapter.id))}
-                                    onSave={() => downloads.save(cid, ext, chapter.id)}
+                                    onSave={() => downloads.save(cid, ext, [chapter.id])}
                             />
                         </span>
                     {/if}

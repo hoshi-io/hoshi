@@ -69,6 +69,33 @@ export function collapseByNumber(chapters: ChapterLike[], current?: ChapterLike)
     return [...best.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v.ch);
 }
 
+/**
+ * One chapter per number, sorted by number. Of several versions it takes the
+ * scanlator with the most chapters, so a long run stays with the same one.
+ */
+export function oneVersionEach(chapters: ChapterLike[]): ChapterLike[] {
+    const count = new Map<string | null, number>();
+    for (const c of chapters) count.set(scanlatorLabel(c), (count.get(scanlatorLabel(c)) ?? 0) + 1);
+    const best = new Map<number, ChapterLike>();
+    for (const c of chapters) {
+        const prev = best.get(chapterNum(c));
+        if (!prev || count.get(scanlatorLabel(c))! > count.get(scanlatorLabel(prev))!) best.set(chapterNum(c), c);
+    }
+    return [...best.values()].sort((a, b) => chapterNum(a) - chapterNum(b));
+}
+
+/** The app's language, else English, else the one with the most chapters. */
+export function preferredLanguage(chapters: ChapterLike[], appLanguage: string): string {
+    const count = new Map<string, number>();
+    for (const c of chapters) if (c.language) count.set(c.language, (count.get(c.language) ?? 0) + 1);
+    const byCount = [...count.keys()].sort((a, b) => count.get(b)! - count.get(a)!);
+    const base = (l: string) => l.toLowerCase().split("-")[0];
+    return byCount.find(l => l.toLowerCase() === appLanguage.toLowerCase())
+        ?? byCount.find(l => base(l) === base(appLanguage))
+        ?? byCount.find(l => base(l) === "en")
+        ?? byCount[0] ?? ALL;
+}
+
 /** Numbers with more than one version need `?v=` so the reader opens the right one. */
 export function hasVariants(chapters: ChapterLike[], n: number) {
     let count = 0;

@@ -1880,6 +1880,12 @@
     "source": "Downloaded",
     "source_failed": "{{name}} didn't load, so these are your saved chapters.",
     "chapters_count": "Chapters: {{count}}",
+    "save_several": "Save several",
+    "next_count": "Next {{count}}",
+    "all_unread": "All unread",
+    "from": "From",
+    "to": "To",
+    "cancel_all": "Cancel all",
     "skipped_one": "Chapter {{num}} isn't saved, so it was skipped.",
     "skipped_many": "Chapters {{from}}–{{to}} aren't saved, so they were skipped."
   }

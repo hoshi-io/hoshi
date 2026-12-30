@@ -1853,6 +1853,12 @@
     "source": "Transferidos",
     "source_failed": "{{name}} não carregou, por isso estes são os teus capítulos guardados.",
     "chapters_count": "Capítulos: {{count}}",
+    "save_several": "Guardar vários",
+    "next_count": "Próximos {{count}}",
+    "all_unread": "Todos os não lidos",
+    "from": "De",
+    "to": "Até",
+    "cancel_all": "Cancelar tudo",
     "skipped_one": "O capítulo {{num}} não está guardado, por isso foi ignorado.",
     "skipped_many": "Os capítulos {{from}}–{{to}} não estão guardados, por isso foram ignorados."
   }
