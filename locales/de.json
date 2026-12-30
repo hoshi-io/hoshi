@@ -1807,6 +1807,12 @@
     },
     "sync": {
       "tracker_not_connected": "Dieser Tracker ist nicht verbunden."
+    },
+    "download": {
+      "empty_chapter": "Die Quelle hat ein leeres Kapitel geliefert.",
+      "not_an_image": "Die Quelle hat etwas gesendet, das kein Bild ist.",
+      "files_missing": "Einige Dateien dieses Kapitels fehlen. Lade es erneut herunter.",
+      "unsupported": "Das kann nicht heruntergeladen werden."
     }
   },
   "history": {
@@ -1814,5 +1820,30 @@
     "clear": "Leeren",
     "remove": "Entfernen",
     "empty": "Noch kein Verlauf"
+  },
+  "downloads": {
+    "title": "Downloads",
+    "save": "Offline speichern",
+    "saved": "Gespeichert",
+    "queued": "In der Warteschlange",
+    "downloading": "Wird heruntergeladen",
+    "paused": "Pausiert",
+    "failed": "Download fehlgeschlagen",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "retry": "Wiederholen",
+    "cancel": "Abbrechen",
+    "confirm_delete": "Zum Löschen erneut drücken",
+    "confirm_cancel": "Zum Abbrechen erneut drücken",
+    "queue": "Warteschlange",
+    "pause_all": "Alle pausieren",
+    "resume_all": "Alle fortsetzen",
+    "waiting_offline": "Warten auf eine Internetverbindung.",
+    "waiting_low_disk": "Nicht genug freier Speicherplatz auf diesem Gerät. Gib etwas frei, um fortzufahren.",
+    "source": "Heruntergeladen",
+    "source_failed": "{{name}} konnte nicht geladen werden, daher siehst du deine gespeicherten Kapitel.",
+    "chapters_count": "Kapitel: {{count}}",
+    "skipped_one": "Kapitel {{num}} ist nicht gespeichert und wurde übersprungen.",
+    "skipped_many": "Die Kapitel {{from}}–{{to}} sind nicht gespeichert und wurden übersprungen."
   }
 }

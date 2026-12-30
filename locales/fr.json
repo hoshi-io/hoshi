@@ -1807,6 +1807,12 @@
     },
     "sync": {
       "tracker_not_connected": "Ce tracker n'est pas connecté."
+    },
+    "download": {
+      "empty_chapter": "La source a renvoyé un chapitre vide.",
+      "not_an_image": "La source a envoyé autre chose qu'une image.",
+      "files_missing": "Il manque des fichiers de ce chapitre. Téléchargez-le à nouveau.",
+      "unsupported": "Ceci ne peut pas être téléchargé."
     }
   },
   "history": {
@@ -1814,5 +1820,30 @@
     "clear": "Effacer",
     "remove": "Retirer",
     "empty": "Aucun historique"
+  },
+  "downloads": {
+    "title": "Téléchargements",
+    "save": "Enregistrer hors ligne",
+    "saved": "Enregistré",
+    "queued": "En attente",
+    "downloading": "Téléchargement en cours",
+    "paused": "En pause",
+    "failed": "Échec du téléchargement",
+    "pause": "Mettre en pause",
+    "resume": "Reprendre",
+    "retry": "Réessayer",
+    "cancel": "Annuler",
+    "confirm_delete": "Appuyez encore pour supprimer",
+    "confirm_cancel": "Appuyez encore pour annuler",
+    "queue": "File d'attente",
+    "pause_all": "Tout mettre en pause",
+    "resume_all": "Tout reprendre",
+    "waiting_offline": "En attente d'une connexion internet.",
+    "waiting_low_disk": "Espace libre insuffisant sur cet appareil. Libérez-en un peu pour continuer.",
+    "source": "Téléchargés",
+    "source_failed": "{{name}} n'a pas pu être chargé, voici donc vos chapitres enregistrés.",
+    "chapters_count": "Chapitres : {{count}}",
+    "skipped_one": "Le chapitre {{num}} n'est pas enregistré, il a donc été ignoré.",
+    "skipped_many": "Les chapitres {{from}}–{{to}} ne sont pas enregistrés, ils ont donc été ignorés."
   }
 }

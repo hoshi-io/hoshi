@@ -1834,6 +1834,12 @@
     },
     "sync": {
       "tracker_not_connected": "This tracker isn't connected."
+    },
+    "download": {
+      "empty_chapter": "The source returned an empty chapter.",
+      "not_an_image": "The source sent something that isn't an image.",
+      "files_missing": "Some files of this chapter are missing. Download it again.",
+      "unsupported": "This can't be downloaded."
     }
   },
   "history": {
@@ -1841,5 +1847,30 @@
     "clear": "Clear",
     "remove": "Remove",
     "empty": "No history yet"
+  },
+  "downloads": {
+    "title": "Downloads",
+    "save": "Save for offline",
+    "saved": "Saved",
+    "queued": "Queued",
+    "downloading": "Downloading",
+    "paused": "Paused",
+    "failed": "Download failed",
+    "pause": "Pause",
+    "resume": "Resume",
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "confirm_delete": "Press again to delete",
+    "confirm_cancel": "Press again to cancel",
+    "queue": "Queue",
+    "pause_all": "Pause all",
+    "resume_all": "Resume all",
+    "waiting_offline": "Waiting for an internet connection.",
+    "waiting_low_disk": "Not enough free space on this device. Free some up to continue.",
+    "source": "Downloaded",
+    "source_failed": "{{name}} didn't load, so these are your saved chapters.",
+    "chapters_count": "Chapters: {{count}}",
+    "skipped_one": "Chapter {{num}} isn't saved, so it was skipped.",
+    "skipped_many": "Chapters {{from}}–{{to}} aren't saved, so they were skipped."
   }
 }

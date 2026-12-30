@@ -21,7 +21,7 @@ class Novel extends Base {
             const ctx = `chapter[${i}]`;
             this._assertString(ch.id,    `${ctx}.id`);
             this._assertString(ch.title, `${ctx}.title`);
-            this._assertNullableNumber(ch.number, `${ctx}.number`);
+            this._assertNumber(ch.number, `${ctx} ("${ch.title}").number`);
             this._assertNullableNumber(ch.index,  `${ctx}.index`);
         });
         return chapters;

@@ -1807,6 +1807,12 @@
     },
     "sync": {
       "tracker_not_connected": "Bu takip sitesi bağlı değil."
+    },
+    "download": {
+      "empty_chapter": "Kaynak boş bir bölüm döndürdü.",
+      "not_an_image": "Kaynak, resim olmayan bir şey gönderdi.",
+      "files_missing": "Bu bölümün bazı dosyaları eksik. Yeniden indirin.",
+      "unsupported": "Bu indirilemez."
     }
   },
   "history": {
@@ -1814,5 +1820,30 @@
     "clear": "Temizle",
     "remove": "Kaldır",
     "empty": "Henüz geçmiş yok"
+  },
+  "downloads": {
+    "title": "İndirilenler",
+    "save": "Çevrimdışı için kaydet",
+    "saved": "Kaydedildi",
+    "queued": "Sırada",
+    "downloading": "İndiriliyor",
+    "paused": "Duraklatıldı",
+    "failed": "İndirme başarısız",
+    "pause": "Duraklat",
+    "resume": "Devam et",
+    "retry": "Tekrar dene",
+    "cancel": "İptal",
+    "confirm_delete": "Silmek için tekrar basın",
+    "confirm_cancel": "İptal etmek için tekrar basın",
+    "queue": "Sıra",
+    "pause_all": "Tümünü duraklat",
+    "resume_all": "Tümüne devam et",
+    "waiting_offline": "İnternet bağlantısı bekleniyor.",
+    "waiting_low_disk": "Bu cihazda yeterli boş alan yok. Devam etmek için biraz yer açın.",
+    "source": "İndirilenler",
+    "source_failed": "{{name}} yüklenemedi, bu yüzden kaydedilen bölümleriniz gösteriliyor.",
+    "chapters_count": "Bölümler: {{count}}",
+    "skipped_one": "Bölüm {{num}} kaydedilmediği için atlandı.",
+    "skipped_many": "{{from}}–{{to}} arası bölümler kaydedilmediği için atlandı."
   }
 }

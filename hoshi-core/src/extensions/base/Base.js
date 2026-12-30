@@ -25,6 +25,12 @@ class Base {
         }
     }
 
+    _assertNumber(value, label) {
+        if (!Number.isFinite(value)) {
+            throw new Error(`[${this.constructor.name}] ${label} is required and must be a number, got ${value}`);
+        }
+    }
+
     _validateSearchResult(item, index) {
         const ctx = `search result[${index}]`;
         if (typeof item !== "object" || item === null) {

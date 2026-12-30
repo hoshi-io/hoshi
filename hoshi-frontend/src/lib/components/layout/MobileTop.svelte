@@ -8,6 +8,7 @@
     import * as Avatar from '@/components/ui/avatar';
     import { Button } from '@/components/ui/button';
     import HistoryMenu from '@/components/history/HistoryMenu.svelte';
+    import DownloadsMenu from '@/components/downloads/DownloadsMenu.svelte';
 
     // Before Android 9 the status bar is outside the page (see AppTheme.kt), so it needs no room here.
     const barOutside = Number(navigator.userAgent.match(/Android (\d+)/)?.[1] ?? 9) < 9;
@@ -69,6 +70,7 @@
         </div>
 
         <div class="pointer-events-auto relative flex shrink-0 items-center">
+            <DownloadsMenu />
             <HistoryMenu />
 
             {#if auth.user}

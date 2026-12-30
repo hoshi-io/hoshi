@@ -15,6 +15,7 @@ pub mod screenshot;
 pub mod dev;
 pub mod torrent;
 pub mod storage;
+pub mod downloads;
 #[cfg(feature = "discord-rpc")]
 pub mod discord;
 
@@ -55,6 +56,7 @@ fn all_commands() -> impl Fn(tauri::ipc::Invoke) -> bool {
         dev::list_dev_extensions, dev::create_dev_extension, dev::read_extension_source, dev::write_extension_source, dev::read_manifest_raw, dev::write_manifest_raw, dev::run_extension_function, dev::delete_dev_extension,
         torrent::search_torrents, torrent::get_magnet, torrent::auto_select_torrent, torrent::start_torrent_stream, torrent::prefetch_torrent_episode, torrent::get_torrent_choice, torrent::stop_torrent_stream, torrent::get_torrent_stats,
         storage::get_storage_stats, storage::list_storage_cache, storage::delete_storage_cache_entry, storage::clear_storage_cache, storage::get_storage_cache_dir,
+        downloads::enqueue_downloads, downloads::get_download_queue, downloads::get_saved_titles, downloads::get_title_downloads, downloads::pause_downloads, downloads::resume_downloads, downloads::retry_downloads, downloads::remove_downloads,
         
         #[cfg(feature = "discord-rpc")]
         discord::set_activity,

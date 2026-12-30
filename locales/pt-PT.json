@@ -1807,6 +1807,12 @@
     },
     "sync": {
       "tracker_not_connected": "Este tracker não está ligado."
+    },
+    "download": {
+      "empty_chapter": "A fonte devolveu um capítulo vazio.",
+      "not_an_image": "A fonte enviou algo que não é uma imagem.",
+      "files_missing": "Faltam ficheiros deste capítulo. Transfere-o novamente.",
+      "unsupported": "Isto não pode ser transferido."
     }
   },
   "history": {
@@ -1814,5 +1820,30 @@
     "clear": "Limpar",
     "remove": "Remover",
     "empty": "Ainda sem histórico"
+  },
+  "downloads": {
+    "title": "Transferências",
+    "save": "Guardar para ler offline",
+    "saved": "Guardado",
+    "queued": "Em fila",
+    "downloading": "A transferir",
+    "paused": "Em pausa",
+    "failed": "A transferência falhou",
+    "pause": "Pausar",
+    "resume": "Retomar",
+    "retry": "Tentar novamente",
+    "cancel": "Cancelar",
+    "confirm_delete": "Prime novamente para eliminar",
+    "confirm_cancel": "Prime novamente para cancelar",
+    "queue": "Fila",
+    "pause_all": "Pausar tudo",
+    "resume_all": "Retomar tudo",
+    "waiting_offline": "À espera de ligação à internet.",
+    "waiting_low_disk": "Não há espaço livre suficiente neste dispositivo. Liberta algum para continuar.",
+    "source": "Transferidos",
+    "source_failed": "{{name}} não carregou, por isso estes são os teus capítulos guardados.",
+    "chapters_count": "Capítulos: {{count}}",
+    "skipped_one": "O capítulo {{num}} não está guardado, por isso foi ignorado.",
+    "skipped_many": "Os capítulos {{from}}–{{to}} não estão guardados, por isso foram ignorados."
   }
 }

@@ -149,7 +149,7 @@ pub struct Episode {
 pub struct Chapter {
     pub id: String,
     pub title: String,
-    pub number: Option<f64>,
+    pub number: f64,
     pub index: Option<f64>,
     #[serde(default)]
     pub language: Option<String>,

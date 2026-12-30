@@ -1,5 +1,6 @@
 use tracing::{error, info, instrument, warn};
 use crate::core_err;
+use crate::downloads::DownloadService;
 use crate::error::{CoreError, CoreResult};
 use crate::state::AppState;
 use crate::users::repository::UserRepository;
@@ -85,6 +86,7 @@ impl UserService {
 
         let success = UserRepository::delete_user(state.pool(), id).await?;
         if success {
+            DownloadService::remove_unowned(state).await;
             info!("User account deleted successfully");
             Ok(())
         } else {

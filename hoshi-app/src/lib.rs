@@ -209,6 +209,27 @@ pub fn run_inner() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                 });
             }
 
+            {
+                use hoshi_core::downloads::{types::DownloadEvent, DownloadQueue};
+                use tokio::sync::broadcast::error::RecvError;
+
+                let app_handle = app.handle().clone();
+                let mut rx = DownloadQueue::subscribe();
+                async_runtime::spawn(async move {
+                    loop {
+                        let event = match rx.recv().await {
+                            Ok(event) => event,
+                            // Missed some: have the UI read everything again.
+                            Err(RecvError::Lagged(_)) => DownloadEvent::Changed,
+                            Err(RecvError::Closed) => break,
+                        };
+                        if let Err(e) = app_handle.emit("downloads", event) {
+                            error!(error = ?e, "failed to emit download event");
+                        }
+                    }
+                });
+            }
+
             // Discord RPC is driven entirely off the same core event stream
             #[cfg(feature = "discord-rpc")]
             {

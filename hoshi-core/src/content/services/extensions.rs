@@ -1,5 +1,6 @@
 use std::future::Future;
 use std::sync::Arc;
+use std::time::Duration;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use sqlx::SqlitePool;
@@ -10,9 +11,13 @@ use crate::content::repositories::extension::ExtensionRepository;
 use crate::content::repositories::content::ContentRepository;
 use crate::content::services::aniskip::AniSkipService;
 use crate::content::services::resolver::ContentResolverService;
+use crate::downloads::DownloadService;
 use crate::error::{CoreError, CoreResult};
 use crate::extensions::types::{CachedContentItems, ContentItems, PlayContentResult};
 use crate::state::AppState;
+
+/// How long a title with saved chapters waits for a fresh chapter list before using the saved one.
+const SAVED_LIST_WAIT: Duration = Duration::from_secs(8);
 
 pub struct ExtensionService;
 
@@ -122,8 +127,37 @@ impl ExtensionService {
         format!("play:novel:{}:{}", ext_name, item_id)
     }
 
+    /// Episodes or chapters, falling back to the list saved with the downloads.
     #[instrument(skip(state))]
     pub async fn get_content_items(
+        state: &Arc<AppState>,
+        cid: &str,
+        ext_name: &str,
+    ) -> CoreResult<ContentItems> {
+        // Titles with saved chapters must open without internet, once the cached list expired too.
+        let Some(saved) = DownloadService::chapter_list(state, cid, ext_name).await else {
+            return Self::fetch_content_items(state, cid, ext_name).await;
+        };
+
+        // Its own task: a slow extension still refreshes the list after we stopped waiting.
+        let fetch = tokio::spawn({
+            let (state, cid, ext_name) = (state.clone(), cid.to_string(), ext_name.to_string());
+            async move {
+                let items = Self::fetch_content_items(&state, &cid, &ext_name).await;
+                items.inspect_err(|e| warn!(cid = %cid, ext = %ext_name, error = %e, "Failed to refresh the chapter list"))
+            }
+        });
+        match tokio::time::timeout(SAVED_LIST_WAIT, fetch).await {
+            Ok(Ok(Ok(items))) => Ok(items),
+            _ => {
+                info!(cid = %cid, ext = %ext_name, "Using the saved chapter list");
+                Ok(saved)
+            }
+        }
+    }
+
+    /// Without the fallback: fails when the extension can't be reached.
+    pub async fn fetch_content_items(
         state: &Arc<AppState>,
         cid: &str,
         ext_name: &str,
@@ -143,7 +177,9 @@ impl ExtensionService {
                 ContentType::Anime => 10800,
                 _ => 86400,
             };
-            Ok((items.into(), ttl))
+            let items = CachedContentItems::from(items);
+            DownloadService::refresh_chapter_list(state, cid, ext_name, &items).await;
+            Ok((items, ttl))
         }).await?;
         Ok(cached.into())
     }
@@ -158,6 +194,11 @@ impl ExtensionService {
         server: Option<String>,
         category: Option<String>,
     ) -> CoreResult<PlayContentResult> {
+        if let Some(saved) = DownloadService::open(state, cid, ext_name, number, item_id.as_deref()).await {
+            debug!(cid = %cid, ext = %ext_name, number, "Opening the saved copy");
+            return Ok(saved);
+        }
+
         let items_list = Self::get_content_items(state, cid, ext_name).await?;
 
         let (content_type, _ext_id) = {
@@ -223,10 +264,10 @@ impl ExtensionService {
     /// `item_id` pins one version of a chapter (language/scanlator); it must belong to `number`.
     /// Without it, or when it's no longer listed, the first item with that number wins.
     fn find_item_id(items: &ContentItems, number: f64, item_id: Option<&str>) -> Option<String> {
-        let matches_number = |n: Option<f64>| n.map(|n| (n - number).abs() < 0.01).unwrap_or(false);
+        let matches_number = |n: f64| (n - number).abs() < 0.01;
 
         match items {
-            ContentItems::Episodes(eps) => eps.iter().find(|ep| matches_number(ep.number)).map(|ep| ep.id.clone()),
+            ContentItems::Episodes(eps) => eps.iter().find(|ep| ep.number.is_some_and(matches_number)).map(|ep| ep.id.clone()),
             ContentItems::Chapters(ch) => {
                 let mut same_number = ch.iter().filter(|c| matches_number(c.number));
                 let pinned = item_id.and_then(|id| same_number.clone().find(|c| c.id == id));

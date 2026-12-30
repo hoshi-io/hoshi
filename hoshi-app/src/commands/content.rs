@@ -100,8 +100,13 @@ pub async fn get_content_items(
     state: State<'_, Arc<AppState>>,
     cid: String,
     ext_name: String,
+    saved_fallback: Option<bool>,
 ) -> Result<ContentItems, CoreError> {
-    ExtensionService::get_content_items(state.inner(), &cid, &ext_name).await
+    if saved_fallback.unwrap_or(false) {
+        ExtensionService::get_content_items(state.inner(), &cid, &ext_name).await
+    } else {
+        ExtensionService::fetch_content_items(state.inner(), &cid, &ext_name).await
+    }
 }
 
 #[tauri::command(rename_all = "snake_case")]

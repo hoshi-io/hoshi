@@ -51,9 +51,10 @@ export const contentApi = {
         });
     },
 
-    getItems(cid: string, extName: string) {
+    /** `savedFallback`: when the extension fails, use the list kept with this title's downloads. */
+    getItems(cid: string, extName: string, { savedFallback = false } = {}) {
         return call<unknown>({
-            tauri: { cmd: "get_content_items", args: { cid, ext_name: extName } },
+            tauri: { cmd: "get_content_items", args: { cid, ext_name: extName, saved_fallback: savedFallback } },
         });
     },
 

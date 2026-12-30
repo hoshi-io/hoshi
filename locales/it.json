@@ -1807,6 +1807,12 @@
     },
     "sync": {
       "tracker_not_connected": "Questo tracker non è collegato."
+    },
+    "download": {
+      "empty_chapter": "La fonte ha restituito un capitolo vuoto.",
+      "not_an_image": "La fonte ha inviato qualcosa che non è un'immagine.",
+      "files_missing": "Mancano alcuni file di questo capitolo. Scaricalo di nuovo.",
+      "unsupported": "Questo non può essere scaricato."
     }
   },
   "history": {
@@ -1814,5 +1820,30 @@
     "clear": "Cancella",
     "remove": "Rimuovi",
     "empty": "Nessuna cronologia"
+  },
+  "downloads": {
+    "title": "Download",
+    "save": "Salva per leggere offline",
+    "saved": "Salvato",
+    "queued": "In coda",
+    "downloading": "Download in corso",
+    "paused": "In pausa",
+    "failed": "Download non riuscito",
+    "pause": "Metti in pausa",
+    "resume": "Riprendi",
+    "retry": "Riprova",
+    "cancel": "Annulla",
+    "confirm_delete": "Premi di nuovo per eliminare",
+    "confirm_cancel": "Premi di nuovo per annullare",
+    "queue": "Coda",
+    "pause_all": "Metti tutto in pausa",
+    "resume_all": "Riprendi tutto",
+    "waiting_offline": "In attesa di una connessione a internet.",
+    "waiting_low_disk": "Spazio libero insufficiente su questo dispositivo. Liberane un po' per continuare.",
+    "source": "Scaricati",
+    "source_failed": "{{name}} non si è caricato, quindi questi sono i tuoi capitoli salvati.",
+    "chapters_count": "Capitoli: {{count}}",
+    "skipped_one": "Il capitolo {{num}} non è salvato, quindi è stato saltato.",
+    "skipped_many": "I capitoli {{from}}–{{to}} non sono salvati, quindi sono stati saltati."
   }
 }

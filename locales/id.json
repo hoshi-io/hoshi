@@ -1807,6 +1807,12 @@
     },
     "sync": {
       "tracker_not_connected": "Tracker ini tidak terhubung."
+    },
+    "download": {
+      "empty_chapter": "Sumber mengembalikan bab kosong.",
+      "not_an_image": "Sumber mengirim sesuatu yang bukan gambar.",
+      "files_missing": "Beberapa berkas bab ini hilang. Unduh lagi.",
+      "unsupported": "Ini tidak dapat diunduh."
     }
   },
   "history": {
@@ -1814,5 +1820,30 @@
     "clear": "Hapus semua",
     "remove": "Hapus",
     "empty": "Belum ada riwayat"
+  },
+  "downloads": {
+    "title": "Unduhan",
+    "save": "Simpan untuk offline",
+    "saved": "Tersimpan",
+    "queued": "Dalam antrean",
+    "downloading": "Mengunduh",
+    "paused": "Dijeda",
+    "failed": "Unduhan gagal",
+    "pause": "Jeda",
+    "resume": "Lanjutkan",
+    "retry": "Coba lagi",
+    "cancel": "Batal",
+    "confirm_delete": "Tekan lagi untuk menghapus",
+    "confirm_cancel": "Tekan lagi untuk membatalkan",
+    "queue": "Antrean",
+    "pause_all": "Jeda semua",
+    "resume_all": "Lanjutkan semua",
+    "waiting_offline": "Menunggu koneksi internet.",
+    "waiting_low_disk": "Ruang kosong di perangkat ini tidak cukup. Kosongkan sebagian untuk melanjutkan.",
+    "source": "Diunduh",
+    "source_failed": "{{name}} gagal dimuat, jadi ini bab yang sudah kamu simpan.",
+    "chapters_count": "Bab: {{count}}",
+    "skipped_one": "Bab {{num}} tidak tersimpan, jadi dilewati.",
+    "skipped_many": "Bab {{from}}–{{to}} tidak tersimpan, jadi dilewati."
   }
 }

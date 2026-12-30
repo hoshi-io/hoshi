@@ -1,6 +1,7 @@
 import { page } from "$app/state";
-import { goto } from "$app/navigation";
+import { afterNavigate, goto } from "$app/navigation";
 import { tick, untrack } from "svelte";
+import { toast } from "svelte-sonner";
 
 import { contentApi } from "@/api/content/content";
 import { primaryMetadata, type PlayResponse } from "@/api/content/types";
@@ -9,7 +10,10 @@ import { progressApi } from "@/api/progress/progress";
 import type { CoreError } from "@/api/client";
 import {listStore} from "@/app/list.svelte";
 import {invoke} from "@tauri-apps/api/core";
+import { downloads } from "@/stores/downloads.svelte";
+import { i18n } from "@/stores/i18n.svelte.js";
 import { chapterHref, chapterNum, collapseByNumber, type ChapterLike } from "@/utils/chapterVariants";
+import { fetchSavedChapters, isSavedOnly, savedChapterHref, savedDetailsHref } from "@/utils/savedChapters";
 
 export type ChapterItem = ChapterLike;
 
@@ -23,6 +27,9 @@ export abstract class BaseReaderState {
     chapterNumber = $derived(Number((page.params as Record<string, string>).number ?? 0));
     /** Pinned version (language/scanlator) of this chapter number; empty = let the source pick. */
     variantId     = $derived(page.url.searchParams.get("v") ?? "");
+    /** Opened from "Downloaded": the list, Next and Prev only have saved chapters, from any extension. */
+    savedOnly     = $derived(isSavedOnly(page.url));
+    detailsHref   = $derived(this.savedOnly ? savedDetailsHref(this.cid) : `/c/${this.cid}`);
 
     isLoading    = $state(true);
     error        = $state<CoreError | null>(null);
@@ -30,13 +37,13 @@ export abstract class BaseReaderState {
     chapterTitle = $state("");
     coverImage   = $state<string | null>(null);
     isNsfw       = $state(false);
-    /** Every version the extension returned, sorted by number. */
+    /** Every version the extension returned (or every saved one), sorted by number. */
     rawChapters  = $state<ChapterItem[]>([]);
 
     /** Same fallback as the backend: the pinned version, else the first one with this number. */
     currentChapter = $derived(
-        this.rawChapters.find(c => chapterNum(c) === this.chapterNumber && c.id === this.variantId)
-        ?? this.rawChapters.find(c => chapterNum(c) === this.chapterNumber)
+        this.rawChapters.find(c => this.isCurrentNumber(c) && c.id === this.variantId)
+        ?? this.rawChapters.find(c => this.isCurrentNumber(c))
     );
     /** One chapter per number, preferring the current chapter's language/scanlator. */
     allChapters = $derived(collapseByNumber(this.rawChapters, this.currentChapter));
@@ -53,7 +60,13 @@ export abstract class BaseReaderState {
 
     protected abstract readonly baseRoute: string;
 
+    /** Saved chapters name their extension: two of them can have the same number. */
+    private isCurrentNumber(c: ChapterItem) {
+        return chapterNum(c) === this.chapterNumber && (c.extension ?? this.extension) === this.extension;
+    }
+
     chapterHref(ch: ChapterItem) {
+        if (this.savedOnly) return savedChapterHref(this.baseRoute, this.cid, ch);
         return chapterHref(this.baseRoute, this.cid, this.extension, ch, this.rawChapters);
     }
 
@@ -91,6 +104,23 @@ export abstract class BaseReaderState {
             });
         });
 
+        // The page is created again for every chapter, so only the router knows the previous one.
+        afterNavigate(({ from, to }) => {
+            const left = from?.params as Record<string, string> | null | undefined;
+            if (!this.savedOnly || !left || from?.route.id !== to?.route.id || left.cid !== this.cid) return;
+            void this.noticeSkipped({ cid: left.cid, extension: left.extension, number: left.number });
+        });
+
+        // A chapter that finishes downloading while reading becomes available as the next one.
+        $effect(() => {
+            if (!this.savedOnly || downloads.version === 0) return;
+            let stale = false;
+            fetchSavedChapters(this.cid)
+                .then(list => { if (!stale) this.rawChapters = list; })
+                .catch(e => console.error("Failed to reload the saved chapters", e));
+            return () => { stale = true; };
+        });
+
         // Trigger load when route params change
         $effect(() => {
             const currentId = `${this.cid}-${this.extension}-${this.chapterNumber}-${this.variantId}`;
@@ -111,6 +141,29 @@ export abstract class BaseReaderState {
         await this.loadChapter(this.cid, this.extension, this.chapterNumber);
     }
 
+    /** Next only goes through saved chapters: say which ones it jumped over. */
+    private async noticeSkipped(from: { cid: string; extension: string; number: string }) {
+        const { href } = page.url;
+        const between = (c: ChapterItem) => chapterNum(c) > Number(from.number) && chapterNum(c) < this.chapterNumber;
+        try {
+            const [saved, all] = await Promise.all([
+                fetchSavedChapters(from.cid),
+                contentApi.getItems(from.cid, from.extension, { savedFallback: true }),
+            ]);
+            // Something saved in between = picked from the list, not Next.
+            if (page.url.href !== href || saved.some(between)) return;
+            const skipped = (Array.isArray(all) ? all as ChapterItem[] : []).filter(between).map(chapterNum);
+            if (skipped.length === 0) return;
+            const first = Math.min(...skipped);
+            const last = Math.max(...skipped);
+            toast.info(first === last
+                ? i18n.t("downloads.skipped_one", { num: first })
+                : i18n.t("downloads.skipped_many", { from: first, to: last }));
+        } catch (e) {
+            console.error("Failed to check for skipped chapters", e);
+        }
+    }
+
     /**
      * `?next` (continue cards for a finished chapter): open whichever chapter
      * follows this one in the source, so gaps and .5 chapters are handled.
@@ -119,7 +172,7 @@ export abstract class BaseReaderState {
     private async openNextChapter(): Promise<boolean> {
         const from = this.chapterNumber;
         try {
-            const res = await contentApi.getItems(this.cid, this.extension);
+            const res = await contentApi.getItems(this.cid, this.extension, { savedFallback: true });
             const items: ChapterLike[] = Array.isArray(res) ? res : (res as any)?.data ?? [];
             const next = collapseByNumber(items)
                 .filter(c => chapterNum(c) > from)
@@ -143,7 +196,9 @@ export abstract class BaseReaderState {
     ) {
         const [contentRes, itemsRes] = await Promise.all([
             contentApi.get_by_cid(currentCid),
-            contentApi.getItems(currentCid, currentExt),
+            this.savedOnly
+                ? fetchSavedChapters(currentCid)
+                : contentApi.getItems(currentCid, currentExt, { savedFallback: true }),
         ]);
         if (stale()) return contentRes;
 
@@ -265,11 +320,12 @@ export abstract class BaseReaderState {
         // Same variant rule as the next-chapter link, so the cached item is the one that opens.
         const variant = new URL(this.chapterHref(next), "http://x").searchParams.get("v") ?? "";
         const num = chapterNum(next);
-        const key = `${this.cid}|${this.extension}|${num}|${variant}`;
+        const extension = (next.extension as string | undefined) ?? this.extension;
+        const key = `${this.cid}|${extension}|${num}|${variant}`;
         if (this.prefetchedKey === key) return;
         this.prefetchedKey = key;
 
-        contentApi.play(this.cid, this.extension, num, { itemId: variant || undefined })
+        contentApi.play(this.cid, extension, num, { itemId: variant || undefined })
             .then(res => this.onPrefetched(res))
             .catch(() => {});
     }

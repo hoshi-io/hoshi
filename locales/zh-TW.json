@@ -1807,6 +1807,12 @@
     },
     "sync": {
       "tracker_not_connected": "此追蹤器未連接。"
+    },
+    "download": {
+      "empty_chapter": "來源傳回了空白章節。",
+      "not_an_image": "來源傳送的內容不是圖片。",
+      "files_missing": "此章節缺少部分檔案。請重新下載。",
+      "unsupported": "此內容無法下載。"
     }
   },
   "history": {
@@ -1814,5 +1820,30 @@
     "clear": "清除",
     "remove": "移除",
     "empty": "尚無歷史記錄"
+  },
+  "downloads": {
+    "title": "下載",
+    "save": "儲存以供離線閱讀",
+    "saved": "已儲存",
+    "queued": "佇列中",
+    "downloading": "正在下載",
+    "paused": "已暫停",
+    "failed": "下載失敗",
+    "pause": "暫停",
+    "resume": "繼續",
+    "retry": "重試",
+    "cancel": "取消",
+    "confirm_delete": "再按一次以刪除",
+    "confirm_cancel": "再按一次以取消",
+    "queue": "佇列",
+    "pause_all": "全部暫停",
+    "resume_all": "全部繼續",
+    "waiting_offline": "正在等待網路連線。",
+    "waiting_low_disk": "此裝置可用空間不足。請釋放一些空間以繼續。",
+    "source": "已下載",
+    "source_failed": "{{name}} 載入失敗，以下是你已儲存的章節。",
+    "chapters_count": "章節：{{count}}",
+    "skipped_one": "第 {{num}} 章未儲存，已略過。",
+    "skipped_many": "第 {{from}}–{{to}} 章未儲存，已略過。"
   }
 }

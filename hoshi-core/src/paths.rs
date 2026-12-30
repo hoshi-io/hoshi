@@ -10,6 +10,7 @@ pub struct AppPaths {
     pub logs_path: PathBuf,
     pub torrent: PathBuf,
     pub thumbnails: PathBuf,
+    pub downloads: PathBuf,
 }
 
 impl AppPaths {
@@ -20,6 +21,7 @@ impl AppPaths {
             logs_path: base.join("logs"),
             torrent: base.join("torrent"),
             thumbnails: base.join("thumbnails"),
+            downloads: base.join("downloads"),
             base_dir: base,
         }
     }
@@ -30,6 +32,7 @@ impl AppPaths {
         ensure_dir(&self.logs_path)?;
         ensure_dir(&self.torrent)?;
         ensure_dir(&self.thumbnails)?;
+        ensure_dir(&self.downloads)?;
         Ok(())
     }
 }

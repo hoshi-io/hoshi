@@ -15,6 +15,7 @@ pub mod headless;
 pub mod proxy;
 pub mod progress;
 pub mod discord;
+pub mod downloads;
 pub mod logs;
 pub mod diagnostics;
 pub mod player;
@@ -31,6 +32,7 @@ use reqwest::Client;
 use tracker::provider::build_registry;
 use tracing::{info, instrument, warn};
 use crate::auth::repository::AuthRepository;
+use crate::downloads::DownloadQueue;
 use crate::list::sync_queue::SyncQueue;
 use crate::player::playback::PlaybackHandle;
 use crate::player::thumbnail::ThumbnailService;
@@ -144,6 +146,7 @@ pub async fn build(
     });
     SyncQueue::start(state.clone()).await;
     StartupSyncService::run(state.clone());
+    DownloadQueue::start(state.clone());
     info!("Hoshi Core initialization completed successfully");
     Ok(state)
 }

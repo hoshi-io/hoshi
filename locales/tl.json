@@ -1807,6 +1807,12 @@
     },
     "sync": {
       "tracker_not_connected": "Hindi nakakonekta ang tracker na ito."
+    },
+    "download": {
+      "empty_chapter": "Walang laman ang kabanatang ibinigay ng source.",
+      "not_an_image": "Hindi larawan ang ipinadala ng source.",
+      "files_missing": "May kulang na file ang kabanatang ito. I-download ulit.",
+      "unsupported": "Hindi ito maaaring i-download."
     }
   },
   "history": {
@@ -1814,5 +1820,30 @@
     "clear": "I-clear",
     "remove": "Alisin",
     "empty": "Wala pang history"
+  },
+  "downloads": {
+    "title": "Mga download",
+    "save": "I-save para sa offline",
+    "saved": "Naka-save",
+    "queued": "Nakapila",
+    "downloading": "Dina-download",
+    "paused": "Naka-pause",
+    "failed": "Hindi na-download",
+    "pause": "I-pause",
+    "resume": "Ituloy",
+    "retry": "Subukan muli",
+    "cancel": "Kanselahin",
+    "confirm_delete": "Pindutin muli para i-delete",
+    "confirm_cancel": "Pindutin muli para kanselahin",
+    "queue": "Pila",
+    "pause_all": "I-pause lahat",
+    "resume_all": "Ituloy lahat",
+    "waiting_offline": "Naghihintay ng koneksyon sa internet.",
+    "waiting_low_disk": "Kulang ang libreng espasyo sa device na ito. Magbakante muna para magpatuloy.",
+    "source": "Na-download",
+    "source_failed": "Hindi nag-load ang {{name}}, kaya ito ang mga naka-save mong kabanata.",
+    "chapters_count": "Mga kabanata: {{count}}",
+    "skipped_one": "Hindi naka-save ang kabanata {{num}}, kaya nilaktawan ito.",
+    "skipped_many": "Hindi naka-save ang mga kabanata {{from}}–{{to}}, kaya nilaktawan ang mga ito."
   }
 }

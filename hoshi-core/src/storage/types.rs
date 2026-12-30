@@ -6,6 +6,15 @@ pub struct StorageStats {
     pub free_bytes: u64,
     pub total_bytes: u64,
     pub cache: CacheStats,
+    pub saved: SavedStats,
+}
+
+/// Chapters saved for offline reading, from every profile.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedStats {
+    pub used_bytes: i64,
+    pub item_count: i64,
 }
 
 #[derive(Debug, Clone, Serialize)]

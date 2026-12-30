@@ -1807,6 +1807,12 @@
     },
     "sync": {
       "tracker_not_connected": "Tracker này chưa được kết nối."
+    },
+    "download": {
+      "empty_chapter": "Nguồn trả về một chương trống.",
+      "not_an_image": "Nguồn đã gửi nội dung không phải hình ảnh.",
+      "files_missing": "Chương này bị thiếu một số tệp. Hãy tải xuống lại.",
+      "unsupported": "Không thể tải xuống nội dung này."
     }
   },
   "history": {
@@ -1814,5 +1820,30 @@
     "clear": "Xóa hết",
     "remove": "Gỡ",
     "empty": "Chưa có lịch sử"
+  },
+  "downloads": {
+    "title": "Tải xuống",
+    "save": "Lưu để đọc ngoại tuyến",
+    "saved": "Đã lưu",
+    "queued": "Đang chờ",
+    "downloading": "Đang tải xuống",
+    "paused": "Đã tạm dừng",
+    "failed": "Tải xuống thất bại",
+    "pause": "Tạm dừng",
+    "resume": "Tiếp tục",
+    "retry": "Thử lại",
+    "cancel": "Hủy",
+    "confirm_delete": "Nhấn lần nữa để xóa",
+    "confirm_cancel": "Nhấn lần nữa để hủy",
+    "queue": "Hàng đợi",
+    "pause_all": "Tạm dừng tất cả",
+    "resume_all": "Tiếp tục tất cả",
+    "waiting_offline": "Đang chờ kết nối internet.",
+    "waiting_low_disk": "Thiết bị này không đủ dung lượng trống. Hãy giải phóng bớt để tiếp tục.",
+    "source": "Đã tải xuống",
+    "source_failed": "Không tải được {{name}}, nên đây là các chương bạn đã lưu.",
+    "chapters_count": "Chương: {{count}}",
+    "skipped_one": "Chương {{num}} chưa được lưu nên đã bị bỏ qua.",
+    "skipped_many": "Các chương {{from}}–{{to}} chưa được lưu nên đã bị bỏ qua."
   }
 }

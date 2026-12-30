@@ -6,6 +6,7 @@ use url::Url;
 use tracing::{instrument, warn};
 
 use crate::core_err;
+use crate::downloads::DownloadService;
 use crate::error::{CoreError, CoreResult};
 use crate::state::AppState;
 
@@ -36,6 +37,10 @@ impl ProxyService {
         if params.url.is_empty() {
             warn!("Proxy request rejected: No URL provided");
             return Err(CoreError::BadRequest("error.proxy.no_url_provided".into()));
+        }
+
+        if let Some(saved) = DownloadService::read_saved(state, &params.url).await {
+            return saved;
         }
 
         let url = normalize_url(&params.url);
@@ -71,7 +76,7 @@ impl ProxyService {
                 warn!(attempt, %status, "Upstream returned an error status");
                 last_error = CoreError::Network("error.proxy.upstream_error".into());
                 if status == StatusCode::FORBIDDEN || status == StatusCode::NOT_FOUND {
-                    break;
+                    return Err(CoreError::NotFound("error.proxy.upstream_error".into()));
                 }
                 continue;
             }

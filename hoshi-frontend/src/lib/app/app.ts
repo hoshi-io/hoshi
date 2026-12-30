@@ -8,6 +8,7 @@ import { scheduleStore } from "@/app/schedule.svelte.js";
 import { layoutState } from "@/stores/layout.svelte.js";
 import { usersApi } from "@/api/users/users";
 import { appConfig } from "@/stores/config.svelte.js";
+import { downloads } from "@/stores/downloads.svelte";
 
 const DEFAULT_USERNAME = 'User';
 
@@ -41,6 +42,7 @@ export async function initApp(setTouchDevice: (v: boolean) => void) {
         extensions.load();
         listStore.loadData();
         listStore.initSync();
+        downloads.init();
         scheduleStore.load();
     }
 }

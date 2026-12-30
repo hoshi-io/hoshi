@@ -1,3 +1,5 @@
+import { buildTauriProxyUrl } from "@/api/proxy";
+
 const ALLOWED_TAGS = new Set([
     "p", "br", "hr", "div", "span", "section", "article", "header", "footer",
     "h1", "h2", "h3", "h4", "h5", "h6",
@@ -26,6 +28,8 @@ const ALLOWED_ATTRS: Record<string, Set<string>> = {
 };
 
 const URL_ATTRS = new Set(["href", "src"]);
+/** Image of a downloaded chapter. Only the app's own image proxy can load it. */
+const SAVED_IMAGE = /^saved:\/\/\d+\/[a-z0-9.]+$/i;
 
 function isSafeUrl(value: string, attr: string): boolean {
     const v = value.trim().replace(/[\u0000- ]/g, "").toLowerCase();
@@ -62,6 +66,10 @@ function cleanNode(node: Node): void {
         const allowed = ALLOWED_ATTRS[tag];
         for (const attr of Array.from(el.attributes)) {
             const name = attr.name.toLowerCase();
+            if (tag === "img" && name === "src" && SAVED_IMAGE.test(attr.value)) {
+                attr.value = buildTauriProxyUrl({ url: attr.value });
+                continue;
+            }
             const ok =
                 (ALLOWED_ATTRS["*"].has(name) || allowed?.has(name)) &&
                 (!URL_ATTRS.has(name) || isSafeUrl(attr.value, name));

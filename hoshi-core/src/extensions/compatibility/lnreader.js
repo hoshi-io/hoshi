@@ -339,7 +339,7 @@
                 return chapters.map((ch, idx) => ({
                     id:     ch.path || ch.chapterUrl || String(idx),
                     title:  ch.name || ch.chapterName || `Chapter ${ch.chapterNumber || idx + 1}`,
-                    number: typeof ch.chapterNumber === "number" ? ch.chapterNumber : (idx + 1),
+                    number: Number.isFinite(ch.chapterNumber) ? ch.chapterNumber : (idx + 1),
                     index:  idx,
                 }));
             }

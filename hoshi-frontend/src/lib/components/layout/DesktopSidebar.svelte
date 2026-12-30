@@ -7,6 +7,7 @@
     import { i18n } from '@/stores/i18n.svelte.js';
     import { page } from "$app/state";
     import HistoryMenu from "@/components/history/HistoryMenu.svelte";
+    import DownloadsMenu from "@/components/downloads/DownloadsMenu.svelte";
     import { layoutState } from "@/stores/layout.svelte";
     import { WebviewWindow } from '@tauri-apps/api/webviewWindow';
     import { fade } from '@/utils/transitions';
@@ -100,6 +101,7 @@
             </div>
         {/each}
         <HistoryMenu />
+        <DownloadsMenu />
     </nav>
 
     <div class="flex flex-col px-3 w-full">

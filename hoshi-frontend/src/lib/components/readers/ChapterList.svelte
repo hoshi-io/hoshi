@@ -99,7 +99,7 @@
             <p class="py-10 text-center text-sm text-muted-foreground">{i18n.t('error.content.no_match_found')}</p>
         {:else}
             <div class="relative" style="height: {filtered.length * ROW}px;">
-                {#each visible as row, i (row.chap.id ?? `${row.num}-${start + i}`)}
+                {#each visible as row, i (`${row.chap.extension ?? ''}|${row.chap.id ?? `${row.num}-${start + i}`}`)}
                     {@const current = row.chap === readerState.currentChapter}
                     <a
                             href={readerState.chapterHref(row.chap)}

@@ -2,11 +2,12 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use crate::content::repositories::content::ContentRepository;
+use crate::downloads::repository::DownloadRepository;
 use crate::error::CoreResult;
 use crate::state::AppState;
 use crate::storage::disk;
 use crate::storage::types::{
-    CacheClearResult, CacheDeleteResult, CacheEntry, CacheUsage, StorageStats,
+    CacheClearResult, CacheDeleteResult, CacheEntry, CacheUsage, SavedStats, StorageStats,
 };
 use crate::torrent::repository::TorrentRepository;
 
@@ -17,11 +18,13 @@ pub struct StorageService;
 impl StorageService {
     pub async fn stats(state: &AppState) -> CoreResult<StorageStats> {
         let cache = state.torrent.cache_stats().await?;
+        let (used_bytes, item_count) = DownloadRepository::totals(&state.pool).await?;
         let base = &state.paths.base_dir;
         Ok(StorageStats {
             free_bytes: disk::free_space(base)?,
             total_bytes: disk::total_space(base)?,
             cache,
+            saved: SavedStats { used_bytes, item_count },
         })
     }
 

@@ -13,6 +13,7 @@ use crate::content::repositories::unit::UnitRepository;
 use crate::content::repositories::{placeholders, unique, IN_CHUNK};
 use crate::content::types::SearchResult;
 use crate::content::utils::{best_title_match, normalize_title};
+use crate::downloads::repository::DownloadRepository;
 use crate::error::{CoreError, CoreResult};
 use crate::tracker::repository::TrackerRepository;
 
@@ -615,7 +616,9 @@ impl ContentRepository {
             .execute(&mut *tx)
             .await?;
 
-        // Last: list entries and progress cascade on delete, so they must move first.
+        DownloadRepository::merge_conn(&mut tx, survivor_cid, loser_cid).await?;
+
+        // Last: list entries, progress and downloads cascade on delete, so they must move first.
         sqlx::query("DELETE FROM content WHERE cid = ?")
             .bind(loser_cid)
             .execute(&mut *tx)

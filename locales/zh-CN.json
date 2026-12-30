@@ -1807,6 +1807,12 @@
     },
     "sync": {
       "tracker_not_connected": "此追踪器未连接。"
+    },
+    "download": {
+      "empty_chapter": "来源返回了空章节。",
+      "not_an_image": "来源发送的内容不是图片。",
+      "files_missing": "此章节缺少部分文件。请重新下载。",
+      "unsupported": "此内容无法下载。"
     }
   },
   "history": {
@@ -1814,5 +1820,30 @@
     "clear": "清空",
     "remove": "移除",
     "empty": "暂无历史记录"
+  },
+  "downloads": {
+    "title": "下载",
+    "save": "保存以供离线阅读",
+    "saved": "已保存",
+    "queued": "排队中",
+    "downloading": "正在下载",
+    "paused": "已暂停",
+    "failed": "下载失败",
+    "pause": "暂停",
+    "resume": "继续",
+    "retry": "重试",
+    "cancel": "取消",
+    "confirm_delete": "再次点击以删除",
+    "confirm_cancel": "再次点击以取消",
+    "queue": "队列",
+    "pause_all": "全部暂停",
+    "resume_all": "全部继续",
+    "waiting_offline": "正在等待网络连接。",
+    "waiting_low_disk": "此设备可用空间不足。请释放一些空间以继续。",
+    "source": "已下载",
+    "source_failed": "{{name}} 加载失败，以下是你已保存的章节。",
+    "chapters_count": "章节：{{count}}",
+    "skipped_one": "第 {{num}} 章未保存，已跳过。",
+    "skipped_many": "第 {{from}}–{{to}} 章未保存，已跳过。"
   }
 }

@@ -1807,6 +1807,12 @@
     },
     "sync": {
       "tracker_not_connected": "이 트래커는 연결되어 있지 않습니다."
+    },
+    "download": {
+      "empty_chapter": "소스에서 빈 회차를 보냈습니다.",
+      "not_an_image": "소스에서 이미지가 아닌 데이터를 보냈습니다.",
+      "files_missing": "이 회차의 일부 파일이 없습니다. 다시 다운로드하세요.",
+      "unsupported": "다운로드할 수 없는 항목입니다."
     }
   },
   "history": {
@@ -1814,5 +1820,30 @@
     "clear": "지우기",
     "remove": "삭제",
     "empty": "아직 기록이 없어요"
+  },
+  "downloads": {
+    "title": "다운로드",
+    "save": "오프라인용으로 저장",
+    "saved": "저장됨",
+    "queued": "대기 중",
+    "downloading": "다운로드 중",
+    "paused": "일시정지됨",
+    "failed": "다운로드 실패",
+    "pause": "일시정지",
+    "resume": "재개",
+    "retry": "다시 시도",
+    "cancel": "취소",
+    "confirm_delete": "다시 눌러 삭제",
+    "confirm_cancel": "다시 눌러 취소",
+    "queue": "대기열",
+    "pause_all": "모두 일시정지",
+    "resume_all": "모두 재개",
+    "waiting_offline": "인터넷 연결을 기다리는 중입니다.",
+    "waiting_low_disk": "이 기기의 여유 공간이 부족합니다. 계속하려면 공간을 확보하세요.",
+    "source": "다운로드한 회차",
+    "source_failed": "{{name}}을(를) 불러오지 못해 저장된 회차를 표시합니다.",
+    "chapters_count": "회차: {{count}}",
+    "skipped_one": "{{num}}화는 저장되어 있지 않아 건너뛰었습니다.",
+    "skipped_many": "{{from}}~{{to}}화는 저장되어 있지 않아 건너뛰었습니다."
   }
 }

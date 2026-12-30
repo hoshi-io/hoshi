@@ -107,7 +107,10 @@
 
     $effect(() => {
         if (!readerState.isLoading && !readerState.error && readerState.title) {
-            const lastChapter = Math.max(0, ...readerState.allChapters.map(chapterNum).filter(Number.isFinite));
+            // The last saved chapter isn't the title's last one.
+            const lastChapter = readerState.savedOnly
+                ? 0
+                : Math.max(0, ...readerState.allChapters.map(chapterNum).filter(Number.isFinite));
             discordApi.setActivity({
                 kind: "reading",
                 cid: readerState.cid,
@@ -359,7 +362,7 @@
     {#if isMobile}
         <header class={headerClasses}>
             <div class="flex items-center gap-1.5 sm:gap-3 overflow-hidden flex-1">
-                <Button variant="ghost" size="icon" href={`/c/${readerState.cid}`} class="rounded-full size-9 shrink-0">
+                <Button variant="ghost" size="icon" href={readerState.detailsHref} class="rounded-full size-9 shrink-0">
                     <ChevronLeft class="size-5" />
                 </Button>
 
@@ -429,7 +432,7 @@
                 >
                     <div class="flex h-14 items-center justify-between gap-4 px-4">
                         <div class="{barGroup} min-w-0 max-w-md" style={barGroupStyle}>
-                            <Button variant="ghost" size="icon" href={`/c/${readerState.cid}`} class="{barButton} w-9" title={i18n.t('reader.back')} aria-label={i18n.t('reader.back')}>
+                            <Button variant="ghost" size="icon" href={readerState.detailsHref} class="{barButton} w-9" title={i18n.t('reader.back')} aria-label={i18n.t('reader.back')}>
                                 <ArrowLeft class="size-4" />
                             </Button>
                             {#if !bookHeader}

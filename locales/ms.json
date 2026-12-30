@@ -1807,6 +1807,12 @@
     },
     "sync": {
       "tracker_not_connected": "Penjejak ini tidak disambungkan."
+    },
+    "download": {
+      "empty_chapter": "Sumber mengembalikan bab kosong.",
+      "not_an_image": "Sumber menghantar sesuatu yang bukan imej.",
+      "files_missing": "Beberapa fail bab ini tiada. Muat turun semula.",
+      "unsupported": "Ini tidak boleh dimuat turun."
     }
   },
   "history": {
@@ -1814,5 +1820,30 @@
     "clear": "Kosongkan",
     "remove": "Buang",
     "empty": "Belum ada sejarah"
+  },
+  "downloads": {
+    "title": "Muat turun",
+    "save": "Simpan untuk luar talian",
+    "saved": "Disimpan",
+    "queued": "Dalam giliran",
+    "downloading": "Memuat turun",
+    "paused": "Dijeda",
+    "failed": "Muat turun gagal",
+    "pause": "Jeda",
+    "resume": "Sambung",
+    "retry": "Cuba lagi",
+    "cancel": "Batal",
+    "confirm_delete": "Tekan sekali lagi untuk memadam",
+    "confirm_cancel": "Tekan sekali lagi untuk membatalkan",
+    "queue": "Giliran",
+    "pause_all": "Jeda semua",
+    "resume_all": "Sambung semua",
+    "waiting_offline": "Menunggu sambungan internet.",
+    "waiting_low_disk": "Ruang kosong pada peranti ini tidak mencukupi. Kosongkan sedikit untuk meneruskan.",
+    "source": "Dimuat turun",
+    "source_failed": "{{name}} gagal dimuatkan, jadi ini bab yang telah anda simpan.",
+    "chapters_count": "Bab: {{count}}",
+    "skipped_one": "Bab {{num}} tidak disimpan, jadi ia dilangkau.",
+    "skipped_many": "Bab {{from}}–{{to}} tidak disimpan, jadi ia dilangkau."
   }
 }
