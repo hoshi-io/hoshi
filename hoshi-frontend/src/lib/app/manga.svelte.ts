@@ -2,6 +2,7 @@ import { untrack } from "svelte";
 import { goto } from "$app/navigation";
 import { buildTauriProxyUrl } from "@/api/proxy";
 import { appConfig } from "@/stores/config.svelte.js";
+import { layoutState } from "@/stores/layout.svelte.js";
 import type { MangaConfig } from "@/api/config/types";
 
 import { BaseReaderState } from "./reader.svelte";
@@ -15,6 +16,8 @@ export type ImageEntry = {
 export class MangaReaderState extends BaseReaderState {
     images      = $state<ImageEntry[]>([]);
     imageStatus = $state<Record<string, "loading" | "loaded" | "error">>({});
+    /** Width / height of every loaded page: rows and spreads are sized from it. */
+    private imageRatio = $state<Record<string, number>>({});
 
     currentGroupIndex = $state(0);
     animDir           = $state(1);
@@ -29,7 +32,8 @@ export class MangaReaderState extends BaseReaderState {
 
     private mangaConfig  = $derived(appConfig.data?.manga);
     layout       = $derived(this.mangaConfig?.layout       ?? "scroll");
-    pagesPerView = $derived(this.mangaConfig?.pagesPerView ?? 1);
+    /** Always one on phone-sized screens: two pages side by side are too small to read. */
+    pagesPerView = $derived(layoutState.isCompact ? 1 : this.mangaConfig?.pagesPerView ?? 1);
     direction    = $derived(this.mangaConfig?.direction    ?? "ltr");
     fitMode      = $derived(this.mangaConfig?.fitMode      ?? "width");
     gapX         = $derived(this.mangaConfig?.gapX         ?? 0);
@@ -137,6 +141,7 @@ export class MangaReaderState extends BaseReaderState {
         this.scrollRow = 0;
         this.animDir = 1;
         this.imageStatus = {};
+        this.imageRatio = {};
         this.images = [];
         document.getElementById("reader-main-container")?.scrollTo(0, 0);
 
@@ -188,13 +193,38 @@ export class MangaReaderState extends BaseReaderState {
         this.imageStatus[id] = status;
     }
 
+    setImgLoaded(id: string, img: HTMLImageElement) {
+        if (img.naturalWidth > 0 && img.naturalHeight > 0) this.imageRatio[id] = img.naturalWidth / img.naturalHeight;
+        this.setImgStatus(id, "loaded");
+    }
+
+    /** A usual manga page until the image loads. */
+    ratioOf(img: { id: string }) {
+        return this.imageRatio[img.id] ?? 2 / 3;
+    }
+
+    /**
+     * CSS width of a row, sized as one block so two pages touch, match in height and never get cut.
+     * `cqh`: height of the reader area around the row.
+     */
+    rowWidth(group: (ImageEntry | null)[]) {
+        const pages = group.filter((img): img is ImageEntry => img !== null);
+        const alone = this.pagesPerView === 2 && pages.length === 1;
+        if (this.layout === "paged" && pages.length === 1) return "100%";
+        // Scroll: a last page without a pair keeps the size of the others.
+        const max = alone ? `calc(50% - ${this.gapX / 2}px)` : "100%";
+        if (this.layout === "scroll" && this.fitMode === "width") return max;
+        const height = this.layout === "paged" ? 100 : 90;
+        const ratio = pages.reduce((sum, img) => sum + this.ratioOf(img), 0);
+        return `min(${max}, ${height}cqh * ${ratio} + ${(pages.length - 1) * this.gapX}px)`;
+    }
 
     /** Action: a cached image can load before onload is attached; without this it stays invisible. */
     handleImgMount = (node: HTMLImageElement, id: string) => {
-        if (node.complete && node.naturalWidth > 0) this.setImgStatus(id, "loaded");
+        if (node.complete && node.naturalWidth > 0) this.setImgLoaded(id, node);
         return {
             update: (newId: string) => {
-                if (node.complete && node.naturalWidth > 0) this.setImgStatus(newId, "loaded");
+                if (node.complete && node.naturalWidth > 0) this.setImgLoaded(newId, node);
             },
         };
     };

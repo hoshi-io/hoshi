@@ -55,9 +55,8 @@
             >
                 {#each readerState.groupedImages as group}
                     <div
-                            class="scroll-row flex items-start w-full"
-                            class:row-fit-height={readerState.fitMode === 'height'}
-                            style="column-gap: {readerState.gapX}px;"
+                            class="scroll-row flex items-start"
+                            style="width: {readerState.rowWidth(group)}; column-gap: {readerState.gapX}px;"
                     >
                         {#if group[0]}
                             <ReaderImage imgEntry={group[0]} {readerState} />
@@ -79,18 +78,19 @@
                 {#key readerState.currentGroupIndex}
                     {@const group = readerState.groupedImages[readerState.currentGroupIndex]}
                     <div
-                            class="absolute inset-0 flex items-center justify-center py-3 px-2 md:px-6"
-                            style="column-gap: {readerState.gapX}px;"
+                            class="page-area absolute inset-0 flex justify-center py-3 px-2 md:px-6"
                             in:fly={{ x: `${readerState.animDir * 100}%`, duration: readerState.skipAnimation ? 0 : 280, opacity: 1 }}
                             out:fly={{ x: `${-readerState.animDir * 100}%`, duration: readerState.skipAnimation ? 0 : 280, opacity: 1 }}
                     >
                         {#if group}
-                            {#if group[0]}
-                                <ReaderImage imgEntry={group[0]} {readerState} />
-                            {/if}
-                            {#if group[1]}
-                                <ReaderImage imgEntry={group[1]} {readerState} />
-                            {/if}
+                            <div class="flex h-full" style="width: {readerState.rowWidth(group)}; column-gap: {readerState.gapX}px;">
+                                {#if group[0]}
+                                    <ReaderImage imgEntry={group[0]} {readerState} />
+                                {/if}
+                                {#if group[1]}
+                                    <ReaderImage imgEntry={group[1]} {readerState} />
+                                {/if}
+                            </div>
                         {/if}
                     </div>
                 {/key}
@@ -108,16 +108,9 @@
         touch-action: pan-y pinch-zoom;
     }
 
-    .scroll-row {
-        justify-content: center;
-    }
-
-    .scroll-row.row-fit-height {
-        height: 90vh;
-        align-items: center;
-    }
-
-    .scroll-row:not(.row-fit-height) :global(.relative) {
-        min-height: 300px;
+    /* Rows measure this height in cqh. */
+    .safe-reader,
+    .page-area {
+        container-type: size;
     }
 </style>

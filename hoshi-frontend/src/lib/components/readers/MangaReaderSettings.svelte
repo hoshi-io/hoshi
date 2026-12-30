@@ -7,6 +7,7 @@
     import BookOpen from 'phosphor-svelte/lib/BookOpenIcon';
     import Maximize from 'phosphor-svelte/lib/CornersOutIcon';
     import { i18n } from "@/stores/i18n.svelte.js";
+    import { layoutState } from "@/stores/layout.svelte.js";
     import type { MangaReaderState } from "@/app/manga.svelte";
     import type { FitMode, MangaLayout, ReadingDirection } from "@/api/config/types";
 
@@ -35,17 +36,19 @@
 
     <div class="space-y-3">
         <Label class="text-xs font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-            <ArrowLeftRight class="size-4"/> {i18n.t("reader.direction_and_pages")}
+            <ArrowLeftRight class="size-4"/> {i18n.t(layoutState.isCompact ? "settings.readers_section.direction" : "reader.direction_and_pages")}
         </Label>
-        <SegmentedControl
-                fluid
-                value={String(readerState.pagesPerView)}
-                options={[
-                    { value: "1", label: i18n.t("reader.single_page") },
-                    { value: "2", label: i18n.t("reader.double_page") },
-                ]}
-                onValueChange={(v) => { readerState.updateMangaConfig({ pagesPerView: Number(v) }); readerState.currentGroupIndex = 0; }}
-        />
+        {#if !layoutState.isCompact}
+            <SegmentedControl
+                    fluid
+                    value={String(readerState.pagesPerView)}
+                    options={[
+                        { value: "1", label: i18n.t("reader.single_page") },
+                        { value: "2", label: i18n.t("reader.double_page") },
+                    ]}
+                    onValueChange={(v) => { readerState.updateMangaConfig({ pagesPerView: Number(v) }); readerState.currentGroupIndex = 0; }}
+            />
+        {/if}
         <SegmentedControl
                 fluid
                 value={readerState.direction}

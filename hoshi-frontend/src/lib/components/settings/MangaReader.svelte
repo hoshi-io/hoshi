@@ -15,6 +15,7 @@
     import * as Kbd from "@/components/ui/kbd";
     import type { MangaConfig, MangaLayout } from "@/api/config/types";
     import { i18n } from "@/stores/i18n.svelte.js";
+    import { layoutState } from "@/stores/layout.svelte.js";
 
     let {
         config = $bindable(),
@@ -23,6 +24,9 @@
         config: MangaConfig,
         onSave: () => Promise<void> | void
     } = $props();
+
+    /** Phones always read one page at a time (see MangaReaderState). */
+    const pagesPerView = $derived(layoutState.isCompact ? 1 : config.pagesPerView);
 
     let localGapX = $state(config.gapX ?? 0);
     let localGapY = $state(config.gapY ?? 8);
@@ -122,7 +126,7 @@
                                     {i18n.t('settings.readers_section.page')}
                                 </div>
 
-                                {#if config.pagesPerView === 2}
+                                {#if pagesPerView === 2}
                                     <div class="flex-1 min-w-0 aspect-[2/3] bg-background border border-border/60 rounded-sm flex items-center justify-center text-[10px] font-semibold text-muted-foreground shrink-0" in:fade>
                                         {i18n.t('settings.readers_section.page')}
                                     </div>
@@ -136,10 +140,10 @@
 
                         <div class="flex-1 min-w-0 h-full max-h-[85%] aspect-[2/3] bg-background border border-border/60 rounded-sm flex flex-col items-center justify-center shadow-sm relative overflow-hidden" in:fade>
                             <div class="absolute top-3 {config.direction === 'rtl' ? 'right-3' : 'left-3'} size-2 bg-primary/40 rounded-full"></div>
-                            <span class="text-xs font-semibold text-muted-foreground">P. {config.direction === 'rtl' ? (config.pagesPerView === 2 ? '2' : '1') : '1'}</span>
+                            <span class="text-xs font-semibold text-muted-foreground">P. {config.direction === 'rtl' ? (pagesPerView === 2 ? '2' : '1') : '1'}</span>
                         </div>
 
-                        {#if config.pagesPerView === 2}
+                        {#if pagesPerView === 2}
                             <div class="flex-1 min-w-0 h-full max-h-[85%] aspect-[2/3] bg-background border border-border/60 rounded-sm flex flex-col items-center justify-center shadow-sm relative overflow-hidden" in:fade>
                                 <span class="text-xs font-semibold text-muted-foreground">P. {config.direction === 'rtl' ? '1' : '2'}</span>
                             </div>
@@ -161,7 +165,7 @@
         <div class="bg-muted/30 border border-border/50 rounded-sm p-3 flex gap-3">
             <Info class="size-4 text-muted-foreground shrink-0 mt-0.5"/>
             <p class="text-[11px] text-muted-foreground leading-relaxed italic">
-                {i18n.t('settings.readers_section.reader_preview')}: <b>{i18n.t(config.layout === 'paged' ? 'reader.paged' : 'reader.scroll')}</b> + <b>{i18n.t(config.pagesPerView === 1 ? 'reader.single_page' : 'reader.double_page')}</b>.
+                {i18n.t('settings.readers_section.reader_preview')}: <b>{i18n.t(config.layout === 'paged' ? 'reader.paged' : 'reader.scroll')}</b> + <b>{i18n.t(pagesPerView === 1 ? 'reader.single_page' : 'reader.double_page')}</b>.
                 {i18n.t('settings.readers_section.preview_desc')}
             </p>
         </div>
@@ -198,18 +202,20 @@
                     </div>
                 </div>
 
-                <div class="space-y-3">
-                    <Label class="text-[15px] font-semibold">{i18n.t('settings.readers_section.pages_per_view')}</Label>
-                    <div>
-                        <SegmentedControl
-                                fluid
-                                label={i18n.t('settings.readers_section.pages_per_view')}
-                                value={String(config.pagesPerView)}
-                                options={pagesPerViewOptions}
-                                onValueChange={changePagesPerView}
-                        />
+                {#if !layoutState.isCompact}
+                    <div class="space-y-3">
+                        <Label class="text-[15px] font-semibold">{i18n.t('settings.readers_section.pages_per_view')}</Label>
+                        <div>
+                            <SegmentedControl
+                                    fluid
+                                    label={i18n.t('settings.readers_section.pages_per_view')}
+                                    value={String(config.pagesPerView)}
+                                    options={pagesPerViewOptions}
+                                    onValueChange={changePagesPerView}
+                            />
+                        </div>
                     </div>
-                </div>
+                {/if}
             </div>
 
             <div class="space-y-3">

@@ -13,50 +13,11 @@
     const status = $derived(readerState.imageStatus[imgEntry.id] || "loading");
 
     const isPaged = $derived(readerState.layout === "paged");
+    // Pages of a row share its width by proportion, so they all end up equally tall (see `rowWidth`).
     const wrapperStyle = $derived.by(() => {
-        if (isPaged) {
-            switch (readerState.fitMode) {
-                case 'width':  return 'flex: 1 1 0; min-width: 0; height: 100%; max-height: 100%;';
-                case 'height': return 'height: 100%; flex-shrink: 0; max-width: 100%;';
-                case 'fit':    return 'flex: 1 1 0; min-width: 0; height: 100%; max-height: 100%;';
-                default:       return 'flex: 1 1 0; min-width: 0; height: 100%; max-height: 100%;';
-            }
-        } else {
-            // scroll mode
-            switch (readerState.fitMode) {
-                case 'width':  return 'width: 100%; flex-shrink: 1; flex-grow: 1; min-width: 0;';
-                case 'height': return 'height: 100%; flex-shrink: 0; max-width: 100%;';
-                case 'fit':    return 'flex: 1 1 0; min-width: 0;';
-                default:       return 'width: 100%; flex-shrink: 1; flex-grow: 1; min-width: 0;';
-            }
-        }
-    });
-
-    const imgStyle = $derived.by(() => {
-        if (isPaged) {
-            switch (readerState.fitMode) {
-                case 'width':
-                    return 'width: 100%; height: auto; max-height: 100%; object-fit: contain; display: block;';
-                case 'height':
-                    return 'height: 100%; width: auto; max-width: 100%; object-fit: contain; display: block;';
-                case 'fit':
-                    return 'max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block;';
-                default:
-                    return 'width: 100%; height: auto; max-height: 100%; object-fit: contain; display: block;';
-            }
-        } else {
-            // scroll mode
-            switch (readerState.fitMode) {
-                case 'width':
-                    return 'width: 100%; height: auto; display: block;';
-                case 'height':
-                    return 'height: 100%; width: auto; max-width: 100%; display: block;';
-                case 'fit':
-                    return 'max-width: 100%; max-height: 90vh; width: auto; height: auto; object-fit: contain; display: block;';
-                default:
-                    return 'width: 100%; height: auto; display: block;';
-            }
-        }
+        const ratio = readerState.ratioOf(imgEntry);
+        // × 100: grow factors adding up to less than 1 would leave part of the row empty.
+        return `flex: ${ratio * 100} 1 0; min-width: 0; ${isPaged ? "height: 100%;" : `aspect-ratio: ${ratio};`}`;
     });
 
     const MIN_SCALE = 1;
@@ -201,11 +162,11 @@
             draggable="false"
             loading="lazy"
             class="transition-opacity duration-500 {status === 'loaded' ? 'opacity-100' : 'opacity-0'}"
-            style={imgStyle}
+            style="width: 100%; height: 100%; display: block; object-fit: contain;"
             style:transform="scale({scale}) translate({panX / scale}px, {panY / scale}px)"
             style:transform-origin="center center"
             style:transition={isGesturing ? 'none' : 'transform 0.2s ease'}
-            onload={() => readerState.setImgStatus(imgEntry.id, "loaded")}
+            onload={(e) => readerState.setImgLoaded(imgEntry.id, e.currentTarget as HTMLImageElement)}
             onerror={() => readerState.setImgStatus(imgEntry.id, "error")}
             use:readerState.handleImgMount={imgEntry.id}
     />

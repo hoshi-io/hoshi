@@ -230,4 +230,9 @@
     :global(.novel-paged > :first-child) {
         margin-top: 0;
     }
+    /* WebKit: a last margin that doesn't fit opens an empty page. Second selector: chapters wrapped in a div. */
+    :global(.novel-paged > :last-child),
+    :global(.novel-paged > :last-child > :last-child) {
+        margin-bottom: 0;
+    }
 </style>
