@@ -6,6 +6,11 @@ import { layoutState } from "@/stores/layout.svelte.js";
 import type { MangaConfig } from "@/api/config/types";
 
 import { BaseReaderState } from "./reader.svelte";
+import { ReaderZoom } from "./readerZoom.svelte";
+
+/** Second tap within this time and distance: a double tap. */
+const DOUBLE_TAP_MS = 280;
+const DOUBLE_TAP_PX = 40;
 
 export type ImageEntry = {
     url: string;
@@ -29,6 +34,10 @@ export class MangaReaderState extends BaseReaderState {
     touchStartX = $state(0);
     touchStartY = $state(0);
     isSwiping   = $state(false);
+
+    zoom = new ReaderZoom();
+    private lastTap: { time: number; x: number; y: number } | null = null;
+    private tapTimer: ReturnType<typeof setTimeout> | undefined;
 
     private mangaConfig  = $derived(appConfig.data?.manga);
     layout       = $derived(this.mangaConfig?.layout       ?? "scroll");
@@ -103,7 +112,21 @@ export class MangaReaderState extends BaseReaderState {
             this.preloadNextImages(this.currentGroupIndex);
         });
 
-        $effect(() => () => cancelAnimationFrame(this.scrollRaf));
+        $effect(() => () => {
+            cancelAnimationFrame(this.scrollRaf);
+            clearTimeout(this.tapTimer);
+        });
+
+        // Zoomed in, the page gets the whole screen.
+        $effect(() => {
+            if (this.zoom.active) this.showOverlay = false;
+        });
+
+        // These lay the pages out again.
+        $effect(() => {
+            void [this.fitMode, this.pagesPerView, this.direction, this.gapX, this.gapY];
+            untrack(() => this.zoom.reset());
+        });
     }
 
     private handleKeyDown(e: KeyboardEvent) {
@@ -205,14 +228,13 @@ export class MangaReaderState extends BaseReaderState {
 
     /**
      * CSS width of a row, sized as one block so two pages touch, match in height and never get cut.
-     * `cqh`: height of the reader area around the row.
+     * `cqw` and `cqh`: size of the reader area around the row.
      */
     rowWidth(group: (ImageEntry | null)[]) {
         const pages = group.filter((img): img is ImageEntry => img !== null);
-        const alone = this.pagesPerView === 2 && pages.length === 1;
-        if (this.layout === "paged" && pages.length === 1) return "100%";
         // Scroll: a last page without a pair keeps the size of the others.
-        const max = alone ? `calc(50% - ${this.gapX / 2}px)` : "100%";
+        const alone = this.layout === "scroll" && this.pagesPerView === 2 && pages.length === 1;
+        const max = alone ? `calc(50cqw - ${this.gapX / 2}px)` : "100cqw";
         if (this.layout === "scroll" && this.fitMode === "width") return max;
         const height = this.layout === "paged" ? 100 : 90;
         const ratio = pages.reduce((sum, img) => sum + this.ratioOf(img), 0);
@@ -338,7 +360,7 @@ export class MangaReaderState extends BaseReaderState {
     }
 
     handleTouchEnd(e: TouchEvent) {
-        if (this.layout !== "paged") return;
+        if (this.layout !== "paged" || this.zoom.active || this.zoom.handled) return;
         const touchEndX = e.changedTouches[0].screenX;
         const touchEndY = e.changedTouches[0].screenY;
         const diffX = this.touchStartX - touchEndX;
@@ -354,23 +376,31 @@ export class MangaReaderState extends BaseReaderState {
         }
     }
 
+    /** Paged: the sides turn pages and the middle shows the bars. Double tap zooms (not on the sides: that's two page turns). */
     handleZoneClick(e: MouseEvent) {
-        if (this.layout === "scroll" || this.isSwiping) return;
-        const readerEl = document.getElementById("reader-main-container");
-        if (!readerEl) return;
-        const rect = readerEl.getBoundingClientRect();
-        const clickX = e.clientX - rect.left;
-        const margin = rect.width * 0.3;
+        if (this.isSwiping || this.zoom.handled) return;
+        const paged = this.layout === "paged";
 
-        if (clickX < margin) {
-            this.turnPage(this.direction === "rtl" ? "next" : "prev");
-        } else if (clickX > rect.width - margin) {
-            this.turnPage(this.direction === "rtl" ? "prev" : "next");
-        } else {
-            e.preventDefault();
-            e.stopPropagation();
-            this.showOverlay = !this.showOverlay;
+        if (paged && !this.zoom.active) {
+            const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+            const x = (e.clientX - rect.left) / rect.width;
+            if (x < 0.3 || x > 0.7) {
+                const forward = x > 0.7;
+                this.turnPage(forward === (this.direction === "rtl") ? "prev" : "next");
+                return;
+            }
         }
+
+        const last = this.lastTap;
+        clearTimeout(this.tapTimer);
+        if (last && e.timeStamp - last.time < DOUBLE_TAP_MS && Math.hypot(e.clientX - last.x, e.clientY - last.y) < DOUBLE_TAP_PX) {
+            this.lastTap = null;
+            this.zoom.toggle(e.clientX, e.clientY);
+            return;
+        }
+        this.lastTap = { time: e.timeStamp, x: e.clientX, y: e.clientY };
+        // Once it's clear there is no second tap.
+        if (paged) this.tapTimer = setTimeout(() => (this.showOverlay = !this.showOverlay), DOUBLE_TAP_MS);
     }
 
     /** Jump to a page (row in scroll layout) from the progress rail. */

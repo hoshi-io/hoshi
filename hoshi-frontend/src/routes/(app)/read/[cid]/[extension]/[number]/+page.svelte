@@ -37,8 +37,10 @@
     <main
             id="reader-main-container"
             role="presentation"
-            class="safe-reader flex-1 relative bg-muted/10
-            {readerState.layout === 'scroll' ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'}"
+            class="flex-1 relative bg-muted/10
+            {readerState.layout === 'scroll' ? 'scroll-area overflow-y-auto overflow-x-hidden' : 'overflow-hidden'}"
+            data-zoomed={readerState.zoom.active || undefined}
+            {@attach readerState.layout === "scroll" ? readerState.zoom.attach : undefined}
             onclick={(e) => readerState.handleZoneClick(e)}
             onscroll={(e) => readerState.onScroll(e)}
             onkeydown={(e) => {
@@ -50,8 +52,8 @@
     >
         {#if readerState.layout === "scroll"}
             <div
-                    class="flex flex-col items-center w-full py-4 pb-24 lg:pt-24"
-                    style="row-gap: {readerState.gapY}px;"
+                    class="mx-auto flex w-max flex-col items-center py-4 pb-24 lg:pt-24"
+                    style:row-gap="{readerState.gapY}px"
             >
                 {#each readerState.groupedImages as group}
                     <div
@@ -71,19 +73,22 @@
         {:else}
             <!--
                 Paged layout: position:relative wrapper + absolute inset-0 pages.
-                This gives ReaderImage a concrete h-full to fill, and overflow-hidden
+                Each page is its own scroll area, for the zoom, and overflow-hidden
                 clips transitioning pages so they can't expand the container.
+                The row is styled by property: a style attribute would drop the zoom's transform.
             -->
             <div class="relative w-full h-full overflow-hidden">
                 {#key readerState.currentGroupIndex}
                     {@const group = readerState.groupedImages[readerState.currentGroupIndex]}
                     <div
-                            class="page-area absolute inset-0 flex justify-center py-3 px-2 md:px-6"
+                            class="page-area absolute inset-0 flex items-center justify-center overflow-hidden"
+                            data-zoomed={readerState.zoom.active || undefined}
+                            {@attach readerState.zoom.attach}
                             in:fly={{ x: `${readerState.animDir * 100}%`, duration: readerState.skipAnimation ? 0 : 280, opacity: 1 }}
                             out:fly={{ x: `${-readerState.animDir * 100}%`, duration: readerState.skipAnimation ? 0 : 280, opacity: 1 }}
                     >
                         {#if group}
-                            <div class="flex h-full" style="width: {readerState.rowWidth(group)}; column-gap: {readerState.gapX}px;">
+                            <div class="flex shrink-0 items-start" style:width={readerState.rowWidth(group)} style:column-gap="{readerState.gapX}px">
                                 {#if group[0]}
                                     <ReaderImage imgEntry={group[0]} {readerState} />
                                 {/if}
@@ -101,16 +106,37 @@
 </Reader>
 
 <style>
-    .safe-reader {
+    /* Rows measure this area in cqw and cqh. */
+    .scroll-area,
+    .page-area {
+        --side: 0rem;
+        container-type: size;
+        padding-right: calc(env(safe-area-inset-right) + var(--side));
         padding-bottom: calc(env(safe-area-inset-bottom) + 2rem);
-        padding-left: env(safe-area-inset-left);
-        padding-right: env(safe-area-inset-right);
-        touch-action: pan-y pinch-zoom;
+        padding-left: calc(env(safe-area-inset-left) + var(--side));
     }
 
-    /* Rows measure this height in cqh. */
-    .safe-reader,
+    .scroll-area {
+        touch-action: pan-y;
+    }
+
     .page-area {
-        container-type: size;
+        --side: 0.5rem;
+        padding-top: 0.75rem;
+        padding-bottom: calc(env(safe-area-inset-bottom) + 2.75rem);
+        touch-action: none;
+    }
+
+    @media (min-width: 48rem) {
+        .page-area {
+            --side: 1.5rem;
+        }
+    }
+
+    [data-zoomed]:is(.scroll-area, .page-area) {
+        overflow: auto;
+        overscroll-behavior: contain;
+        touch-action: pan-x pan-y;
+        cursor: grab;
     }
 </style>
