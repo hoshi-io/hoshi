@@ -199,16 +199,18 @@ impl DownloadService {
     /// Titles with something saved, most recent first.
     pub async fn saved(state: &AppState, user_id: i32) -> CoreResult<Vec<SavedTitle>> {
         let rows = DownloadRepository::saved(&state.pool, user_id).await?;
-        let mut titles = Self::titles(state, rows.iter().map(|r| r.cid.as_str())).await?;
+        let cids: Vec<&str> = rows.iter().map(|r| r.cid.as_str()).collect();
+        let mut contents = ContentRepository::get_full_contents(&state.pool, &cids, FullContentParts::SUMMARY).await?;
 
         let mut saved = Vec::with_capacity(rows.len());
         for row in rows {
-            let Some(title) = titles.remove(&row.cid) else { continue };
+            let Some(content) = contents.remove(&row.cid) else { continue };
             let saved_cover = DownloadRepository::dir(&state.pool, row.any_id).await?
                 .and_then(|dir| files::cover(&state.paths.downloads, &dir.folder))
                 .and_then(|path| Some(files::saved_url(row.any_id, path.file_name()?.to_str()?)));
             saved.push(SavedTitle {
-                title,
+                title: DownloadTitle::from(&content),
+                content: content.slim_for_home(),
                 saved_cover,
                 item_count: row.item_count,
                 size_bytes: row.size_bytes,
@@ -235,18 +237,7 @@ impl DownloadService {
         let cids: Vec<&str> = cids.collect();
         let contents = ContentRepository::get_full_contents(&state.pool, &cids, FullContentParts::SUMMARY).await?;
         Ok(contents.into_iter()
-            .map(|(cid, full)| {
-                let meta = full.primary_metadata();
-                let title = DownloadTitle {
-                    title: meta.map(|m| m.title.clone()).unwrap_or_default(),
-                    title_i18n: meta.map(|m| m.title_i18n.clone()).unwrap_or_default(),
-                    cover_image: meta.and_then(|m| m.cover_image.clone()),
-                    nsfw: full.content.nsfw,
-                    content_type: full.content.content_type,
-                    cid: cid.clone(),
-                };
-                (cid, title)
-            })
+            .map(|(cid, full)| (cid, DownloadTitle::from(&full)))
             .collect())
     }
 

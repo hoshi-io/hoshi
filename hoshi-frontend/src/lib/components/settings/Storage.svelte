@@ -78,6 +78,12 @@
         onSave();
     }
 
+    // Phones pick from a list instead of typing a number.
+    const MAX_CACHE_PRESETS = [2, 5, 10, 20, 50, 100].map(n => n * GIB);
+    const MIN_FREE_PRESETS = [0, 1, 2, 5, 10, 20].map(n => n * GIB);
+    /** A select that reads as the row's value. */
+    const VALUE_CLASS = "field-sizing-content h-10 border-0 bg-transparent pl-2 pr-7 text-[15px] font-medium text-muted-foreground [text-align-last:right] focus:ring-0 focus:ring-offset-0";
+
     function handleTtlChange(val: string) {
         config.cacheTtlSeconds = parseInt(val);
         onSave();
@@ -94,18 +100,30 @@
     <span class="flex items-center gap-2">
         <span class="size-2.5 rounded-full {color}"></span>
         {label}
-        <span class="text-muted-foreground tabular-nums">{formatBytes(bytes)}</span>
+        <span class="text-muted-foreground tabular-nums max-md:ml-auto">{formatBytes(bytes)}</span>
     </span>
 {/snippet}
 
-<SettingsSection title={i18n.t('settings.storage')} description={t('storage_desc')}>
-    <div class="mt-5 rounded-sm border border-border/40 bg-muted/20 p-5 space-y-4">
+{#snippet picker(bytes: number, presets: number[], set: (bytes: number) => void, label: string)}
+    <div>
+        <ResponsiveSelect
+                {label}
+                value={String(bytes)}
+                items={withCurrent(presets, bytes, b => `${bytesToGib(b)} GB`)}
+                class={VALUE_CLASS}
+                onValueChange={v => { set(Number(v)); onSave(); }}
+        />
+    </div>
+{/snippet}
+
+<SettingsSection main title={i18n.t('settings.storage')}>
+    <div class="rounded-xl md:rounded-sm border border-border/40 bg-muted/20 p-4 md:p-5 space-y-4">
         <div class="flex items-start justify-between gap-4">
             <div class="space-y-0.5 min-w-0">
-                <p class="text-[15px] font-semibold leading-snug">{t('usage')}</p>
+                <p class="leading-snug max-md:text-sm max-md:text-muted-foreground md:text-[15px] md:font-semibold">{t('usage')}</p>
                 <p class="text-sm text-muted-foreground tabular-nums">
                     {#if storage.stats}
-                        {formatBytes(diskBytes - freeBytes)} / {formatBytes(diskBytes)}
+                        <span class="max-md:text-2xl max-md:font-bold max-md:tracking-tight max-md:text-foreground">{formatBytes(diskBytes - freeBytes)}</span> / {formatBytes(diskBytes)}
                     {:else if storage.loadFailed}
                         {t('storage_load_failed')}
                     {:else}
@@ -115,16 +133,17 @@
             </div>
             <button
                     type="button"
-                    class="shrink-0 inline-flex items-center gap-2 rounded-sm border border-border bg-background h-10 px-3 text-sm font-medium hover:bg-muted/60 transition-colors disabled:opacity-50"
+                    class="shrink-0 inline-flex items-center justify-center gap-2 rounded-sm border border-border bg-background h-10 px-3 text-sm font-medium hover:bg-muted/60 transition-colors disabled:opacity-50 max-md:size-10 max-md:rounded-full max-md:border-0 max-md:bg-transparent max-md:px-0 max-md:text-muted-foreground"
+                    aria-label={t('refresh')}
                     onclick={storage.refresh}
                     disabled={storage.loading}
             >
-                <RefreshCw class="size-4 {storage.loading ? 'animate-spin' : ''}" /> {t('refresh')}
+                <RefreshCw class="size-4 {storage.loading ? 'animate-spin' : ''}" /> <span class="max-md:hidden">{t('refresh')}</span>
             </button>
         </div>
 
         <!-- Hoshi's parts have a minimum width: a few GB would be invisible on a big disk. -->
-        <div class="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-muted">
+        <div class="flex h-3 md:h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-muted">
             {#if diskBytes > 0}
                 {@render part('bg-muted-foreground/40', otherBytes)}
                 {@render part('bg-primary', savedBytes)}
@@ -133,7 +152,7 @@
         </div>
 
         {#if storage.stats}
-            <div class="flex flex-col gap-x-4 gap-y-2 text-sm sm:flex-row sm:flex-wrap">
+            <div class="flex flex-col gap-x-4 gap-y-2.5 text-sm md:flex-row md:flex-wrap md:gap-y-2">
                 {@render legend('bg-muted-foreground/40', t('other_files'), otherBytes)}
                 {#if savedBytes > 0}
                     {@render legend('bg-primary', i18n.t('downloads.source'), savedBytes)}
@@ -152,22 +171,23 @@
 {/if}
 
 {#if isAndroid}
-    <SettingsSection class="mt-10" title={i18n.t('downloads.title')}>
+    <SettingsSection grouped class="mt-6 md:mt-10" title={i18n.t('downloads.title')}>
         <SettingRow inline for="wifiOnly" label={t('wifi_only')} description={t('wifi_only_desc')}>
             <Switch id="wifiOnly" bind:checked={config.wifiOnly} onCheckedChange={onSave} />
         </SettingRow>
     </SettingsSection>
 {/if}
 
-<SettingsSection class="mt-10" title={t('cache_title')} description={t('cache_desc')}>
+<SettingsSection grouped class="mt-6 md:mt-10" title={t('cache_title')}>
     <SettingRow
+            inline
             label={t('storage_used')}
             description={storage.stats
                 ? t('storage_of', { used: formatBytes(cacheBytes), limit: formatBytes(config.maxCacheBytes) })
                 : undefined}
     >
-        <div class="flex flex-wrap items-center gap-2">
-            {#if !layoutState.isMobileOs}
+        <div class="flex items-center gap-2">
+            {#if !layoutState.isMobileOs && !layoutState.isCompact}
                 <button type="button" class="inline-flex items-center gap-2 rounded-sm border border-border bg-background h-10 px-3 text-sm font-medium hover:bg-muted/60 transition-colors" onclick={storage.openFolder}>
                     <FolderOpen class="size-4" /> {t('open_folder')}
                 </button>
@@ -187,40 +207,43 @@
         </div>
     </SettingRow>
     {#if storage.actionFailed}
-        <p class="py-3 text-sm text-destructive">{t('storage_action_failed')}</p>
+        <p class="py-3 text-sm text-destructive max-md:px-4">{t('storage_action_failed')}</p>
     {/if}
 
-    <SettingRow label={t('max_disk_usage')} description={t('max_disk_usage_desc')}>
-        <div class="flex items-center gap-3 w-full sm:w-44">
-            <Input
-                    type="number" min="1" step="0.5"
-                    value={bytesToGib(config.maxCacheBytes)}
-                    onchange={(e) => handleMaxCacheChange(e.currentTarget)}
-                    class="rounded-sm h-11"
-            />
-            <span class="text-sm text-muted-foreground shrink-0 w-7">GB</span>
-        </div>
+    <SettingRow inline label={t('max_disk_usage')} description={t('max_disk_usage_desc')}>
+        {#if layoutState.isCompact}
+            {@render picker(config.maxCacheBytes, MAX_CACHE_PRESETS, v => (config.maxCacheBytes = v), t('max_disk_usage'))}
+        {:else}
+            <div class="flex items-center gap-3 w-44">
+                <Input
+                        type="number" min="1" step="0.5"
+                        value={bytesToGib(config.maxCacheBytes)}
+                        onchange={(e) => handleMaxCacheChange(e.currentTarget)}
+                        class="rounded-sm h-11"
+                />
+                <span class="text-sm text-muted-foreground shrink-0 w-7">GB</span>
+            </div>
+        {/if}
     </SettingRow>
 
-    <SettingRow label={t('finished_ttl')} description={t('finished_ttl_desc')}>
-        <div class="w-full sm:w-60">
+    <SettingRow inline label={t('finished_ttl')} description={t('finished_ttl_desc')}>
+        <div class="md:w-60">
             <ResponsiveSelect
                     value={config.cacheTtlSeconds.toString()}
                     items={ttlOptions}
-                    class="rounded-sm h-11"
+                    label={t('finished_ttl')}
+                    class={layoutState.isCompact ? VALUE_CLASS : "rounded-sm h-11"}
                     onValueChange={handleTtlChange}
             />
         </div>
     </SettingRow>
 
     <!-- Cached torrents -->
-    <div class="pt-5">
-        <p class="text-[15px] font-semibold">{t('cache_entries', { num: storage.entries.length })}</p>
+    {#if storage.sortedEntries.length > 0}
+        <div class="pt-3.5 md:pt-5">
+            <p class="text-[15px] font-semibold max-md:px-4">{t('cache_entries', { num: storage.entries.length })}</p>
 
-        {#if storage.sortedEntries.length === 0}
-            <p class="text-sm text-muted-foreground py-6">{t('cache_empty')}</p>
-        {:else}
-            <div class="mt-3 rounded-sm border border-border/40 divide-y divide-border/40 overflow-hidden">
+            <div class="mt-3 divide-y divide-border/40 overflow-hidden border-border/40 max-md:border-t md:rounded-sm md:border">
                 {#each storage.sortedEntries as entry (entry.key)}
                     <div class="px-4 py-3">
                         <div class="flex items-center justify-between gap-3">
@@ -232,12 +255,12 @@
                             >
                                 <ChevronRight class="size-4 shrink-0 text-muted-foreground transition-transform duration-200 {storage.expanded[entry.key] ? 'rotate-90' : ''}" />
                                 <div class="min-w-0">
-                                    <p class="text-sm font-medium truncate">{entry.name}</p>
+                                    <p class="text-sm font-medium max-md:line-clamp-2 max-md:break-words md:truncate">{entry.name}</p>
                                     {#each entry.usedBy ?? [] as usage (usage.cid)}
                                         <p class="text-xs truncate">
                                             <a
                                                     href={`/c/${usage.cid}`}
-                                                    class="font-semibold text-primary hover:underline"
+                                                    class="font-semibold text-primary transition-colors hover:text-primary/80"
                                                     onclick={(e) => e.stopPropagation()}
                                             >{usage.title || usage.cid}</a>
                                             <span class="text-muted-foreground">· {t('episodes_used', { list: episodeRanges(usage.episodes) })}</span>
@@ -251,7 +274,7 @@
                                 </div>
                             </button>
 
-                            <span class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold {stateClass(entry.state)}">
+                            <span class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold {entry.state === 'cached' ? 'max-md:hidden' : ''} {stateClass(entry.state)}">
                                 {stateLabel(entry.state)}
                             </span>
 
@@ -280,20 +303,24 @@
                     </div>
                 {/each}
             </div>
-        {/if}
-    </div>
+        </div>
+    {/if}
 </SettingsSection>
 
-<SettingsSection class="mt-10" title={t('disk_title')}>
-    <SettingRow label={t('min_free_disk')} description={t('min_free_disk_desc')}>
-        <div class="flex items-center gap-3 w-full sm:w-44">
-            <Input
-                    type="number" min="0" step="0.5"
-                    value={bytesToGib(config.minFreeBytes)}
-                    onchange={(e) => handleMinFreeChange(e.currentTarget)}
-                    class="rounded-sm h-11"
-            />
-            <span class="text-sm text-muted-foreground shrink-0 w-7">GB</span>
-        </div>
+<SettingsSection grouped class="mt-6 md:mt-10" title={t('disk_title')}>
+    <SettingRow inline label={t('min_free_disk')} description={t('min_free_disk_desc')}>
+        {#if layoutState.isCompact}
+            {@render picker(config.minFreeBytes, MIN_FREE_PRESETS, v => (config.minFreeBytes = v), t('min_free_disk'))}
+        {:else}
+            <div class="flex items-center gap-3 w-44">
+                <Input
+                        type="number" min="0" step="0.5"
+                        value={bytesToGib(config.minFreeBytes)}
+                        onchange={(e) => handleMinFreeChange(e.currentTarget)}
+                        class="rounded-sm h-11"
+                />
+                <span class="text-sm text-muted-foreground shrink-0 w-7">GB</span>
+            </div>
+        {/if}
     </SettingRow>
 </SettingsSection>

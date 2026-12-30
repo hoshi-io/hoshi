@@ -18,7 +18,7 @@ export function formatBytes(bytes: number): string {
 
 export const bytesToGib = (b: number) => Math.round((b / GIB) * 100) / 100;
 
-export const formatDate = (ms: number) => (ms > 0 ? new Date(ms).toLocaleString() : "—");
+export const formatDate = (ms: number) => (ms > 0 ? new Date(ms).toLocaleDateString(undefined, { dateStyle: "medium" }) : "—");
 
 /** Preset options, plus the saved value if it isn't one of them, so a value set elsewhere still shows. */
 export function withCurrent(presets: number[], current: number, label: (n: number) => string) {

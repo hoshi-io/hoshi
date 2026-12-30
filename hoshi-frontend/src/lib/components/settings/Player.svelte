@@ -218,7 +218,7 @@
     </button>
 {/snippet}
 
-<SettingsSection variant="bare" title={i18n.t('settings.player')} description={i18n.t('settings.player_section.player_desc')}>
+<SettingsSection main title={i18n.t('settings.player')}>
     <Tabs.Root bind:value={activeTab} class="w-full">
         <div class="pt-1 pb-4">
             <Tabs.List class="flex w-full sm:inline-flex sm:w-auto h-auto gap-1 p-1 rounded-lg bg-muted/50">

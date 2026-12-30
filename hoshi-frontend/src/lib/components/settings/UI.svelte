@@ -82,10 +82,7 @@
     }
 </script>
 
-<SettingsSection
-        title={i18n.t('settings.interface')}
-        description={i18n.t('settings.ui_section.interface_desc')}
->
+<SettingsSection main title={i18n.t('settings.interface')}>
     <SettingRow
             stacked
             label={i18n.t('settings.general_section.theme')}
@@ -278,11 +275,7 @@
     </SettingRow>
 </SettingsSection>
 
-<SettingsSection
-        class="mt-10"
-        title={i18n.t('settings.ui_section.schedule')}
-        description={i18n.t('settings.ui_section.schedule_desc')}
->
+<SettingsSection class="mt-10" title={i18n.t('settings.ui_section.schedule')}>
     <SettingRow label={i18n.t('schedule.days_ahead')} description={i18n.t('settings.ui_section.days_ahead_desc')}>
         <SegmentedControl
                 label={i18n.t('schedule.days_ahead')}
@@ -309,11 +302,7 @@
     </SettingRow>
 </SettingsSection>
 
-<SettingsSection
-        class="mt-10"
-        title={i18n.t('settings.ui_section.list')}
-        description={i18n.t('settings.ui_section.list_desc')}
->
+<SettingsSection class="mt-10" title={i18n.t('settings.ui_section.list')}>
     <SettingRow label={i18n.t('list.view')} description={i18n.t('settings.ui_section.list_density_desc')}>
         <SegmentedControl
                 label={i18n.t('list.view')}

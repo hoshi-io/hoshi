@@ -165,12 +165,9 @@
 </script>
 
 <section class="flex flex-col w-full h-full bg-transparent overflow-hidden">
-    <header class="mb-2 shrink-0">
-        <h2 class="text-2xl font-bold tracking-tight">{i18n.t('settings.logs.title')}</h2>
-        <p class="text-sm text-muted-foreground mt-1">{i18n.t('settings.logs.description')}</p>
-    </header>
+    <h2 class="sr-only">{i18n.t('settings.logs.title')}</h2>
 
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 py-3 w-full shrink-0">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 w-full shrink-0">
         <div class="inline-flex w-full lg:w-auto gap-1 p-1 rounded-lg bg-muted/50" role="tablist">
             {#each [
                 { id: 'live', label: i18n.t('settings.logs.tabs.live') },

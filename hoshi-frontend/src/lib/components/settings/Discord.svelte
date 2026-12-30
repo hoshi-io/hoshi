@@ -24,10 +24,7 @@
     ]);
 </script>
 
-<SettingsSection
-        title={i18n.t('settings.discord')}
-        description={i18n.t('settings.discord_section.discord_desc')}
->
+<SettingsSection main title={i18n.t('settings.discord')}>
     <SettingRow
             inline
             for="discordEnabled"

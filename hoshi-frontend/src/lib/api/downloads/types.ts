@@ -1,3 +1,5 @@
+import type { FullContent } from "@/api/content/types";
+
 export type DownloadStatus = "queued" | "downloading" | "paused" | "failed" | "done";
 
 /** Why something queued isn't downloading. "watching" only holds episodes. */
@@ -39,6 +41,7 @@ export interface DownloadQueueState {
 }
 
 export interface SavedTitle extends DownloadTitle {
+    content: FullContent;
     /** `saved://` link of the copy on disk, to load through the image proxy. */
     savedCover: string | null;
     itemCount: number;

@@ -23,28 +23,18 @@
         onDeleted: () => void
     } = $props();
 
+    const savedUsername = $derived(user.username);
     let username = $state("");
+    let savingUsername = $state(false);
+    const canSaveUsername = $derived(username.trim() !== "" && username !== savedUsername);
 
+    // Depends on the name alone, so changing the avatar doesn't undo what's being typed.
     $effect(() => {
-        username = user.username;
+        username = savedUsername;
     });
 
-    let savingProfile = $state(false);
-    let previewAvatarUrl = $state<string | null>("");
-
-    $effect(() => {
-        previewAvatarUrl = user.avatar || "";
-    })
-
-    let selectedAvatarFile = $state<File | null>(null);
-    let avatarRemoved = $state(false);
+    let savingAvatar = $state(false);
     let fileInput: HTMLInputElement | undefined = $state();
-
-    let hasChanges = $derived(
-        username !== user.username ||
-        selectedAvatarFile !== null ||
-        avatarRemoved
-    );
 
     let currentPassword = $state("");
     let newPassword = $state("");
@@ -67,41 +57,39 @@
     const fieldClass = "rounded-sm h-11 w-full sm:w-72";
 
     function handleFileSelect(e: Event) {
-        const target = e.target as HTMLInputElement;
-        if (target.files && target.files.length > 0) {
-            const file = target.files[0];
-            selectedAvatarFile = file;
-            previewAvatarUrl = URL.createObjectURL(file);
-            avatarRemoved = false;
-        }
+        const input = e.target as HTMLInputElement;
+        const file = input.files?.[0];
+        // So that picking the same file again also counts as a change.
+        input.value = "";
+        if (file) void saveAvatar(file);
     }
 
-    function handleRemoveAvatar() {
-        selectedAvatarFile = null;
-        previewAvatarUrl = null;
-        avatarRemoved = true;
-        if (fileInput) fileInput.value = "";
-    }
-
-    async function handleUpdateProfile(e: Event) {
-        e.preventDefault();
-        if (!hasChanges) return;
-
-        savingProfile = true;
+    /** Null removes it. */
+    async function saveAvatar(file: File | null) {
+        savingAvatar = true;
         try {
-            if (username !== user.username) await usersApi.updateMe({ username });
-
-            if (selectedAvatarFile) await usersApi.uploadAvatar(selectedAvatarFile);
-            else if (avatarRemoved && user.avatar) await usersApi.deleteAvatar();
-
+            if (file) await usersApi.uploadAvatar(file);
+            else await usersApi.deleteAvatar();
             await onUpdate();
-
-            selectedAvatarFile = null;
-            avatarRemoved = false;
         } catch (error: any) {
             toast.error(error?.message);
         } finally {
-            savingProfile = false;
+            savingAvatar = false;
+        }
+    }
+
+    async function handleUpdateUsername(e: Event) {
+        e.preventDefault();
+        if (!canSaveUsername) return;
+
+        savingUsername = true;
+        try {
+            await usersApi.updateMe({ username });
+            await onUpdate();
+        } catch (error: any) {
+            toast.error(error?.message);
+        } finally {
+            savingUsername = false;
         }
     }
 
@@ -143,67 +131,63 @@
 
 <div class="space-y-14 w-full">
 
-    <SettingsSection
-            title={i18n.t('settings.account_section.profile')}
-            description={i18n.t('settings.account_section.profile_desc')}
-    >
-        <form onsubmit={handleUpdateProfile}>
-            <div class="flex items-start gap-5 sm:gap-8 py-6 border-b border-border/40">
-                <div class="shrink-0 flex flex-col items-center gap-2.5 sm:w-32">
-                    <button
-                            type="button"
-                            class="relative group rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-transform active:scale-95"
-                            onclick={() => fileInput?.click()}
-                            aria-label={i18n.t('settings.account_section.change_avatar')}
-                    >
-                        <Avatar.Root class="size-20 sm:size-24 border border-border/50 shadow-sm transition-opacity group-hover:opacity-90">
-                            {#if previewAvatarUrl}
-                                <Avatar.Image src={previewAvatarUrl} alt={username} class="object-cover" />
-                            {/if}
-                            <Avatar.Fallback class="bg-primary/10 text-primary text-3xl font-bold uppercase">
-                                {username.charAt(0)}
-                            </Avatar.Fallback>
-                        </Avatar.Root>
-
-                        <div class="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity text-white backdrop-blur-[2px]">
-                            <Camera class="size-6" />
-                        </div>
-                    </button>
-                    <input bind:this={fileInput} type="file" accept="image/png, image/jpeg, image/webp" class="hidden" onchange={handleFileSelect} />
-
-                    <div class="flex items-center gap-2.5 text-xs sm:text-sm">
-                        <button type="button" class="font-semibold text-muted-foreground hover:text-foreground transition-colors" onclick={() => fileInput?.click()}>
-                            {i18n.t('settings.account_section.change_avatar').split(' ')[0]}
-                        </button>
-                        {#if previewAvatarUrl}
-                            <span class="text-border">•</span>
-                            <button type="button" class="font-semibold text-destructive hover:underline" onclick={handleRemoveAvatar}>
-                                {i18n.t('settings.account_section.remove')}
-                            </button>
-                        {/if}
-                    </div>
+    <SettingsSection main title={i18n.t('settings.account_section.profile')}>
+        <div class="flex items-center gap-4 pb-5 border-b border-border/40">
+            <button
+                    type="button"
+                    class="relative group shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-transform active:scale-95"
+                    disabled={savingAvatar}
+                    onclick={() => fileInput?.click()}
+                    aria-label={i18n.t('settings.account_section.change_avatar')}
+            >
+                <Avatar.Root class="size-16 border border-border/50 shadow-sm transition-opacity group-hover:opacity-90">
+                    {#if user.avatar}
+                        <Avatar.Image src={user.avatar} alt={user.username} class="object-cover" />
+                    {/if}
+                    <Avatar.Fallback class="bg-primary/10 text-primary text-2xl font-bold uppercase">
+                        {user.username.charAt(0)}
+                    </Avatar.Fallback>
+                </Avatar.Root>
+                <div class="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 transition-opacity text-white {savingAvatar ? '' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'}">
+                    {#if savingAvatar}<Spinner class="size-5" />{:else}<Camera class="size-5" />{/if}
                 </div>
+            </button>
+            <input bind:this={fileInput} type="file" accept="image/png, image/jpeg, image/webp" class="hidden" onchange={handleFileSelect} />
 
-                <div class="flex-1 min-w-0 space-y-2 pt-1 sm:pt-3">
-                    <Label for="username" class="text-[15px] font-semibold">{i18n.t('settings.account_section.username')}</Label>
-                    <Input id="username" bind:value={username} class="rounded-sm h-11 w-full sm:max-w-md" required />
-                    <p class="text-sm text-muted-foreground leading-snug">{i18n.t('settings.account_section.username_desc')}</p>
-                </div>
-            </div>
+            <p class="min-w-0 flex-1 truncate text-xl font-bold tracking-tight">{user.username}</p>
 
-            <div class="flex justify-end pt-6">
-                <Button type="submit" disabled={!hasChanges || savingProfile} class="rounded-sm px-8 h-11 font-semibold transition-all">
-                    {#if savingProfile}<Spinner class="mr-2 h-4 w-4" />{/if}
-                    {hasChanges ? i18n.t('settings.account_section.save') : i18n.t('settings.account_section.saved')}
+            <div class="flex shrink-0 items-center gap-2 max-sm:flex-col-reverse max-sm:items-end">
+                {#if user.avatar}
+                    <Button type="button" variant="ghost" disabled={savingAvatar} class="rounded-sm h-10 font-semibold text-muted-foreground hover:text-destructive" onclick={() => saveAvatar(null)}>
+                        {i18n.t('settings.account_section.remove')}
+                    </Button>
+                {/if}
+                <Button type="button" variant="outline" disabled={savingAvatar} class="rounded-sm h-10 font-semibold" onclick={() => fileInput?.click()}>
+                    <Camera class="size-4" /> {i18n.t('settings.account_section.change_avatar')}
                 </Button>
             </div>
+        </div>
+
+        <form onsubmit={handleUpdateUsername}>
+            <SettingRow
+                    for="username"
+                    label={i18n.t('settings.account_section.username')}
+                    description={i18n.t('settings.account_section.username_desc')}
+            >
+                <!-- The button sits inside the field, so nothing moves when it appears. -->
+                <div class="relative w-full sm:w-72">
+                    <Input id="username" bind:value={username} class="rounded-sm h-11 w-full {canSaveUsername ? 'pr-24' : ''}" required />
+                    {#if canSaveUsername}
+                        <Button type="submit" size="sm" disabled={savingUsername} class="absolute right-1.5 top-1.5 h-8 rounded-sm px-4 font-semibold">
+                            {#if savingUsername}<Spinner class="size-4" />{:else}{i18n.t('settings.account_section.save')}{/if}
+                        </Button>
+                    {/if}
+                </div>
+            </SettingRow>
         </form>
     </SettingsSection>
 
-    <SettingsSection
-            title={i18n.t('settings.account_section.security')}
-            description={i18n.t('settings.account_section.security_desc')}
-    >
+    <SettingsSection title={i18n.t('settings.account_section.security')}>
         <form onsubmit={handleChangePassword}>
             {#if user.hasPassword}
                 <SettingRow
@@ -248,11 +232,7 @@
         </form>
     </SettingsSection>
 
-    <SettingsSection
-            variant="danger"
-            title={i18n.t('settings.account_section.danger_zone')}
-            description={i18n.t('settings.account_section.danger_zone_desc')}
-    >
+    <SettingsSection variant="danger" title={i18n.t('settings.account_section.danger_zone')}>
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-sm border border-destructive/30 bg-destructive/5 p-5">
             <div class="space-y-0.5 min-w-0">
                 <p class="text-[15px] font-semibold leading-snug">{i18n.t('settings.account_section.delete_account')}</p>

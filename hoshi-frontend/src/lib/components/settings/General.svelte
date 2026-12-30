@@ -47,10 +47,7 @@
     ];
 </script>
 
-<SettingsSection
-        title={i18n.t('settings.general')}
-        description={i18n.t('settings.general_section.general_desc')}
->
+<SettingsSection main title={i18n.t('settings.general')}>
     <SettingRow
             label={i18n.t('settings.general_section.language')}
             description={i18n.t('settings.general_section.language_desc')}

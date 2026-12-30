@@ -60,10 +60,7 @@
     }
 </script>
 
-<SettingsSection
-        title={i18n.t('settings.trackers_section.trackers_title')}
-        description={i18n.t('settings.trackers_section.trackers_desc')}
->
+<SettingsSection main title={i18n.t('settings.trackers_section.trackers_title')}>
     <SettingRow
             inline
             for="syncOnStartup"

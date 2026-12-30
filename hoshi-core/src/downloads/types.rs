@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::content::models::ContentType;
+use crate::content::models::{ContentType, FullContent};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, sqlx::Type)]
 #[serde(rename_all = "lowercase")]
@@ -69,6 +69,20 @@ pub struct DownloadTitle {
     pub nsfw: bool,
 }
 
+impl From<&FullContent> for DownloadTitle {
+    fn from(full: &FullContent) -> Self {
+        let meta = full.primary_metadata();
+        Self {
+            cid: full.content.cid.clone(),
+            content_type: full.content.content_type.clone(),
+            title: meta.map(|m| m.title.clone()).unwrap_or_default(),
+            title_i18n: meta.map(|m| m.title_i18n.clone()).unwrap_or_default(),
+            cover_image: meta.and_then(|m| m.cover_image.clone()),
+            nsfw: full.content.nsfw,
+        }
+    }
+}
+
 /// Everything not saved yet, in the order it will download.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -84,6 +98,8 @@ pub struct DownloadQueueState {
 pub struct SavedTitle {
     #[serde(flatten)]
     pub title: DownloadTitle,
+    /// Slimmed down, for the cards on Home.
+    pub content: FullContent,
     /// Copy on disk, to request through the image proxy like any other page.
     pub saved_cover: Option<String>,
     pub item_count: i64,

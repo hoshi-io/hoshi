@@ -212,25 +212,11 @@ export function normalizeListEntry(entry: EnrichedListEntry): NormalizedCard {
 }
 
 export function normalizeSavedTitle(item: SavedTitle): NormalizedCard {
+    const card = normalizeFullContent(item.content);
     return {
-        cid: item.cid,
-        source: null,
-        key: item.cid,
-        titleI18n: item.titleI18n,
-        titleDefault: item.title,
+        ...card,
         // The copy on disk, so the row also works without internet.
-        cover: item.savedCover ? buildTauriProxyUrl({ url: item.savedCover }) : item.coverImage ?? "",
-        score: null,
-        year: null,
-        nsfw: item.nsfw,
-        hasAdultGenre: false,
-        contentTypeLabel: null,
-        synopsis: null,
-        status: null,
-        bannerImage: null,
-        trailerUrlRaw: null,
-        episodeCount: null,
-        contentType: item.contentType,
+        cover: item.savedCover ? buildTauriProxyUrl({ url: item.savedCover }) : card.cover,
         href: savedDetailsHref(item.cid),
     };
 }

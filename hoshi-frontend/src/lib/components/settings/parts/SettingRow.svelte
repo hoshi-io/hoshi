@@ -43,6 +43,7 @@
 </script>
 
 <div
+        data-setting-row
         class="flex justify-between py-5 border-b border-border/40 last:border-b-0 transition-opacity
                {layout} {disabled ? 'opacity-50' : ''} {className}"
 >

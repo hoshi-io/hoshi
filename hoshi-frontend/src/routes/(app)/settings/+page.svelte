@@ -244,9 +244,7 @@
     <title>{i18n.t('settings.title')}</title>
 </svelte:head>
 
-<main class="bg-background md:pb-24 lg:pb-12 {isMobileDetail ? 'pb-6' : 'pb-24'} {isMobileDetail ? 'pt-[max(1.25rem,calc(var(--mobile-top-h,6rem)_-_6rem_+_0.75rem))] md:pt-12' : 'pt-[max(1rem,calc(var(--mobile-top-h,6rem)_-_6rem_+_0.75rem))] md:pt-20'} px-4 md:px-8 lg:pl-24 lg:pr-6 xl:pl-32 xl:pr-12 w-full max-w-[2000px] mx-auto {isMobileDetail ? 'space-y-0 md:space-y-8' : 'space-y-4 md:space-y-8'}">
-
-    <PageHeader title={i18n.t('settings.title')} />
+<main class="bg-background md:pb-24 lg:pb-12 {isMobileDetail ? 'pb-6' : 'pb-24'} {isMobileDetail ? 'pt-[max(1.25rem,calc(var(--mobile-top-h,6rem)_-_6rem_+_0.75rem))] md:pt-20' : 'pt-[max(1rem,calc(var(--mobile-top-h,6rem)_-_6rem_+_0.75rem))] md:pt-20'} px-4 md:px-8 lg:pl-24 lg:pr-6 xl:pl-32 xl:pr-12 w-full max-w-[2000px] mx-auto {isMobileDetail ? 'space-y-0 md:space-y-8' : 'space-y-4 md:space-y-8'}">
 
     {#if !isMobileDetail}
         <button
@@ -284,7 +282,9 @@
                     }}
                         class="flex flex-col md:flex-row gap-8 lg:gap-12 w-full items-start"
                 >
-                    <Tabs.List bind:ref={navList} class="{isMobileDetail ? 'hidden md:flex' : 'flex'} relative flex-col justify-start bg-transparent h-auto p-0 gap-1 w-full md:w-56 xl:w-72 shrink-0 md:sticky md:top-24 md:max-h-[calc(100vh-8rem)] md:overflow-y-auto md:hide-scrollbar">
+                    <Tabs.List bind:ref={navList} class="{isMobileDetail ? 'hidden md:flex' : 'flex'} relative flex-col justify-start bg-transparent h-auto p-0 gap-1 w-full md:w-56 xl:w-72 shrink-0 md:sticky md:top-20 md:max-h-[calc(100vh-8rem)] md:overflow-y-auto md:hide-scrollbar">
+                        <!-- Above the menu, so the settings start at the top of the page. -->
+                        <div class="w-full px-3 pb-3 text-foreground"><PageHeader title={i18n.t('settings.title')} /></div>
                         {#if pill}
                             <span
                                     aria-hidden="true"
@@ -469,11 +469,6 @@
     }
 
     @media (max-width: 768px) {
-        /* The top bar already shows the page's title; the titles of later groups stay. */
-        :global(.mobile-content-wrapper h2.text-2xl:not(section ~ section h2)) {
-            display: none !important;
-        }
-
         :global(.mobile-content-wrapper .mb-6) {
             margin-bottom: 0.5rem !important;
         }

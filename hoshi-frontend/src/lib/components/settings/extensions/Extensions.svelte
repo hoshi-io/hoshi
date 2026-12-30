@@ -38,10 +38,7 @@
 </script>
 
 <section class="w-full space-y-6">
-    <div>
-        <h2 class="text-2xl font-bold tracking-tight">{i18n.t('settings.extensions')}</h2>
-        <p class="mt-1 text-sm text-muted-foreground">{i18n.t('settings.extension_section.extensions_desc')}</p>
-    </div>
+    <h2 class="sr-only">{i18n.t('settings.extensions')}</h2>
 
     <Tabs.Root bind:value={tab} class="w-full">
         <div class="pt-1 pb-4">
