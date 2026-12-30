@@ -1182,7 +1182,7 @@
       "max_disk_usage": "최대 캐시 크기",
       "max_disk_usage_desc": "캐시가 이 크기를 초과하면 가장 오래전에 시청한 토렌트부터 삭제됩니다.",
       "min_free_disk": "최소 여유 디스크 공간",
-      "min_free_disk_desc": "디스크의 여유 공간이 이 값보다 적어지게 되면 스트림 시작을 거부합니다. 0으로 설정하면 비활성화됩니다.",
+      "min_free_disk_desc": "디스크 여유 공간이 이 값보다 적어지면 스트리밍이 시작되지 않고 다운로드는 대기합니다. 0으로 설정하면 비활성화됩니다.",
       "finished_ttl": "완료된 파일 보관 기간",
       "finished_ttl_desc": "재시청을 즉시 시작할 수 있도록 재생 후 파일을 디스크에 보관할 기간입니다.",
       "ttl_none": "보관하지 않음",
@@ -1207,7 +1207,17 @@
       "delete_entry": "삭제",
       "state_active": "재생 중",
       "state_seeding": "시딩 중",
-      "state_cached": "캐시됨"
+      "state_cached": "캐시됨",
+      "usage": "사용 중인 공간",
+      "other_files": "시스템 및 기타 파일",
+      "free": "여유 공간",
+      "saved_desc": "오프라인으로 읽기 위해 저장한 회차입니다. 삭제할 때까지 여기에 남아 있습니다.",
+      "delete_finished": "완료한 항목 삭제 ({{size}})",
+      "finished": "완료",
+      "other_profiles": "다른 프로필이 저장함: {{size}}",
+      "cache_title": "임시 캐시",
+      "cache_desc": "스트리밍한 토렌트입니다. 오래된 항목은 자동으로 삭제됩니다.",
+      "disk_title": "디스크"
     }
   },
   "tags": {

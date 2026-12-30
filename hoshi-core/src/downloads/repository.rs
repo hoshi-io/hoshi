@@ -249,6 +249,22 @@ impl DownloadRepository {
         Ok(rows)
     }
 
+    /// (id, size) of the saved chapters this profile has read to the end.
+    pub async fn finished(pool: &SqlitePool, user_id: i32) -> CoreResult<Vec<(i64, i64)>> {
+        let rows = sqlx::query_as(
+            "SELECT i.id, i.size_bytes FROM download_items i
+             JOIN download_owners o ON o.download_id = i.id
+             WHERE o.user_id = ?1 AND i.status = 'done' AND EXISTS (
+                 SELECT 1 FROM ChapterProgress p
+                 WHERE p.user_id = ?1 AND p.cid = i.cid AND p.completed = 1 AND ABS(p.chapter - i.number) < 0.01
+             )",
+        )
+            .bind(user_id)
+            .fetch_all(pool)
+            .await?;
+        Ok(rows)
+    }
+
     /// A saved copy of the chapter. Without `item_id`, any version with that number.
     pub async fn find_saved(
         pool: &SqlitePool,
@@ -376,6 +392,18 @@ impl DownloadRepository {
         )
             .fetch_one(pool)
             .await?)
+    }
+
+    /// Bytes of what only other profiles have.
+    pub async fn others_size(pool: &SqlitePool, user_id: i32) -> CoreResult<i64> {
+        let (size,): (i64,) = sqlx::query_as(
+            "SELECT COALESCE(SUM(size_bytes), 0) FROM download_items
+             WHERE id NOT IN (SELECT download_id FROM download_owners WHERE user_id = ?)",
+        )
+            .bind(user_id)
+            .fetch_one(pool)
+            .await?;
+        Ok(size)
     }
 
     /// Part of merging two titles; the loser's rows go away with its content.

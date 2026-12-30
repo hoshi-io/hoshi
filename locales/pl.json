@@ -1182,7 +1182,7 @@
       "max_disk_usage": "Maksymalny rozmiar pamięci podręcznej",
       "max_disk_usage_desc": "Gdy pamięć podręczna przekroczy tę wartość, zostaną usunięte torrenty oglądane najdawniej.",
       "min_free_disk": "Minimalna ilość wolnego miejsca",
-      "min_free_disk_desc": "Odmów rozpoczęcia transmisji, jeśli na dysku pozostałoby mniej wolnego miejsca niż określono. Użyj 0, aby wyłączyć.",
+      "min_free_disk_desc": "Strumienie się nie uruchomią, a pobieranie poczeka, jeśli na dysku zostałoby mniej wolnego miejsca. Ustaw 0, aby wyłączyć.",
       "finished_ttl": "Przechowuj ukończone pliki przez",
       "finished_ttl_desc": "Jak długo pliki pozostają na dysku po odtworzeniu, aby ponowne oglądanie rozpoczynało się natychmiast.",
       "ttl_none": "Nie przechowuj",
@@ -1207,7 +1207,17 @@
       "delete_entry": "Usuń",
       "state_active": "Odtwarzanie",
       "state_seeding": "Seedowanie",
-      "state_cached": "W pamięci podręcznej"
+      "state_cached": "W pamięci podręcznej",
+      "usage": "Zajęte miejsce",
+      "other_files": "System i inne pliki",
+      "free": "Wolne",
+      "saved_desc": "Rozdziały zapisane do czytania offline. Zostają tutaj, dopóki ich nie usuniesz.",
+      "delete_finished": "Usuń ukończone ({{size}})",
+      "finished": "Ukończono",
+      "other_profiles": "Zapisane przez inne profile: {{size}}",
+      "cache_title": "Tymczasowa pamięć podręczna",
+      "cache_desc": "Odtwarzane torrenty. Stare są usuwane automatycznie.",
+      "disk_title": "Dysk"
     }
   },
   "tags": {

@@ -69,6 +69,8 @@ pub enum BuiltinSection {
     ListStatus { status: String },
     RandomPlanning,
     RecentlyCompleted,
+    /// Titles with chapters saved for offline reading.
+    Downloaded,
     Extensions,
 }
 

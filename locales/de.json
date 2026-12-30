@@ -1182,7 +1182,7 @@
       "max_disk_usage": "Maximale Cache-Größe",
       "max_disk_usage_desc": "Wenn der Cache diese Größe überschreitet, werden die am längsten nicht angesehenen Torrents gelöscht.",
       "min_free_disk": "Minimaler freier Speicherplatz",
-      "min_free_disk_desc": "Keinen Stream starten, wenn dadurch weniger freier Speicherplatz als angegeben verbleibt. 0 deaktiviert diese Einstellung.",
+      "min_free_disk_desc": "Streams starten nicht und Downloads warten, wenn weniger freier Speicherplatz als dieser Wert übrig bliebe. Mit 0 deaktivieren.",
       "finished_ttl": "Fertige Dateien behalten für",
       "finished_ttl_desc": "Wie lange Dateien nach der Wiedergabe auf der Festplatte bleiben, damit eine erneute Wiedergabe sofort möglich ist.",
       "ttl_none": "Nicht behalten",
@@ -1207,7 +1207,17 @@
       "delete_entry": "Löschen",
       "state_active": "Wiedergabe",
       "state_seeding": "Seeding",
-      "state_cached": "Zwischengespeichert"
+      "state_cached": "Zwischengespeichert",
+      "usage": "Belegter Speicher",
+      "other_files": "System und andere Dateien",
+      "free": "Frei",
+      "saved_desc": "Für die Offline-Nutzung gespeicherte Kapitel. Sie bleiben hier, bis du sie löschst.",
+      "delete_finished": "Abgeschlossene löschen ({{size}})",
+      "finished": "Abgeschlossen",
+      "other_profiles": "Von anderen Profilen gespeichert: {{size}}",
+      "cache_title": "Temporärer Cache",
+      "cache_desc": "Torrents, die du gestreamt hast. Alte werden automatisch gelöscht.",
+      "disk_title": "Datenträger"
     }
   },
   "tags": {

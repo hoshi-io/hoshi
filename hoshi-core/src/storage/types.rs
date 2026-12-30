@@ -15,6 +15,8 @@ pub struct StorageStats {
 pub struct SavedStats {
     pub used_bytes: i64,
     pub item_count: i64,
+    /// Part of `used_bytes` the asking profile doesn't have.
+    pub other_profiles_bytes: i64,
 }
 
 #[derive(Debug, Clone, Serialize)]

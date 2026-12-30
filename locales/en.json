@@ -1209,7 +1209,7 @@
       "max_disk_usage": "Maximum cache size",
       "max_disk_usage_desc": "When the cache grows past this, the least recently watched torrents are deleted.",
       "min_free_disk": "Minimum free disk space",
-      "min_free_disk_desc": "Refuse to start a stream if the disk would have less free space than this. Use 0 to disable.",
+      "min_free_disk_desc": "Streams don't start and downloads wait if the disk would have less free space than this. Use 0 to disable.",
       "finished_ttl": "Keep finished files for",
       "finished_ttl_desc": "How long files stay on disk after playback, so rewatching is instant.",
       "ttl_none": "Don't keep",
@@ -1234,7 +1234,17 @@
       "delete_entry": "Delete",
       "state_active": "Playing",
       "state_seeding": "Seeding",
-      "state_cached": "Cached"
+      "state_cached": "Cached",
+      "usage": "Space used",
+      "other_files": "System and other files",
+      "free": "Free",
+      "saved_desc": "Chapters saved for offline reading. They stay here until you delete them.",
+      "delete_finished": "Delete finished ({{size}})",
+      "finished": "Finished",
+      "other_profiles": "Saved by other profiles: {{size}}",
+      "cache_title": "Temporary cache",
+      "cache_desc": "Torrents you've streamed. Old ones are deleted on their own.",
+      "disk_title": "Disk"
     }
   },
 

@@ -16,15 +16,19 @@ use crate::torrent::repository::TorrentRepository;
 pub struct StorageService;
 
 impl StorageService {
-    pub async fn stats(state: &AppState) -> CoreResult<StorageStats> {
+    pub async fn stats(state: &AppState, user_id: Option<i32>) -> CoreResult<StorageStats> {
         let cache = state.torrent.cache_stats().await?;
         let (used_bytes, item_count) = DownloadRepository::totals(&state.pool).await?;
+        let other_profiles_bytes = match user_id {
+            Some(id) => DownloadRepository::others_size(&state.pool, id).await?,
+            None => 0,
+        };
         let base = &state.paths.base_dir;
         Ok(StorageStats {
             free_bytes: disk::free_space(base)?,
             total_bytes: disk::total_space(base)?,
             cache,
-            saved: SavedStats { used_bytes, item_count },
+            saved: SavedStats { used_bytes, item_count, other_profiles_bytes },
         })
     }
 

@@ -1182,7 +1182,7 @@
       "max_disk_usage": "Taille maximale du cache",
       "max_disk_usage_desc": "Lorsque le cache dépasse cette taille, les torrents qui n'ont pas été regardés depuis le plus longtemps sont supprimés.",
       "min_free_disk": "Espace disque libre minimum",
-      "min_free_disk_desc": "Refuser de démarrer un flux si l'espace disque libre restant serait inférieur à cette valeur. Utilisez 0 pour désactiver.",
+      "min_free_disk_desc": "Les streams ne démarrent pas et les téléchargements attendent si le disque devait avoir moins d'espace libre que cette valeur. Mettez 0 pour désactiver.",
       "finished_ttl": "Conserver les fichiers terminés pendant",
       "finished_ttl_desc": "Durée pendant laquelle les fichiers restent sur le disque après la lecture, afin de permettre une relecture instantanée.",
       "ttl_none": "Ne pas conserver",
@@ -1207,7 +1207,17 @@
       "delete_entry": "Supprimer",
       "state_active": "En lecture",
       "state_seeding": "Partage",
-      "state_cached": "En cache"
+      "state_cached": "En cache",
+      "usage": "Espace utilisé",
+      "other_files": "Système et autres fichiers",
+      "free": "Libre",
+      "saved_desc": "Chapitres enregistrés pour lire hors ligne. Ils restent ici jusqu'à ce que vous les supprimiez.",
+      "delete_finished": "Supprimer les terminés ({{size}})",
+      "finished": "Terminé",
+      "other_profiles": "Enregistré par d'autres profils : {{size}}",
+      "cache_title": "Cache temporaire",
+      "cache_desc": "Torrents que vous avez lus en streaming. Les anciens sont supprimés automatiquement.",
+      "disk_title": "Disque"
     }
   },
   "tags": {

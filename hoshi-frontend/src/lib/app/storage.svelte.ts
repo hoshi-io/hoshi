@@ -79,6 +79,15 @@ export class StorageState {
         }
     };
 
+    /** Only the numbers, for when a saved chapter comes or goes. */
+    refreshStats = async () => {
+        try {
+            this.stats = await storageApi.getStats();
+        } catch (e) {
+            console.error("Failed to load storage stats", e);
+        }
+    };
+
     deleteEntry = async (key: string) => {
         this.busyKey = key;
         this.actionFailed = false;

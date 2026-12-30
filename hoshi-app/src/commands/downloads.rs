@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use hoshi_core::AppState;
 use hoshi_core::downloads::DownloadService;
-use hoshi_core::downloads::types::{DownloadItem, DownloadQueueState, EnqueueResult, SavedTitle};
+use hoshi_core::downloads::types::{DownloadItem, DownloadQueueState, EnqueueResult, FinishedDownloads, SavedTitle};
 use hoshi_core::error::CoreError;
 use tauri::State;
 use crate::{require_auth, TauriSession};
@@ -34,6 +34,15 @@ pub async fn get_saved_titles(
 ) -> Result<Vec<SavedTitle>, CoreError> {
     let user_id = require_auth(&session).await?;
     DownloadService::saved(state.inner(), user_id).await
+}
+
+#[tauri::command]
+pub async fn get_finished_downloads(
+    state: State<'_, Arc<AppState>>,
+    session: State<'_, TauriSession>,
+) -> Result<FinishedDownloads, CoreError> {
+    let user_id = require_auth(&session).await?;
+    DownloadService::finished(state.inner(), user_id).await
 }
 
 #[tauri::command]

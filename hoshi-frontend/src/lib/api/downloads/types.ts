@@ -44,6 +44,12 @@ export interface SavedTitle extends DownloadTitle {
     lastSavedAt: number;
 }
 
+/** Saved chapters the profile has already read. */
+export interface FinishedDownloads {
+    ids: number[];
+    sizeBytes: number;
+}
+
 export interface EnqueueResult {
     queued: number;
     /** Saved already, or on their way. */

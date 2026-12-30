@@ -75,6 +75,14 @@ pub struct SavedTitle {
     pub last_saved_at: i64,
 }
 
+/// Saved chapters the profile has already read.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FinishedDownloads {
+    pub ids: Vec<i64>,
+    pub size_bytes: i64,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EnqueueResult {

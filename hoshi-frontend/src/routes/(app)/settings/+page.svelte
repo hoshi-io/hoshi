@@ -469,7 +469,8 @@
     }
 
     @media (max-width: 768px) {
-        :global(.mobile-content-wrapper h2.text-2xl) {
+        /* The top bar already shows the page's title; the titles of later groups stay. */
+        :global(.mobile-content-wrapper h2.text-2xl:not(section ~ section h2)) {
             display: none !important;
         }
 

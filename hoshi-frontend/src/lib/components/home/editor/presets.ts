@@ -88,6 +88,10 @@ export function buildPresets(ct: ContentType, installed: Extension[]): Preset[] 
         { key: 'completed', group: 'forYou', section: builtin(ct, key('home.presets.recently_completed'), { type: 'recentlyCompleted' }, 'strip') },
     ];
 
+    if (!isAnime) {
+        presets.push({ key: 'downloaded', group: 'forYou', section: builtin(ct, key('downloads.source'), { type: 'downloaded' }) });
+    }
+
     if (isAnime) {
         presets.push(
             { key: 'recently_aired', group: 'calendar', section: builtin(ct, key('home.recently_aired.title'), { type: 'recentlyAired' }) },

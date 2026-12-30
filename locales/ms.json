@@ -1182,7 +1182,7 @@
       "max_disk_usage": "Saiz cache maksimum",
       "max_disk_usage_desc": "Apabila cache melebihi saiz ini, torrent yang paling lama tidak ditonton akan dipadam.",
       "min_free_disk": "Ruang cakera kosong minimum",
-      "min_free_disk_desc": "Enggan memulakan strim jika ruang cakera kosong akan kurang daripada jumlah ini. Gunakan 0 untuk melumpuhkan.",
+      "min_free_disk_desc": "Strim tidak bermula dan muat turun menunggu jika ruang kosong cakera akan kurang daripada ini. Gunakan 0 untuk melumpuhkan.",
       "finished_ttl": "Simpan fail yang selesai selama",
       "finished_ttl_desc": "Tempoh fail kekal pada cakera selepas main balik supaya tontonan semula boleh dimulakan serta-merta.",
       "ttl_none": "Jangan simpan",
@@ -1207,7 +1207,17 @@
       "delete_entry": "Padam",
       "state_active": "Sedang dimainkan",
       "state_seeding": "Sedang menyemai",
-      "state_cached": "Dicache"
+      "state_cached": "Dicache",
+      "usage": "Ruang digunakan",
+      "other_files": "Sistem dan fail lain",
+      "free": "Kosong",
+      "saved_desc": "Bab yang disimpan untuk bacaan luar talian. Ia kekal di sini sehingga anda memadamnya.",
+      "delete_finished": "Padam yang selesai ({{size}})",
+      "finished": "Selesai",
+      "other_profiles": "Disimpan oleh profil lain: {{size}}",
+      "cache_title": "Cache sementara",
+      "cache_desc": "Torrent yang telah anda strim. Yang lama dipadam secara automatik.",
+      "disk_title": "Cakera"
     }
   },
   "tags": {

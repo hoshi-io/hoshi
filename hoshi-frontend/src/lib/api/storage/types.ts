@@ -30,6 +30,13 @@ export interface StorageStats {
         usedBytes: number;
         entryCount: number;
     };
+    /** Chapters saved for offline reading, from every profile. */
+    saved: {
+        usedBytes: number;
+        itemCount: number;
+        /** Part of `usedBytes` this profile doesn't have. */
+        otherProfilesBytes: number;
+    };
 }
 
 export interface DeleteCacheEntryResponse {

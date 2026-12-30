@@ -7,9 +7,10 @@
     import { homeState, labelText } from '@/app/home.svelte.js';
     import { listStore } from '@/app/list.svelte.js';
     import { scheduleStore } from '@/app/schedule.svelte.js';
+    import { downloads } from '@/stores/downloads.svelte';
     import { homeApi } from '@/api/home/home';
     import type { BuiltinSection, HomeSection } from '@/api/home/types';
-    import { normalizeFullContent, normalizeRelationCard, type NormalizedCard } from '@/utils/normalize';
+    import { normalizeFullContent, normalizeRelationCard, normalizeSavedTitle, type NormalizedCard } from '@/utils/normalize';
     import { shouldHideNsfw } from '@/utils/episodeRows.svelte.js';
 
     const LIMIT = 20;
@@ -100,12 +101,17 @@
             case 'airingToday':
             case 'newEpisodes': return scheduleCards();
             case 'unstartedSequels': return sequels;
+            case 'downloaded': return downloads.saved
+                .filter(s => byType(s) && !shouldHideNsfw(s.nsfw))
+                .slice(0, LIMIT)
+                .map(normalizeSavedTitle);
             default: return [];
         }
     });
 
     const loading = $derived(
         builtin.type === 'unstartedSequels' ? sequelsLoading
+            : builtin.type === 'downloaded' ? false
             : usesSchedule ? scheduleStore.isLoading
             : listStore.isLoading
     );

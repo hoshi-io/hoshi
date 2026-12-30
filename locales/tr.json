@@ -1182,7 +1182,7 @@
       "max_disk_usage": "Maksimum önbellek boyutu",
       "max_disk_usage_desc": "Önbellek bu boyutu aştığında en uzun süredir izlenmeyen torrentler silinir.",
       "min_free_disk": "Minimum boş disk alanı",
-      "min_free_disk_desc": "Diskte bundan daha az boş alan kalacaksa akışın başlatılmasını engelle. Devre dışı bırakmak için 0 kullan.",
+      "min_free_disk_desc": "Diskte bundan daha az boş alan kalacaksa yayınlar başlamaz ve indirmeler bekler. Kapatmak için 0 kullanın.",
       "finished_ttl": "Tamamlanan dosyaları şu kadar süre sakla",
       "finished_ttl_desc": "Yeniden izlemeyi anında başlatabilmek için dosyaların oynatma sonrasında diskte ne kadar süre kalacağını belirler.",
       "ttl_none": "Saklama",
@@ -1207,7 +1207,17 @@
       "delete_entry": "Sil",
       "state_active": "Oynatılıyor",
       "state_seeding": "Seed yapılıyor",
-      "state_cached": "Önbelleğe alındı"
+      "state_cached": "Önbelleğe alındı",
+      "usage": "Kullanılan alan",
+      "other_files": "Sistem ve diğer dosyalar",
+      "free": "Boş",
+      "saved_desc": "Çevrimdışı okumak için kaydedilen bölümler. Siz silene kadar burada kalırlar.",
+      "delete_finished": "Bitenleri sil ({{size}})",
+      "finished": "Bitti",
+      "other_profiles": "Diğer profillerin kaydettikleri: {{size}}",
+      "cache_title": "Geçici önbellek",
+      "cache_desc": "İzlediğiniz torrentler. Eskiler kendiliğinden silinir.",
+      "disk_title": "Disk"
     }
   },
   "tags": {

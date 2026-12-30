@@ -9,7 +9,7 @@ use crate::downloads::files;
 use crate::downloads::queue::DownloadQueue;
 use crate::downloads::repository::{DownloadRepository, ItemDir};
 use crate::downloads::types::{
-    DownloadEvent, DownloadItem, DownloadQueueState, DownloadTitle, EnqueueResult, SavedTitle,
+    DownloadEvent, DownloadItem, DownloadQueueState, DownloadTitle, EnqueueResult, FinishedDownloads, SavedTitle,
 };
 use crate::error::{CoreError, CoreResult};
 use crate::extensions::types::{CachedContentItems, Chapter, ContentItems, Page, PlayContentResult};
@@ -74,12 +74,6 @@ impl DownloadService {
         Ok(())
     }
 
-    /// Everything of one title.
-    pub async fn remove_title(state: &AppState, user_id: i32, cid: &str) -> CoreResult<()> {
-        let ids: Vec<i64> = DownloadRepository::items(&state.pool, user_id, cid).await?.iter().map(|i| i.id).collect();
-        Self::remove(state, user_id, &ids).await
-    }
-
     /// After deleting a profile: what only it had saved goes with it.
     pub async fn remove_unowned(state: &AppState) {
         match DownloadRepository::remove_unowned(&state.pool).await {
@@ -126,6 +120,14 @@ impl DownloadService {
             });
         }
         Ok(saved)
+    }
+
+    pub async fn finished(state: &AppState, user_id: i32) -> CoreResult<FinishedDownloads> {
+        let rows = DownloadRepository::finished(&state.pool, user_id).await?;
+        Ok(FinishedDownloads {
+            size_bytes: rows.iter().map(|(_, size)| size).sum(),
+            ids: rows.into_iter().map(|(id, _)| id).collect(),
+        })
     }
 
     /// Chapters of one title: saved, queued and failed.

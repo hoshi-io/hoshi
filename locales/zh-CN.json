@@ -1182,7 +1182,7 @@
       "max_disk_usage": "最大缓存大小",
       "max_disk_usage_desc": "缓存超过此大小后，将删除最近最少观看的种子。",
       "min_free_disk": "最小可用磁盘空间",
-      "min_free_disk_desc": "如果开始播放后磁盘剩余空间会低于此值，则拒绝启动流。设为 0 可禁用此限制。",
+      "min_free_disk_desc": "如果磁盘可用空间将低于此值，则不会开始播放，下载也会等待。设为 0 可禁用。",
       "finished_ttl": "已完成文件保留时间",
       "finished_ttl_desc": "播放后文件在磁盘上保留多长时间，以便重新观看时可以立即播放。",
       "ttl_none": "不保留",
@@ -1207,7 +1207,17 @@
       "delete_entry": "删除",
       "state_active": "播放中",
       "state_seeding": "做种中",
-      "state_cached": "已缓存"
+      "state_cached": "已缓存",
+      "usage": "已用空间",
+      "other_files": "系统和其他文件",
+      "free": "可用",
+      "saved_desc": "为离线阅读保存的章节。在你删除之前会一直保留在这里。",
+      "delete_finished": "删除已看完的内容（{{size}}）",
+      "finished": "已看完",
+      "other_profiles": "其他用户保存：{{size}}",
+      "cache_title": "临时缓存",
+      "cache_desc": "你播放过的种子。旧的会自动删除。",
+      "disk_title": "磁盘"
     }
   },
   "tags": {

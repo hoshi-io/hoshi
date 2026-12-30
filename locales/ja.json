@@ -1182,7 +1182,7 @@
       "max_disk_usage": "最大キャッシュサイズ",
       "max_disk_usage_desc": "キャッシュがこのサイズを超えると、最後に視聴してから最も時間が経過したトレントが削除されます。",
       "min_free_disk": "最小空きディスク容量",
-      "min_free_disk_desc": "空き容量がこの値を下回る場合、ストリームの開始を拒否します。0で無効化します。",
+      "min_free_disk_desc": "ディスクの空き容量がこの値を下回る場合、ストリーミングは開始されず、ダウンロードは待機します。0で無効になります。",
       "finished_ttl": "完了したファイルの保持期間",
       "finished_ttl_desc": "再視聴を即座に開始できるよう、再生後にファイルをディスク上に保持する期間です。",
       "ttl_none": "保持しない",
@@ -1207,7 +1207,17 @@
       "delete_entry": "削除",
       "state_active": "再生中",
       "state_seeding": "シード中",
-      "state_cached": "キャッシュ済み"
+      "state_cached": "キャッシュ済み",
+      "usage": "使用容量",
+      "other_files": "システムとその他のファイル",
+      "free": "空き",
+      "saved_desc": "オフラインで読むために保存したチャプターです。削除するまでここに残ります。",
+      "delete_finished": "読了・視聴済みを削除（{{size}}）",
+      "finished": "完了",
+      "other_profiles": "他のプロフィールの保存分: {{size}}",
+      "cache_title": "一時キャッシュ",
+      "cache_desc": "ストリーミングしたトレントです。古いものは自動的に削除されます。",
+      "disk_title": "ディスク"
     }
   },
   "tags": {

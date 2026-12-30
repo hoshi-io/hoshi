@@ -1182,7 +1182,7 @@
       "max_disk_usage": "Dung lượng bộ nhớ đệm tối đa",
       "max_disk_usage_desc": "Khi bộ nhớ đệm vượt quá mức này, các torrent được xem lâu nhất sẽ bị xóa.",
       "min_free_disk": "Dung lượng ổ đĩa trống tối thiểu",
-      "min_free_disk_desc": "Không cho bắt đầu phát nếu dung lượng trống trên ổ đĩa thấp hơn mức này. Dùng 0 để tắt.",
+      "min_free_disk_desc": "Luồng phát không bắt đầu và tải xuống sẽ chờ nếu ổ đĩa còn ít dung lượng trống hơn mức này. Đặt 0 để tắt.",
       "finished_ttl": "Giữ tệp đã hoàn tất trong",
       "finished_ttl_desc": "Thời gian tệp được giữ trên ổ đĩa sau khi phát để xem lại ngay lập tức.",
       "ttl_none": "Không giữ",
@@ -1207,7 +1207,17 @@
       "delete_entry": "Xóa",
       "state_active": "Đang phát",
       "state_seeding": "Đang seed",
-      "state_cached": "Đã lưu trong bộ nhớ đệm"
+      "state_cached": "Đã lưu trong bộ nhớ đệm",
+      "usage": "Dung lượng đã dùng",
+      "other_files": "Hệ thống và tệp khác",
+      "free": "Còn trống",
+      "saved_desc": "Các chương đã lưu để đọc ngoại tuyến. Chúng ở lại đây cho đến khi bạn xóa.",
+      "delete_finished": "Xóa mục đã xong ({{size}})",
+      "finished": "Đã xong",
+      "other_profiles": "Do hồ sơ khác lưu: {{size}}",
+      "cache_title": "Bộ nhớ đệm tạm thời",
+      "cache_desc": "Các torrent bạn đã phát. Torrent cũ sẽ tự động bị xóa.",
+      "disk_title": "Ổ đĩa"
     }
   },
   "tags": {

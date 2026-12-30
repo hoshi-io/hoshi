@@ -13,17 +13,18 @@ export function savedChapterHref(base: string, cid: string, ch: ChapterLike) {
     return `${base}/${cid}/${ch.extension}/${chapterNum(ch)}?v=${encodeURIComponent(ch.id ?? "")}&source=downloaded`;
 }
 
+export const extensionName = (id: string) => extensions.installed.find(e => e.id === id)?.name ?? id;
+
 /** The saved ones as a chapter list. The source is named when they come from several. */
 export function toSavedChapters(items: DownloadItem[]): ChapterLike[] {
     const saved = items.filter(d => d.status === "done");
     const several = new Set(saved.map(d => d.extension)).size > 1;
-    const nameOf = (id: string) => extensions.installed.find(e => e.id === id)?.name ?? id;
     return saved.map(d => ({
         id: d.itemId,
         number: d.number,
         title: d.title,
         extension: d.extension,
-        scanlators: several ? [nameOf(d.extension)] : null,
+        scanlators: several ? [extensionName(d.extension)] : null,
     }));
 }
 

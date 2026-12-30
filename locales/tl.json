@@ -1182,7 +1182,7 @@
       "max_disk_usage": "Pinakamataas na laki ng cache",
       "max_disk_usage_desc": "Kapag lumampas dito ang cache, tatanggalin ang mga torrent na pinakamatagal nang hindi napapanood.",
       "min_free_disk": "Minimum na libreng disk space",
-      "min_free_disk_desc": "Tumangging magsimula ng stream kung mas mababa rito ang matitirang libreng space sa disk. Gamitin ang 0 para i-disable.",
+      "min_free_disk_desc": "Hindi magsisimula ang mga stream at maghihintay ang mga download kung mas mababa rito ang matitirang libreng espasyo sa disk. Gamitin ang 0 para i-disable.",
       "finished_ttl": "Itago ang mga natapos na file nang",
       "finished_ttl_desc": "Gaano katagal mananatili sa disk ang mga file pagkatapos ng playback, para agad na mapanood muli.",
       "ttl_none": "Huwag itago",
@@ -1207,7 +1207,17 @@
       "delete_entry": "Tanggalin",
       "state_active": "Pinapatugtog",
       "state_seeding": "Nagse-seed",
-      "state_cached": "Naka-cache"
+      "state_cached": "Naka-cache",
+      "usage": "Nagamit na espasyo",
+      "other_files": "System at iba pang file",
+      "free": "Libre",
+      "saved_desc": "Mga kabanatang naka-save para sa offline na pagbabasa. Mananatili ang mga ito rito hanggang i-delete mo.",
+      "delete_finished": "I-delete ang mga tapos na ({{size}})",
+      "finished": "Tapos na",
+      "other_profiles": "Naka-save ng ibang profile: {{size}}",
+      "cache_title": "Pansamantalang cache",
+      "cache_desc": "Mga torrent na na-stream mo. Kusang nade-delete ang mga luma.",
+      "disk_title": "Disk"
     }
   },
   "tags": {

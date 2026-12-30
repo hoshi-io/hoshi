@@ -34,6 +34,7 @@ export type BuiltinSection =
     | { type: "listStatus"; status: string }
     | { type: "randomPlanning" }
     | { type: "recentlyCompleted" }
+    | { type: "downloaded" }
     | { type: "extensions" };
 
 export type SectionSource =

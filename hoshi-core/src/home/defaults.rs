@@ -72,6 +72,7 @@ fn manga_sections(ct: &ContentType) -> Vec<HomeSection> {
     let p = ct.as_str();
     vec![
         builtin(p, "continue", "home.continue.continue_reading", ct, BuiltinSection::ContinueWatching),
+        builtin(p, "downloaded", "downloads.source", ct, BuiltinSection::Downloaded),
         search(p, "trending", "home.trending", ct, anilist(ct, "TRENDING_DESC", None)),
         search(p, "latest", "home.presets.latest_updates", ct, mangabaka(ct, "latest", None)),
         builtin(p, "sequels", "home.presets.sequels", ct, BuiltinSection::UnstartedSequels),
@@ -87,6 +88,7 @@ fn novel_sections(ct: &ContentType) -> Vec<HomeSection> {
     let p = ct.as_str();
     vec![
         builtin(p, "continue", "home.continue.continue_reading", ct, BuiltinSection::ContinueWatching),
+        builtin(p, "downloaded", "downloads.source", ct, BuiltinSection::Downloaded),
         search(p, "trending", "home.trending", ct, anilist(ct, "TRENDING_DESC", None)),
         search(p, "latest", "home.presets.latest_updates", ct, mangabaka(ct, "latest", None)),
         with_layout(search(p, "top_rated", "home.critically_acclaimed", ct, mangabaka(ct, "score", None)), SectionLayout::Ranked),

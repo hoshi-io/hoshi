@@ -8,8 +8,12 @@ use tauri::State;
 use crate::{require_auth, TauriSession};
 
 #[tauri::command]
-pub async fn get_storage_stats(state: State<'_, Arc<AppState>>) -> Result<StorageStats, CoreError> {
-    StorageService::stats(state.inner()).await
+pub async fn get_storage_stats(
+    state: State<'_, Arc<AppState>>,
+    session: State<'_, TauriSession>,
+) -> Result<StorageStats, CoreError> {
+    let user_id = require_auth(&session).await.ok();
+    StorageService::stats(state.inner(), user_id).await
 }
 
 #[tauri::command]

@@ -1,5 +1,5 @@
 import { call } from "@/api/client";
-import type { DownloadItem, DownloadQueueState, EnqueueResult, SavedTitle } from "./types";
+import type { DownloadItem, DownloadQueueState, EnqueueResult, FinishedDownloads, SavedTitle } from "./types";
 
 export const downloadsApi = {
     enqueue(cid: string, extName: string, itemIds: string[]) {
@@ -26,6 +26,12 @@ export const downloadsApi = {
     getTitle(cid: string) {
         return call<DownloadItem[]>({
             tauri: { cmd: "get_title_downloads", args: { cid } },
+        });
+    },
+
+    getFinished() {
+        return call<FinishedDownloads>({
+            tauri: { cmd: "get_finished_downloads", args: {} },
         });
     },
 

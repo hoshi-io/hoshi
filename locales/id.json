@@ -1182,7 +1182,7 @@
       "max_disk_usage": "Ukuran cache maksimum",
       "max_disk_usage_desc": "Saat cache melebihi ukuran ini, torrent yang paling lama tidak ditonton akan dihapus.",
       "min_free_disk": "Ruang disk kosong minimum",
-      "min_free_disk_desc": "Tolak memulai streaming jika ruang kosong disk akan kurang dari jumlah ini. Gunakan 0 untuk menonaktifkan.",
+      "min_free_disk_desc": "Streaming tidak dimulai dan unduhan menunggu jika ruang kosong disk akan kurang dari ini. Gunakan 0 untuk menonaktifkan.",
       "finished_ttl": "Simpan file yang selesai selama",
       "finished_ttl_desc": "Berapa lama file tetap berada di disk setelah pemutaran, sehingga menonton ulang dapat dimulai secara instan.",
       "ttl_none": "Jangan simpan",
@@ -1207,7 +1207,17 @@
       "delete_entry": "Hapus",
       "state_active": "Sedang diputar",
       "state_seeding": "Seeding",
-      "state_cached": "Di-cache"
+      "state_cached": "Di-cache",
+      "usage": "Ruang terpakai",
+      "other_files": "Sistem dan file lain",
+      "free": "Kosong",
+      "saved_desc": "Bab yang disimpan untuk dibaca offline. Tetap di sini sampai kamu menghapusnya.",
+      "delete_finished": "Hapus yang selesai ({{size}})",
+      "finished": "Selesai",
+      "other_profiles": "Disimpan oleh profil lain: {{size}}",
+      "cache_title": "Cache sementara",
+      "cache_desc": "Torrent yang sudah kamu streaming. Yang lama dihapus otomatis.",
+      "disk_title": "Disk"
     }
   },
   "tags": {

@@ -130,7 +130,17 @@
 
     {#if recent.length > 0}
         <section class="p-1.5 {queue.items.length > 0 ? 'border-t border-border/40' : ''}">
-            <h3 class="{headingClass} px-1.5 pt-1.5 pb-1">{i18n.t('downloads.source')}</h3>
+            <div class="flex items-center justify-between gap-2 pl-1.5 pb-1">
+                <h3 class={headingClass}>{i18n.t('downloads.source')}</h3>
+                <a
+                        href="/settings?tab=storage"
+                        draggable="false"
+                        onclick={() => onNavigate?.()}
+                        class="rounded-sm px-2 py-1 text-xs font-semibold text-muted-foreground outline-none transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:bg-muted/60"
+                >
+                    {i18n.t('home.see_all')}
+                </a>
+            </div>
             <ul>
                 {#each recent as title (title.cid)}
                     <li>

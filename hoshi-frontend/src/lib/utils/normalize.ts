@@ -7,6 +7,9 @@ import { appConfig } from "@/stores/config.svelte.js";
 import { i18n } from "@/stores/i18n.svelte.js";
 import { layoutState } from "@/stores/layout.svelte.js";
 import type { EnrichedListEntry } from "@/api/list/types";
+import type { SavedTitle } from "@/api/downloads/types";
+import { buildTauriProxyUrl } from "@/api/proxy";
+import { savedDetailsHref } from "@/utils/savedChapters";
 
 function contentBase(): string {
     return layoutState.isTV ? "/tv/c" : "/c";
@@ -205,6 +208,30 @@ export function normalizeListEntry(entry: EnrichedListEntry): NormalizedCard {
         episodeCount: entry.totalUnits ?? null,
         contentType: entry.contentType,
         href: `${contentBase()}/${entry.cid}`,
+    };
+}
+
+export function normalizeSavedTitle(item: SavedTitle): NormalizedCard {
+    return {
+        cid: item.cid,
+        source: null,
+        key: item.cid,
+        titleI18n: item.titleI18n,
+        titleDefault: item.title,
+        // The copy on disk, so the row also works without internet.
+        cover: item.savedCover ? buildTauriProxyUrl({ url: item.savedCover }) : item.coverImage ?? "",
+        score: null,
+        year: null,
+        nsfw: item.nsfw,
+        hasAdultGenre: false,
+        contentTypeLabel: null,
+        synopsis: null,
+        status: null,
+        bannerImage: null,
+        trailerUrlRaw: null,
+        episodeCount: null,
+        contentType: item.contentType,
+        href: savedDetailsHref(item.cid),
     };
 }
 

@@ -1182,7 +1182,7 @@
       "max_disk_usage": "最大快取大小",
       "max_disk_usage_desc": "快取超過此大小時，會刪除最近觀看時間最久的 Torrent。",
       "min_free_disk": "最少可用磁碟空間",
-      "min_free_disk_desc": "如果串流會導致磁碟可用空間低於此值，則拒絕啟動。設為 0 可停用。",
+      "min_free_disk_desc": "如果磁碟可用空間將低於此值，則不會開始播放，下載也會等待。設為 0 可停用。",
       "finished_ttl": "完成檔案保留時間",
       "finished_ttl_desc": "播放結束後檔案在磁碟上保留的時間，以便重新觀看時立即播放。",
       "ttl_none": "不保留",
@@ -1207,7 +1207,17 @@
       "delete_entry": "刪除",
       "state_active": "播放中",
       "state_seeding": "做種中",
-      "state_cached": "已快取"
+      "state_cached": "已快取",
+      "usage": "已用空間",
+      "other_files": "系統和其他檔案",
+      "free": "可用",
+      "saved_desc": "為離線閱讀儲存的章節。在你刪除之前會一直保留在這裡。",
+      "delete_finished": "刪除已看完的內容（{{size}}）",
+      "finished": "已看完",
+      "other_profiles": "其他使用者儲存：{{size}}",
+      "cache_title": "暫存快取",
+      "cache_desc": "你播放過的種子。舊的會自動刪除。",
+      "disk_title": "磁碟"
     }
   },
   "tags": {

@@ -1182,7 +1182,7 @@
       "max_disk_usage": "Tamanho máximo da cache",
       "max_disk_usage_desc": "Quando a cache ultrapassar este valor, os torrents vistos há mais tempo serão eliminados.",
       "min_free_disk": "Espaço mínimo livre em disco",
-      "min_free_disk_desc": "Recusar iniciar uma transmissão se o disco ficar com menos espaço livre do que este valor. Usa 0 para desativar.",
+      "min_free_disk_desc": "Os streams não começam e as transferências esperam se o disco ficasse com menos espaço livre do que este. Usa 0 para desativar.",
       "finished_ttl": "Manter ficheiros concluídos durante",
       "finished_ttl_desc": "Durante quanto tempo os ficheiros permanecem no disco após a reprodução, para que possam ser vistos novamente de forma instantânea.",
       "ttl_none": "Não manter",
@@ -1207,7 +1207,17 @@
       "delete_entry": "Eliminar",
       "state_active": "Em reprodução",
       "state_seeding": "A fazer seeding",
-      "state_cached": "Em cache"
+      "state_cached": "Em cache",
+      "usage": "Espaço utilizado",
+      "other_files": "Sistema e outros ficheiros",
+      "free": "Livre",
+      "saved_desc": "Capítulos guardados para ler offline. Ficam aqui até os eliminares.",
+      "delete_finished": "Eliminar terminados ({{size}})",
+      "finished": "Terminado",
+      "other_profiles": "Guardado por outros perfis: {{size}}",
+      "cache_title": "Cache temporária",
+      "cache_desc": "Torrents que reproduziste. Os antigos são eliminados automaticamente.",
+      "disk_title": "Disco"
     }
   },
   "tags": {
