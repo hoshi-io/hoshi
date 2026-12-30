@@ -162,7 +162,11 @@
                         {:else if shown === 'extensions'}
                             <TvExtensions bind:config={appConfig.data.extensions} onSave={handleSaveConfig} />
                         {:else if shown === 'torrent'}
-                            <TvTorrent bind:torrentConfig={appConfig.data.torrent} onSave={handleSaveConfig} />
+                            <TvTorrent
+                                    bind:torrentConfig={appConfig.data.torrent}
+                                    bind:storageConfig={appConfig.data.storage}
+                                    onSave={handleSaveConfig}
+                            />
                         {/if}
                     </div>
                 {/key}

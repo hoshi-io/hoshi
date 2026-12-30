@@ -164,13 +164,17 @@ export interface TorrentConfig {
     excludeKeywords: string[];
     requireBatch: boolean | null;
     fallbackToManual: boolean;
-    maxDiskUsageBytes: number;
-    finishedFileTtlSeconds: number;
     maxConcurrentTorrents: number;
     downloadRateLimitKbps: number | null;
     uploadRateLimitKbps: number | null;
     stopSeedingOnPlaybackEnd: boolean;
-    minFreeDiskSpaceBytes: number;
+}
+
+export interface StorageConfig {
+    maxCacheBytes: number;
+    /** 0 = don't keep cached files. */
+    cacheTtlSeconds: number;
+    minFreeBytes: number;
 }
 
 export interface ViewsConfig {
@@ -195,5 +199,6 @@ export interface AppConfig {
     discord: DiscordConfig;
     list: ListConfig;
     torrent: TorrentConfig;
+    storage: StorageConfig;
     views: ViewsConfig;
 }

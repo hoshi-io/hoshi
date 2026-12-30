@@ -826,6 +826,7 @@
     "tracking": "Takip",
     "extensions": "Uzantılar",
     "torrent": "Torrent",
+    "storage": "Depolama",
     "changes_updated": "Değişiklikler başarıyla güncellendi!",
     "cancel": "İptal",
     "readers": "Okuyucular",
@@ -1141,10 +1142,9 @@
       "btn_clear_ui": "Temizle"
     },
     "torrent_section": {
-      "torrent_desc": "Torrentlerin nasıl seçileceğini, ne kadar bant genişliği kullanacağını ve indirilen dosyaların ne kadar süre saklanacağını seçin.",
+      "torrent_desc": "Torrentlerin nasıl seçileceğini ve ne kadar bant genişliği kullanacağını seçin.",
       "tab_selection": "Seçim",
       "tab_network": "Ağ",
-      "tab_storage": "Depolama",
       "auto_select": "Torrent'i otomatik seç",
       "auto_select_desc": "Aşağıdaki tercihlere göre bir bölüm için en iyi torrent'i otomatik olarak seç.",
       "preferred_groups": "Tercih edilen yayın grupları",
@@ -1175,7 +1175,10 @@
       "max_concurrent": "Maksimum eşzamanlı torrent",
       "max_concurrent_desc": "Aynı anda etkin olabilecek torrent sayısı. Bölümler arasında geçişin çalışmaya devam etmesi için her zaman en az 2 tanesine izin verilir.",
       "stop_seeding": "Oynatma bittiğinde seed yapmayı durdur",
-      "stop_seeding_desc": "İzlemeyi bıraktıktan sonra torrentin paylaşılmaya devam etmesini sağlamak için kapatın; önbelleğe alınmış dosyaların süresi dolana kadar paylaşım sürer.",
+      "stop_seeding_desc": "İzlemeyi bıraktıktan sonra torrentin paylaşılmaya devam etmesini sağlamak için kapatın; önbelleğe alınmış dosyaların süresi dolana kadar paylaşım sürer."
+    },
+    "storage_section": {
+      "storage_desc": "Hoshi'nin bu cihazda neleri sakladığı ve ne kadar alan kullanabileceği.",
       "max_disk_usage": "Maksimum önbellek boyutu",
       "max_disk_usage_desc": "Önbellek bu boyutu aştığında en uzun süredir izlenmeyen torrentler silinir.",
       "min_free_disk": "Minimum boş disk alanı",
@@ -1757,15 +1760,9 @@
       "js_exception": "Eklentide bir hata oluştu."
     },
     "torrent": {
-      "invalid_cache_key": "Geçersiz önbellek kaydı.",
-      "cache_entry_in_use": "Bu torrent oynatılıyor ve silinemez.",
-      "cache_entry_not_found": "Bu önbellek kaydı artık mevcut değil.",
-      "cache_delete_failed": "Önbelleğe alınmış dosyalar silinemedi.",
-      "cache_scan_failed": "Torrent önbelleği okunamadı.",
       "add_failed": "Torrent eklenemedi.",
       "add_failed_no_handle": "Torrent eklendi ancak açılamadı.",
       "concurrency_limit_reached": "Aynı anda çok fazla torrent yayınlanıyor.",
-      "disk_check_failed": "Kullanılabilir disk alanı kontrol edilemedi.",
       "episode_not_in_torrent": "Bu bölüm torrentte yok.",
       "init_timeout": "Torrentin başlaması çok uzun sürdü.",
       "insufficient_disk_space": "Bu torrent için yeterli disk alanı yok.",
@@ -1773,6 +1770,14 @@
       "metadata_resolve_failed": "Torrentin meta verileri okunamadı.",
       "metadata_timeout": "Torrentin meta verileri beklenirken zaman aşımı oluştu.",
       "session_init_failed": "Torrent istemcisi başlatılamadı."
+    },
+    "storage": {
+      "invalid_cache_key": "Geçersiz önbellek kaydı.",
+      "cache_entry_in_use": "Bu torrent oynatılıyor ve silinemez.",
+      "cache_entry_not_found": "Bu önbellek kaydı artık mevcut değil.",
+      "cache_delete_failed": "Önbelleğe alınmış dosyalar silinemedi.",
+      "cache_scan_failed": "Torrent önbelleği okunamadı.",
+      "disk_check_failed": "Kullanılabilir disk alanı kontrol edilemedi."
     },
     "generic": "Bir şeyler ters gitti",
     "enrichment": {

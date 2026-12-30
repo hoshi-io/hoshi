@@ -395,8 +395,8 @@ impl TorrentService {
     }
 
     pub async fn sync_config(state: &AppState, user_id: i32) -> CoreResult<TorrentConfig> {
-        let config = ConfigService::get_config(state, user_id).await?.torrent;
-        state.torrent.update_config(config.clone()).await;
-        Ok(config)
+        let config = ConfigService::get_config(state, user_id).await?;
+        state.torrent.update_config(&config).await;
+        Ok(config.torrent)
     }
 }

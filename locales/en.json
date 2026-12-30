@@ -844,6 +844,7 @@
     "tracking": "Tracking",
     "extensions": "Extensions",
     "torrent": "Torrent",
+    "storage": "Storage",
     "changes_updated": "Updated changes successfully!",
     "cancel": "Cancel",
     "readers": "Readers",
@@ -1168,10 +1169,9 @@
       "btn_clear_ui": "Clear"
     },
     "torrent_section": {
-      "torrent_desc": "Choose how torrents are picked, how much bandwidth they use and how long downloaded files are kept.",
+      "torrent_desc": "Choose how torrents are picked and how much bandwidth they use.",
       "tab_selection": "Selection",
       "tab_network": "Network",
-      "tab_storage": "Storage",
       "auto_select": "Auto-select torrent",
       "auto_select_desc": "Automatically pick the best torrent for an episode using the preferences below.",
       "preferred_groups": "Preferred release groups",
@@ -1202,7 +1202,10 @@
       "max_concurrent": "Maximum simultaneous torrents",
       "max_concurrent_desc": "Torrents that can be active at once. At least 2 are always allowed so switching episodes keeps working.",
       "stop_seeding": "Stop seeding when playback ends",
-      "stop_seeding_desc": "Turn off to keep sharing the torrent after you stop watching, until its cached files expire.",
+      "stop_seeding_desc": "Turn off to keep sharing the torrent after you stop watching, until its cached files expire."
+    },
+    "storage_section": {
+      "storage_desc": "What Hoshi keeps on this device and how much space it can use.",
       "max_disk_usage": "Maximum cache size",
       "max_disk_usage_desc": "When the cache grows past this, the least recently watched torrents are deleted.",
       "min_free_disk": "Minimum free disk space",
@@ -1784,15 +1787,9 @@
       "js_exception": "The extension ran into an error."
     },
     "torrent": {
-      "invalid_cache_key": "Invalid cache entry.",
-      "cache_entry_in_use": "This torrent is being played and can't be deleted.",
-      "cache_entry_not_found": "This cache entry no longer exists.",
-      "cache_delete_failed": "Couldn't delete the cached files.",
-      "cache_scan_failed": "Couldn't read the torrent cache.",
       "add_failed": "Couldn't add the torrent.",
       "add_failed_no_handle": "The torrent was added but couldn't be opened.",
       "concurrency_limit_reached": "Too many torrents are streaming at once.",
-      "disk_check_failed": "Couldn't check the available disk space.",
       "episode_not_in_torrent": "This episode isn't in the torrent.",
       "init_timeout": "The torrent took too long to start.",
       "insufficient_disk_space": "Not enough disk space for this torrent.",
@@ -1800,6 +1797,14 @@
       "metadata_resolve_failed": "Couldn't read the torrent's metadata.",
       "metadata_timeout": "Timed out waiting for the torrent's metadata.",
       "session_init_failed": "The torrent client couldn't start."
+    },
+    "storage": {
+      "invalid_cache_key": "Invalid cache entry.",
+      "cache_entry_in_use": "This torrent is being played and can't be deleted.",
+      "cache_entry_not_found": "This cache entry no longer exists.",
+      "cache_delete_failed": "Couldn't delete the cached files.",
+      "cache_scan_failed": "Couldn't read the torrent cache.",
+      "disk_check_failed": "Couldn't check the available disk space."
     },
     "generic": "Something went wrong",
     "enrichment": {

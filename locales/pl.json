@@ -826,6 +826,7 @@
     "tracking": "Śledzenie",
     "extensions": "Rozszerzenia",
     "torrent": "Torrent",
+    "storage": "Pamięć",
     "changes_updated": "Pomyślnie zaktualizowano zmiany!",
     "cancel": "Anuluj",
     "readers": "Czytniki",
@@ -1141,10 +1142,9 @@
       "btn_clear_ui": "Wyczyść"
     },
     "torrent_section": {
-      "torrent_desc": "Wybierz sposób wyboru torrentów, ilość używanego pasma oraz czas przechowywania pobranych plików.",
+      "torrent_desc": "Wybierz sposób wyboru torrentów i ilość używanego pasma.",
       "tab_selection": "Wybór",
       "tab_network": "Sieć",
-      "tab_storage": "Pamięć",
       "auto_select": "Automatyczny wybór torrenta",
       "auto_select_desc": "Automatycznie wybieraj najlepszy torrent dla odcinka na podstawie poniższych preferencji.",
       "preferred_groups": "Preferowane grupy wydań",
@@ -1175,7 +1175,10 @@
       "max_concurrent": "Maksymalna liczba jednoczesnych torrentów",
       "max_concurrent_desc": "Liczba torrentów, które mogą być aktywne jednocześnie. Zawsze dozwolone są co najmniej 2, aby przełączanie odcinków działało prawidłowo.",
       "stop_seeding": "Zatrzymaj seedowanie po zakończeniu odtwarzania",
-      "stop_seeding_desc": "Wyłącz tę opcję, aby nadal udostępniać torrent po zakończeniu oglądania, aż do wygaśnięcia zapisanych plików.",
+      "stop_seeding_desc": "Wyłącz tę opcję, aby nadal udostępniać torrent po zakończeniu oglądania, aż do wygaśnięcia zapisanych plików."
+    },
+    "storage_section": {
+      "storage_desc": "Co Hoshi przechowuje na tym urządzeniu i ile miejsca może zajmować.",
       "max_disk_usage": "Maksymalny rozmiar pamięci podręcznej",
       "max_disk_usage_desc": "Gdy pamięć podręczna przekroczy tę wartość, zostaną usunięte torrenty oglądane najdawniej.",
       "min_free_disk": "Minimalna ilość wolnego miejsca",
@@ -1757,15 +1760,9 @@
       "js_exception": "W rozszerzeniu wystąpił błąd."
     },
     "torrent": {
-      "invalid_cache_key": "Nieprawidłowy wpis pamięci podręcznej.",
-      "cache_entry_in_use": "Ten torrent jest obecnie odtwarzany i nie można go usunąć.",
-      "cache_entry_not_found": "Ten wpis pamięci podręcznej już nie istnieje.",
-      "cache_delete_failed": "Nie udało się usunąć zapisanych plików.",
-      "cache_scan_failed": "Nie udało się odczytać pamięci podręcznej torrentów.",
       "add_failed": "Nie udało się dodać torrenta.",
       "add_failed_no_handle": "Torrent został dodany, ale nie udało się go otworzyć.",
       "concurrency_limit_reached": "Zbyt wiele torrentów jest strumieniowanych jednocześnie.",
-      "disk_check_failed": "Nie udało się sprawdzić wolnego miejsca na dysku.",
       "episode_not_in_torrent": "Tego odcinka nie ma w torrencie.",
       "init_timeout": "Uruchamianie torrenta trwało zbyt długo.",
       "insufficient_disk_space": "Za mało miejsca na dysku dla tego torrenta.",
@@ -1773,6 +1770,14 @@
       "metadata_resolve_failed": "Nie udało się odczytać metadanych torrenta.",
       "metadata_timeout": "Przekroczono czas oczekiwania na metadane torrenta.",
       "session_init_failed": "Nie udało się uruchomić klienta torrent."
+    },
+    "storage": {
+      "invalid_cache_key": "Nieprawidłowy wpis pamięci podręcznej.",
+      "cache_entry_in_use": "Ten torrent jest obecnie odtwarzany i nie można go usunąć.",
+      "cache_entry_not_found": "Ten wpis pamięci podręcznej już nie istnieje.",
+      "cache_delete_failed": "Nie udało się usunąć zapisanych plików.",
+      "cache_scan_failed": "Nie udało się odczytać pamięci podręcznej torrentów.",
+      "disk_check_failed": "Nie udało się sprawdzić wolnego miejsca na dysku."
     },
     "generic": "Coś poszło nie tak",
     "enrichment": {

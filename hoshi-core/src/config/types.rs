@@ -27,6 +27,8 @@ pub struct UserConfig {
     #[serde(default)]
     pub torrent: TorrentConfig,
     #[serde(default)]
+    pub storage: StorageConfig,
+    #[serde(default)]
     pub views: ViewsConfig,
 }
 
@@ -560,13 +562,10 @@ pub struct TorrentConfig {
     pub exclude_keywords: Vec<String>,
     pub require_batch: Option<bool>,
     pub fallback_to_manual: bool,
-    pub max_disk_usage_bytes: u64,
-    pub finished_file_ttl_seconds: u64,
     pub max_concurrent_torrents: usize,
     pub download_rate_limit_kbps: Option<u32>,
     pub upload_rate_limit_kbps: Option<u32>,
     pub stop_seeding_on_playback_end: bool,
-    pub min_free_disk_space_bytes: u64,
 }
 
 impl Default for TorrentConfig {
@@ -581,13 +580,31 @@ impl Default for TorrentConfig {
             exclude_keywords: vec![],
             require_batch: None,
             fallback_to_manual: true,
-            max_disk_usage_bytes: 10 * 1024 * 1024 * 1024,
-            finished_file_ttl_seconds: 6 * 60 * 60,
             max_concurrent_torrents: 1,
             download_rate_limit_kbps: None,
             upload_rate_limit_kbps: None,
             stop_seeding_on_playback_end: true,
-            min_free_disk_space_bytes: 2 * 1024 * 1024 * 1024,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct StorageConfig {
+    /// Past this, the least recently used cache entries are deleted.
+    pub max_cache_bytes: u64,
+    /// How long cached files stay after their last use. 0 = don't keep them.
+    pub cache_ttl_seconds: u64,
+    /// Nothing starts downloading with less free space than this.
+    pub min_free_bytes: u64,
+}
+
+impl Default for StorageConfig {
+    fn default() -> Self {
+        Self {
+            max_cache_bytes: 10 * 1024 * 1024 * 1024,
+            cache_ttl_seconds: 3 * 24 * 60 * 60,
+            min_free_bytes: 2 * 1024 * 1024 * 1024,
         }
     }
 }

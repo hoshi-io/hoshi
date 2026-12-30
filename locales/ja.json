@@ -826,6 +826,7 @@
     "tracking": "トラッキング",
     "extensions": "拡張機能",
     "torrent": "トレント",
+    "storage": "ストレージ",
     "changes_updated": "変更を更新しました！",
     "cancel": "キャンセル",
     "readers": "リーダー",
@@ -1141,10 +1142,9 @@
       "btn_clear_ui": "クリア"
     },
     "torrent_section": {
-      "torrent_desc": "トレントの選択方法、使用する帯域幅、ダウンロードしたファイルの保持期間を設定します。",
+      "torrent_desc": "トレントの選択方法と使用する帯域幅を設定します。",
       "tab_selection": "選択",
       "tab_network": "ネットワーク",
-      "tab_storage": "ストレージ",
       "auto_select": "トレントを自動選択",
       "auto_select_desc": "以下の設定を使用して、エピソードに最適なトレントを自動的に選択します。",
       "preferred_groups": "優先リリースグループ",
@@ -1175,7 +1175,10 @@
       "max_concurrent": "同時実行トレントの最大数",
       "max_concurrent_desc": "同時にアクティブにできるトレント数。エピソード切り替えが正常に動作するよう、常に最低2つまで許可されます。",
       "stop_seeding": "再生終了時にシードを停止",
-      "stop_seeding_desc": "オフにすると、視聴を停止した後もキャッシュファイルの有効期限が切れるまでトレントの共有を続けます。",
+      "stop_seeding_desc": "オフにすると、視聴を停止した後もキャッシュファイルの有効期限が切れるまでトレントの共有を続けます。"
+    },
+    "storage_section": {
+      "storage_desc": "Hoshi がこのデバイスに保存するデータと、使用できる容量を管理します。",
       "max_disk_usage": "最大キャッシュサイズ",
       "max_disk_usage_desc": "キャッシュがこのサイズを超えると、最後に視聴してから最も時間が経過したトレントが削除されます。",
       "min_free_disk": "最小空きディスク容量",
@@ -1757,15 +1760,9 @@
       "js_exception": "拡張機能でエラーが発生しました。"
     },
     "torrent": {
-      "invalid_cache_key": "無効なキャッシュエントリです。",
-      "cache_entry_in_use": "このトレントは再生中のため削除できません。",
-      "cache_entry_not_found": "このキャッシュエントリは存在しません。",
-      "cache_delete_failed": "キャッシュファイルを削除できませんでした。",
-      "cache_scan_failed": "トレントキャッシュを読み込めませんでした。",
       "add_failed": "トレントを追加できませんでした。",
       "add_failed_no_handle": "トレントは追加されましたが、開けませんでした。",
       "concurrency_limit_reached": "同時にストリーミングしているトレントが多すぎます。",
-      "disk_check_failed": "空きディスク容量を確認できませんでした。",
       "episode_not_in_torrent": "このエピソードはトレントに含まれていません。",
       "init_timeout": "トレントの開始に時間がかかりすぎました。",
       "insufficient_disk_space": "このトレントに必要なディスク容量が不足しています。",
@@ -1773,6 +1770,14 @@
       "metadata_resolve_failed": "トレントのメタデータを読み取れませんでした。",
       "metadata_timeout": "トレントのメタデータの待機がタイムアウトしました。",
       "session_init_failed": "トレントクライアントを起動できませんでした。"
+    },
+    "storage": {
+      "invalid_cache_key": "無効なキャッシュエントリです。",
+      "cache_entry_in_use": "このトレントは再生中のため削除できません。",
+      "cache_entry_not_found": "このキャッシュエントリは存在しません。",
+      "cache_delete_failed": "キャッシュファイルを削除できませんでした。",
+      "cache_scan_failed": "トレントキャッシュを読み込めませんでした。",
+      "disk_check_failed": "空きディスク容量を確認できませんでした。"
     },
     "generic": "問題が発生しました",
     "enrichment": {

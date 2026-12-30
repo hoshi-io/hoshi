@@ -826,6 +826,7 @@
     "tracking": "Tracking",
     "extensions": "Mga Extension",
     "torrent": "Torrent",
+    "storage": "Storage",
     "changes_updated": "Matagumpay na na-update ang mga pagbabago!",
     "cancel": "I-cancel",
     "readers": "Mga Reader",
@@ -1141,10 +1142,9 @@
       "btn_clear_ui": "I-clear"
     },
     "torrent_section": {
-      "torrent_desc": "Piliin kung paano pumipili ng torrent, gaano karaming bandwidth ang ginagamit nito, at gaano katagal itinatago ang mga na-download na file.",
+      "torrent_desc": "Piliin kung paano pumipili ng torrent at gaano karaming bandwidth ang ginagamit nito.",
       "tab_selection": "Pagpili",
       "tab_network": "Network",
-      "tab_storage": "Storage",
       "auto_select": "Awtomatikong pumili ng torrent",
       "auto_select_desc": "Awtomatikong piliin ang pinakamahusay na torrent para sa isang episode gamit ang mga preference sa ibaba.",
       "preferred_groups": "Mga gustong release group",
@@ -1175,7 +1175,10 @@
       "max_concurrent": "Pinakamataas na sabay-sabay na torrent",
       "max_concurrent_desc": "Bilang ng torrent na maaaring maging aktibo nang sabay-sabay. Palaging pinapayagan ang hindi bababa sa 2 para gumana ang pagpapalit ng episode.",
       "stop_seeding": "Itigil ang pag-seed kapag natapos ang playback",
-      "stop_seeding_desc": "I-off para patuloy na maibahagi ang torrent pagkatapos mong tumigil sa panonood, hanggang sa mag-expire ang mga naka-cache na file.",
+      "stop_seeding_desc": "I-off para patuloy na maibahagi ang torrent pagkatapos mong tumigil sa panonood, hanggang sa mag-expire ang mga naka-cache na file."
+    },
+    "storage_section": {
+      "storage_desc": "Kung ano ang itinatago ng Hoshi sa device na ito at gaano kalaking espasyo ang puwede nitong gamitin.",
       "max_disk_usage": "Pinakamataas na laki ng cache",
       "max_disk_usage_desc": "Kapag lumampas dito ang cache, tatanggalin ang mga torrent na pinakamatagal nang hindi napapanood.",
       "min_free_disk": "Minimum na libreng disk space",
@@ -1757,15 +1760,9 @@
       "js_exception": "Nagkaroon ng error ang extension."
     },
     "torrent": {
-      "invalid_cache_key": "Di-wastong cache entry.",
-      "cache_entry_in_use": "Kasalukuyang pinapatugtog ang torrent na ito at hindi ito maaaring tanggalin.",
-      "cache_entry_not_found": "Hindi na umiiral ang cache entry na ito.",
-      "cache_delete_failed": "Hindi matanggal ang mga naka-cache na file.",
-      "cache_scan_failed": "Hindi mabasa ang torrent cache.",
       "add_failed": "Hindi maidagdag ang torrent.",
       "add_failed_no_handle": "Naidagdag ang torrent pero hindi ito mabuksan.",
       "concurrency_limit_reached": "Masyadong maraming torrent ang sabay na nag-i-stream.",
-      "disk_check_failed": "Hindi masuri ang available na disk space.",
       "episode_not_in_torrent": "Wala sa torrent ang episode na ito.",
       "init_timeout": "Masyadong natagalan bago nagsimula ang torrent.",
       "insufficient_disk_space": "Kulang ang disk space para sa torrent na ito.",
@@ -1773,6 +1770,14 @@
       "metadata_resolve_failed": "Hindi mabasa ang metadata ng torrent.",
       "metadata_timeout": "Nag-time out habang hinihintay ang metadata ng torrent.",
       "session_init_failed": "Hindi masimulan ang torrent client."
+    },
+    "storage": {
+      "invalid_cache_key": "Di-wastong cache entry.",
+      "cache_entry_in_use": "Kasalukuyang pinapatugtog ang torrent na ito at hindi ito maaaring tanggalin.",
+      "cache_entry_not_found": "Hindi na umiiral ang cache entry na ito.",
+      "cache_delete_failed": "Hindi matanggal ang mga naka-cache na file.",
+      "cache_scan_failed": "Hindi mabasa ang torrent cache.",
+      "disk_check_failed": "Hindi masuri ang available na disk space."
     },
     "generic": "May nangyaring mali",
     "enrichment": {

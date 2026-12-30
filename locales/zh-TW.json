@@ -826,6 +826,7 @@
     "tracking": "追蹤",
     "extensions": "擴充功能",
     "torrent": "Torrent",
+    "storage": "儲存空間",
     "changes_updated": "更改已成功更新！",
     "cancel": "取消",
     "readers": "閱讀器",
@@ -1141,10 +1142,9 @@
       "btn_clear_ui": "清除"
     },
     "torrent_section": {
-      "torrent_desc": "選擇 Torrent 的挑選方式、頻寬使用量，以及下載檔案的保留時間。",
+      "torrent_desc": "選擇 Torrent 的挑選方式與頻寬使用量。",
       "tab_selection": "選擇",
       "tab_network": "網路",
-      "tab_storage": "儲存空間",
       "auto_select": "自動選擇 Torrent",
       "auto_select_desc": "根據以下偏好設定，自動為單集選擇最佳 Torrent。",
       "preferred_groups": "偏好發布組",
@@ -1175,7 +1175,10 @@
       "max_concurrent": "最大同時 Torrent 數",
       "max_concurrent_desc": "可同時啟用的 Torrent 數量。至少始終允許 2 個，以確保切換集數正常運作。",
       "stop_seeding": "播放結束時停止做種",
-      "stop_seeding_desc": "關閉後，即使停止觀看，也會繼續分享 Torrent，直到快取檔案過期。",
+      "stop_seeding_desc": "關閉後，即使停止觀看，也會繼續分享 Torrent，直到快取檔案過期。"
+    },
+    "storage_section": {
+      "storage_desc": "Hoshi 在此裝置上保存的內容以及可使用的空間。",
       "max_disk_usage": "最大快取大小",
       "max_disk_usage_desc": "快取超過此大小時，會刪除最近觀看時間最久的 Torrent。",
       "min_free_disk": "最少可用磁碟空間",
@@ -1757,15 +1760,9 @@
       "js_exception": "擴充功能發生錯誤。"
     },
     "torrent": {
-      "invalid_cache_key": "無效的快取項目。",
-      "cache_entry_in_use": "此 Torrent 正在播放，無法刪除。",
-      "cache_entry_not_found": "此快取項目已不存在。",
-      "cache_delete_failed": "無法刪除快取檔案。",
-      "cache_scan_failed": "無法讀取 Torrent 快取。",
       "add_failed": "無法新增種子。",
       "add_failed_no_handle": "種子已新增但無法開啟。",
       "concurrency_limit_reached": "同時串流的種子過多。",
-      "disk_check_failed": "無法檢查可用磁碟空間。",
       "episode_not_in_torrent": "種子中沒有這一集。",
       "init_timeout": "種子啟動時間過長。",
       "insufficient_disk_space": "磁碟空間不足，無法下載此種子。",
@@ -1773,6 +1770,14 @@
       "metadata_resolve_failed": "無法讀取種子的中繼資料。",
       "metadata_timeout": "等待種子中繼資料逾時。",
       "session_init_failed": "無法啟動種子用戶端。"
+    },
+    "storage": {
+      "invalid_cache_key": "無效的快取項目。",
+      "cache_entry_in_use": "此 Torrent 正在播放，無法刪除。",
+      "cache_entry_not_found": "此快取項目已不存在。",
+      "cache_delete_failed": "無法刪除快取檔案。",
+      "cache_scan_failed": "無法讀取 Torrent 快取。",
+      "disk_check_failed": "無法檢查可用磁碟空間。"
     },
     "generic": "發生了一些問題",
     "enrichment": {

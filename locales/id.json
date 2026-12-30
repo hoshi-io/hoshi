@@ -826,6 +826,7 @@
     "tracking": "Pelacakan",
     "extensions": "Ekstensi",
     "torrent": "Torrent",
+    "storage": "Penyimpanan",
     "changes_updated": "Perubahan berhasil diperbarui!",
     "cancel": "Batal",
     "readers": "Pembaca",
@@ -1141,10 +1142,9 @@
       "btn_clear_ui": "Bersihkan"
     },
     "torrent_section": {
-      "torrent_desc": "Pilih bagaimana torrent dipilih, berapa banyak bandwidth yang digunakan, dan berapa lama file yang diunduh disimpan.",
+      "torrent_desc": "Pilih bagaimana torrent dipilih dan berapa banyak bandwidth yang digunakan.",
       "tab_selection": "Pemilihan",
       "tab_network": "Jaringan",
-      "tab_storage": "Penyimpanan",
       "auto_select": "Pilih torrent otomatis",
       "auto_select_desc": "Secara otomatis memilih torrent terbaik untuk sebuah episode berdasarkan preferensi di bawah.",
       "preferred_groups": "Grup rilis pilihan",
@@ -1175,7 +1175,10 @@
       "max_concurrent": "Jumlah torrent simultan maksimum",
       "max_concurrent_desc": "Jumlah torrent yang dapat aktif sekaligus. Setidaknya 2 selalu diizinkan agar perpindahan episode tetap berfungsi.",
       "stop_seeding": "Hentikan seeding saat pemutaran berakhir",
-      "stop_seeding_desc": "Matikan untuk terus membagikan torrent setelah berhenti menonton, hingga file yang di-cache kedaluwarsa.",
+      "stop_seeding_desc": "Matikan untuk terus membagikan torrent setelah berhenti menonton, hingga file yang di-cache kedaluwarsa."
+    },
+    "storage_section": {
+      "storage_desc": "Apa yang disimpan Hoshi di perangkat ini dan berapa banyak ruang yang boleh digunakan.",
       "max_disk_usage": "Ukuran cache maksimum",
       "max_disk_usage_desc": "Saat cache melebihi ukuran ini, torrent yang paling lama tidak ditonton akan dihapus.",
       "min_free_disk": "Ruang disk kosong minimum",
@@ -1757,15 +1760,9 @@
       "js_exception": "Ekstensi mengalami kesalahan."
     },
     "torrent": {
-      "invalid_cache_key": "Entri cache tidak valid.",
-      "cache_entry_in_use": "Torrent ini sedang diputar dan tidak dapat dihapus.",
-      "cache_entry_not_found": "Entri cache ini sudah tidak ada.",
-      "cache_delete_failed": "Tidak dapat menghapus file yang di-cache.",
-      "cache_scan_failed": "Tidak dapat membaca cache torrent.",
       "add_failed": "Torrent tidak dapat ditambahkan.",
       "add_failed_no_handle": "Torrent sudah ditambahkan tetapi tidak dapat dibuka.",
       "concurrency_limit_reached": "Terlalu banyak torrent yang di-stream sekaligus.",
-      "disk_check_failed": "Ruang disk yang tersedia tidak dapat diperiksa.",
       "episode_not_in_torrent": "Episode ini tidak ada di torrent.",
       "init_timeout": "Torrent terlalu lama untuk dimulai.",
       "insufficient_disk_space": "Ruang disk tidak cukup untuk torrent ini.",
@@ -1773,6 +1770,14 @@
       "metadata_resolve_failed": "Metadata torrent tidak dapat dibaca.",
       "metadata_timeout": "Waktu habis saat menunggu metadata torrent.",
       "session_init_failed": "Klien torrent tidak dapat dimulai."
+    },
+    "storage": {
+      "invalid_cache_key": "Entri cache tidak valid.",
+      "cache_entry_in_use": "Torrent ini sedang diputar dan tidak dapat dihapus.",
+      "cache_entry_not_found": "Entri cache ini sudah tidak ada.",
+      "cache_delete_failed": "Tidak dapat menghapus file yang di-cache.",
+      "cache_scan_failed": "Tidak dapat membaca cache torrent.",
+      "disk_check_failed": "Ruang disk yang tersedia tidak dapat diperiksa."
     },
     "generic": "Terjadi kesalahan",
     "enrichment": {

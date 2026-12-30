@@ -3,7 +3,7 @@ use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use dashmap::DashMap;
 use librqbit::api::TorrentIdOrHash;
@@ -11,19 +11,19 @@ use librqbit::AddTorrentResponse;
 use tokio::sync::{Mutex, Notify, RwLock};
 use tracing::{info, warn};
 
-use crate::config::types::TorrentConfig;
+use crate::config::types::{StorageConfig, TorrentConfig, UserConfig};
 use crate::core_err;
 use crate::error::{CoreError, CoreResult};
+use crate::storage::cache::{self, CachedDir};
+use crate::storage::disk;
+use crate::storage::types::{CacheClearResult, CacheEntry, CacheEntryState, CacheFile, CacheStats};
 use crate::torrent::parser::files::{is_pack, select_file, select_file_in_pack, TorrentFile};
 use crate::torrent::parser::matcher::TargetDescriptor;
-use crate::torrent::types::{
-    CacheEntryState, Lingering, StreamSession, TorrentCacheClearResult, TorrentCacheEntry,
-    TorrentCacheFile, TorrentLiveStats, TorrentStorageStats,
-};
+use crate::torrent::types::{Lingering, StreamSession, TorrentLiveStats};
+
 const METADATA_TIMEOUT: Duration = Duration::from_secs(45);
 const INIT_TIMEOUT: Duration = Duration::from_secs(60);
 const REAP_INTERVAL: Duration = Duration::from_secs(60);
-const LAST_PLAYED_MARKER: &str = ".last_played";
 /// How much of the next episode to fetch ahead: enough for mpv to open it and
 /// play the first seconds, plus the tail where MKV/MP4 keep their index.
 const PREFETCH_HEAD: u64 = 32 * 1024 * 1024;
@@ -46,6 +46,7 @@ impl std::panic::RefUnwindSafe for TorrentHandle {}
 struct Inner {
     data_dir: PathBuf,
     config: RwLock<TorrentConfig>,
+    limits: RwLock<StorageConfig>,
     /// False until a real user config has been pushed in. The reaper
     /// refuses to delete anything while this is false.
     config_synced: AtomicBool,
@@ -65,6 +66,7 @@ impl TorrentHandle {
         Self(Arc::new(Inner {
             data_dir,
             config: RwLock::new(TorrentConfig::default()),
+            limits: RwLock::new(StorageConfig::default()),
             config_synced: AtomicBool::new(false),
             session: tokio::sync::OnceCell::new(),
             rt: tokio::runtime::Handle::current(),
@@ -95,15 +97,16 @@ impl TorrentHandle {
         })
     }
 
-    pub async fn update_config(&self, config: TorrentConfig) {
+    pub async fn update_config(&self, config: &UserConfig) {
         if let Some(session) = self.0.session.get() {
-            Self::apply_limits(session, &config);
+            Self::apply_rate_limits(session, &config.torrent);
         }
-        *self.0.config.write().await = config;
+        *self.0.config.write().await = config.torrent.clone();
+        *self.0.limits.write().await = config.storage.clone();
         self.0.config_synced.store(true, Ordering::Release);
     }
 
-    fn apply_limits(session: &librqbit::Session, config: &TorrentConfig) {
+    fn apply_rate_limits(session: &librqbit::Session, config: &TorrentConfig) {
         let to_bps = |kib: Option<u32>| kib.and_then(|k| NonZeroU32::new(k.saturating_mul(1024)));
         session.ratelimits.set_download_bps(to_bps(config.download_rate_limit_kbps));
         session.ratelimits.set_upload_bps(to_bps(config.upload_rate_limit_kbps));
@@ -126,7 +129,7 @@ impl TorrentHandle {
             let session = librqbit::Session::new_with_opts(self.0.data_dir.clone(), opts)
                 .await
                 .map_err(|e| core_err!(Internal, "error.torrent.session_init_failed", e))?;
-            Self::apply_limits(&session, &*self.0.config.read().await);
+            Self::apply_rate_limits(&session, &*self.0.config.read().await);
             Ok::<_, CoreError>(session)
         }).await
     }
@@ -153,9 +156,7 @@ impl TorrentHandle {
 
         self.reap_inner(Some(&dir)).await;
 
-        let free_space = fs2::available_space(&self.0.data_dir)
-            .map_err(|e| core_err!(Internal, "error.torrent.disk_check_failed", e))?;
-        if free_space < config.min_free_disk_space_bytes {
+        if disk::free_space(&self.0.data_dir)? < self.0.limits.read().await.min_free_bytes {
             return Err(core_err!(BadRequest, "error.torrent.insufficient_disk_space"));
         }
 
@@ -333,16 +334,14 @@ impl TorrentHandle {
             return Ok(());
         }
 
-        let config = self.0.config.read().await.clone();
-        let delete_files = config.finished_file_ttl_seconds == 0;
+        let stop_seeding = self.0.config.read().await.stop_seeding_on_playback_end;
+        let delete_files = self.0.limits.read().await.cache_ttl_seconds == 0;
 
         if !delete_files {
-            // Last-played marker: the reaper's LRU signal.
-            let marker = self.0.data_dir.join(&s.dir).join(LAST_PLAYED_MARKER);
-            let _ = tokio::fs::write(marker, b"").await;
+            cache::mark_used(&self.0.data_dir.join(&s.dir)).await;
         }
 
-        if config.stop_seeding_on_playback_end || delete_files {
+        if stop_seeding || delete_files {
             self.release_torrent(s.torrent_id, delete_files).await;
         } else {
             self.0.lingering.insert(
@@ -378,8 +377,8 @@ impl TorrentHandle {
         if !self.0.config_synced.load(Ordering::Acquire) {
             return; // never delete user data based on default settings
         }
-        let config = self.0.config.read().await.clone();
-        let ttl = Duration::from_secs(config.finished_file_ttl_seconds);
+        let limits = self.0.limits.read().await.clone();
+        let ttl = Duration::from_secs(limits.cache_ttl_seconds);
 
         let expired: Vec<usize> = self.0.lingering.iter()
             .filter(|l| l.value().since.elapsed() >= ttl)
@@ -396,8 +395,11 @@ impl TorrentHandle {
         protected.extend(extra_protected.map(str::to_owned));
 
         let root = self.0.data_dir.clone();
-        let cap = config.max_disk_usage_bytes;
-        if let Err(e) = tokio::task::spawn_blocking(move || evict_cache(&root, &protected, ttl, cap)).await {
+        let evict = move || {
+            let entries = cache::scan(&root, false, is_cache_dir_name);
+            cache::evict(entries, &protected, ttl, limits.max_cache_bytes);
+        };
+        if let Err(e) = tokio::task::spawn_blocking(evict).await {
             warn!(error = ?e, "torrent cache eviction task failed");
         }
     }
@@ -432,46 +434,29 @@ impl TorrentHandle {
         }
     }
 
-    async fn scan(&self, with_files: bool) -> CoreResult<Vec<ScannedEntry>> {
+    async fn scan(&self, with_files: bool) -> CoreResult<Vec<CachedDir>> {
         let root = self.0.data_dir.clone();
-        tokio::task::spawn_blocking(move || scan_cache(&root, with_files))
+        tokio::task::spawn_blocking(move || cache::scan(&root, with_files, is_cache_dir_name))
             .await
-            .map_err(|e| core_err!(Internal, "error.torrent.cache_scan_failed", e))
+            .map_err(|e| core_err!(Internal, "error.storage.cache_scan_failed", e))
     }
 
-    pub async fn storage_stats(&self) -> CoreResult<TorrentStorageStats> {
-        let _ = tokio::fs::create_dir_all(&self.0.data_dir).await;
-
+    pub async fn cache_stats(&self) -> CoreResult<CacheStats> {
         let scanned = self.scan(false).await?;
-        let active = self.active_dirs();
-        let seeding = self.lingering_dirs();
-
-        let free_bytes = fs2::available_space(&self.0.data_dir)
-            .map_err(|e| core_err!(Internal, "error.torrent.disk_check_failed", e))?;
-        let total_disk_bytes = fs2::total_space(&self.0.data_dir)
-            .map_err(|e| core_err!(Internal, "error.torrent.disk_check_failed", e))?;
-
-        Ok(TorrentStorageStats {
+        Ok(CacheStats {
             used_bytes: scanned.iter().map(|e| e.size).sum(),
-            free_bytes,
-            total_disk_bytes,
             entry_count: scanned.len(),
-            active_count: scanned.iter().filter(|e| active.contains(&e.key)).count(),
-            seeding_count: scanned
-                .iter()
-                .filter(|e| !active.contains(&e.key) && seeding.contains(&e.key))
-                .count(),
         })
     }
 
-    pub async fn list_cache(&self) -> CoreResult<Vec<TorrentCacheEntry>> {
+    pub async fn list_cache(&self) -> CoreResult<Vec<CacheEntry>> {
         let scanned = self.scan(true).await?;
         let active = self.active_dirs();
         let seeding = self.lingering_dirs();
 
         Ok(scanned
             .into_iter()
-            .map(|e| TorrentCacheEntry {
+            .map(|e| CacheEntry {
                 state: Self::state_of(&e.key, &active, &seeding),
                 name: display_name(&e.key, &e.files),
                 size_bytes: e.size,
@@ -491,26 +476,26 @@ impl TorrentHandle {
         // `key` becomes a path component, so it must be a bare info-hash.
         let key = key.to_ascii_lowercase();
         if !is_cache_dir_name(&key) {
-            return Err(core_err!(BadRequest, "error.torrent.invalid_cache_key"));
+            return Err(core_err!(BadRequest, "error.storage.invalid_cache_key"));
         }
 
         let _gate = self.0.gate.lock().await;
 
         if self.active_dirs().contains(&key) {
-            return Err(core_err!(BadRequest, "error.torrent.cache_entry_in_use"));
+            return Err(core_err!(BadRequest, "error.storage.cache_entry_in_use"));
         }
 
         let path = self.0.data_dir.join(&key);
         if !path.is_dir() {
-            return Err(core_err!(BadRequest, "error.torrent.cache_entry_not_found"));
+            return Err(core_err!(BadRequest, "error.storage.cache_entry_not_found"));
         }
 
         // Measure first: releasing a seeding torrent may already remove files.
         let size = {
             let p = path.clone();
-            tokio::task::spawn_blocking(move || dir_stats(&p).0)
+            tokio::task::spawn_blocking(move || disk::dir_stats(&p).0)
                 .await
-                .map_err(|e| core_err!(Internal, "error.torrent.cache_scan_failed", e))?
+                .map_err(|e| core_err!(Internal, "error.storage.cache_scan_failed", e))?
         };
 
         let seeding_ids: Vec<usize> = self.0.lingering.iter()
@@ -521,16 +506,16 @@ impl TorrentHandle {
             self.release_torrent(id, true).await;
         }
 
-        tokio::task::spawn_blocking(move || remove_cache_dir(&path))
+        tokio::task::spawn_blocking(move || disk::remove_dir(&path))
             .await
-            .map_err(|e| core_err!(Internal, "error.torrent.cache_delete_failed", e))?
-            .map_err(|e| core_err!(Internal, "error.torrent.cache_delete_failed", e))?;
+            .map_err(|e| core_err!(Internal, "error.storage.cache_delete_failed", e))?
+            .map_err(|e| core_err!(Internal, "error.storage.cache_delete_failed", e))?;
 
         info!(dir = %key, bytes = size, "deleted torrent cache entry");
         Ok(size)
     }
 
-    pub async fn clear_cache(&self) -> CoreResult<TorrentCacheClearResult> {
+    pub async fn clear_cache(&self) -> CoreResult<CacheClearResult> {
         let _gate = self.0.gate.lock().await;
 
         let active = self.active_dirs();
@@ -545,28 +530,9 @@ impl TorrentHandle {
             }
         }
 
-        tokio::task::spawn_blocking(move || {
-            let mut result = TorrentCacheClearResult { removed: 0, skipped: 0, freed_bytes: 0 };
-            for e in scanned {
-                if active.contains(&e.key) {
-                    result.skipped += 1;
-                    continue;
-                }
-                match remove_cache_dir(&e.path) {
-                    Ok(()) => {
-                        result.removed += 1;
-                        result.freed_bytes += e.size;
-                    }
-                    Err(err) => {
-                        warn!(dir = %e.key, error = ?err, "failed to clear torrent cache entry");
-                        result.skipped += 1;
-                    }
-                }
-            }
-            result
-        })
+        tokio::task::spawn_blocking(move || cache::clear(scanned, &active))
             .await
-            .map_err(|e| core_err!(Internal, "error.torrent.cache_delete_failed", e))
+            .map_err(|e| core_err!(Internal, "error.storage.cache_delete_failed", e))
     }
 }
 
@@ -588,139 +554,9 @@ fn is_cache_dir_name(name: &str) -> bool {
     (name.len() == 40 || name.len() == 32) && name.bytes().all(|b| b.is_ascii_alphanumeric())
 }
 
-struct CacheEntry {
-    name: String,
-    path: PathBuf,
-    size: u64,
-    last_used: SystemTime,
-}
-
-/// Blocking. Deletes expired entries and, oldest first, enough others to get
-/// under `cap`. Protected entries are never touched but count toward the total.
-fn evict_cache(root: &Path, protected: &HashSet<String>, ttl: Duration, cap: u64) {
-    let Ok(read_dir) = std::fs::read_dir(root) else { return };
-
-    let mut entries: Vec<CacheEntry> = read_dir
-        .flatten()
-        .filter_map(|e| {
-            let name = e.file_name().to_string_lossy().into_owned();
-            let path = e.path();
-            (is_cache_dir_name(&name) && path.is_dir()).then(|| {
-                let (size, last_used) = dir_stats(&path);
-                CacheEntry { name, path, size, last_used }
-            })
-        })
-        .collect();
-
-    let mut total: u64 = entries.iter().map(|e| e.size).sum();
-    entries.sort_by_key(|e| e.last_used);
-    let now = SystemTime::now();
-
-    for e in entries {
-        if protected.contains(&e.name) {
-            continue;
-        }
-        let expired = now.duration_since(e.last_used).map_or(false, |age| age >= ttl);
-        if !expired && total <= cap {
-            continue;
-        }
-        match std::fs::remove_dir_all(&e.path) {
-            Ok(()) => {
-                total = total.saturating_sub(e.size);
-                info!(dir = %e.name, bytes = e.size, "evicted torrent cache entry");
-            }
-            Err(err) => warn!(dir = %e.name, error = ?err, "failed to evict torrent cache entry"),
-        }
-    }
-}
-
-/// (total bytes, newest mtime) for a directory tree. Symlinks aren't followed.
-fn dir_stats(path: &Path) -> (u64, SystemTime) {
-    let mut size = 0u64;
-    let mut newest = SystemTime::UNIX_EPOCH;
-    let mut stack = vec![path.to_path_buf()];
-
-    while let Some(dir) = stack.pop() {
-        let Ok(rd) = std::fs::read_dir(&dir) else { continue };
-        for entry in rd.flatten() {
-            let Ok(meta) = entry.metadata() else { continue };
-            if let Ok(m) = meta.modified() {
-                newest = newest.max(m);
-            }
-            if meta.is_dir() {
-                stack.push(entry.path());
-            } else {
-                size += meta.len();
-            }
-        }
-    }
-
-    // Count the folder's own mtime so empty folders still age out.
-    if let Ok(m) = std::fs::metadata(path).and_then(|m| m.modified()) {
-        newest = newest.max(m);
-    }
-    (size, newest)
-}
-
-struct ScannedEntry {
-    key: String,
-    path: PathBuf,
-    size: u64,
-    last_used: SystemTime,
-    files: Vec<TorrentCacheFile>,
-}
-
-fn scan_cache(root: &Path, with_files: bool) -> Vec<ScannedEntry> {
-    let Ok(read_dir) = std::fs::read_dir(root) else { return Vec::new() };
-    read_dir
-        .flatten()
-        .filter_map(|e| {
-            let key = e.file_name().to_string_lossy().into_owned();
-            let path = e.path();
-            if !is_cache_dir_name(&key) || !path.is_dir() {
-                return None;
-            }
-            let (size, last_used) = dir_stats(&path);
-            let files = if with_files { dir_files(&path) } else { Vec::new() };
-            Some(ScannedEntry { key, path, size, last_used, files })
-        })
-        .collect()
-}
-
-fn dir_files(root: &Path) -> Vec<TorrentCacheFile> {
-    let mut out = Vec::new();
-    let mut stack = vec![root.to_path_buf()];
-
-    while let Some(dir) = stack.pop() {
-        let Ok(rd) = std::fs::read_dir(&dir) else { continue };
-        for entry in rd.flatten() {
-            let Ok(meta) = entry.metadata() else { continue };
-            let path = entry.path();
-            if meta.is_dir() {
-                stack.push(path);
-                continue;
-            }
-            if !meta.is_file() {
-                continue;
-            }
-            let Ok(rel) = path.strip_prefix(root) else { continue };
-            if rel == Path::new(LAST_PLAYED_MARKER) {
-                continue;
-            }
-            out.push(TorrentCacheFile {
-                path: rel.to_string_lossy().replace('\\', "/"),
-                size: meta.len(),
-            });
-        }
-    }
-
-    out.sort_by(|a, b| a.path.cmp(&b.path));
-    out
-}
-
 /// Batch torrents: their shared top folder. Otherwise: the largest file's name.
-fn display_name(key: &str, files: &[TorrentCacheFile]) -> String {
-    let top = |f: &TorrentCacheFile| f.path.split_once('/').map(|(d, _)| d.to_owned());
+fn display_name(key: &str, files: &[CacheFile]) -> String {
+    let top = |f: &CacheFile| f.path.split_once('/').map(|(d, _)| d.to_owned());
 
     if files.len() > 1 {
         if let Some(root) = files.first().and_then(top) {
@@ -737,12 +573,6 @@ fn display_name(key: &str, files: &[TorrentCacheFile]) -> String {
         .unwrap_or_else(|| key.to_owned())
 }
 
-fn remove_cache_dir(path: &Path) -> std::io::Result<()> {
-    match std::fs::remove_dir_all(path) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        other => other,
-    }
-}
 fn torrent_files(torrent: &librqbit::ManagedTorrent) -> CoreResult<Vec<TorrentFile>> {
     torrent
         .with_metadata(|m| {

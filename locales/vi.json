@@ -826,6 +826,7 @@
     "tracking": "Theo dõi",
     "extensions": "Tiện ích",
     "torrent": "Torrent",
+    "storage": "Lưu trữ",
     "changes_updated": "Cập nhật thay đổi thành công!",
     "cancel": "Hủy",
     "readers": "Trình đọc",
@@ -1141,10 +1142,9 @@
       "btn_clear_ui": "Xóa sạch"
     },
     "torrent_section": {
-      "torrent_desc": "Chọn cách torrent được chọn, mức băng thông sử dụng và thời gian lưu các tệp đã tải xuống.",
+      "torrent_desc": "Chọn cách torrent được chọn và mức băng thông sử dụng.",
       "tab_selection": "Lựa chọn",
       "tab_network": "Mạng",
-      "tab_storage": "Lưu trữ",
       "auto_select": "Tự động chọn torrent",
       "auto_select_desc": "Tự động chọn torrent phù hợp nhất cho một tập dựa trên các tùy chọn bên dưới.",
       "preferred_groups": "Nhóm phát hành ưu tiên",
@@ -1175,7 +1175,10 @@
       "max_concurrent": "Số torrent đồng thời tối đa",
       "max_concurrent_desc": "Số torrent có thể hoạt động cùng lúc. Luôn cho phép ít nhất 2 để chuyển tập vẫn hoạt động.",
       "stop_seeding": "Dừng seed khi phát xong",
-      "stop_seeding_desc": "Tắt tùy chọn này để tiếp tục chia sẻ torrent sau khi dừng xem, cho đến khi các tệp trong bộ nhớ đệm hết hạn.",
+      "stop_seeding_desc": "Tắt tùy chọn này để tiếp tục chia sẻ torrent sau khi dừng xem, cho đến khi các tệp trong bộ nhớ đệm hết hạn."
+    },
+    "storage_section": {
+      "storage_desc": "Những gì Hoshi lưu trên thiết bị này và dung lượng có thể sử dụng.",
       "max_disk_usage": "Dung lượng bộ nhớ đệm tối đa",
       "max_disk_usage_desc": "Khi bộ nhớ đệm vượt quá mức này, các torrent được xem lâu nhất sẽ bị xóa.",
       "min_free_disk": "Dung lượng ổ đĩa trống tối thiểu",
@@ -1757,15 +1760,9 @@
       "js_exception": "Tiện ích gặp lỗi."
     },
     "torrent": {
-      "invalid_cache_key": "Mục bộ nhớ đệm không hợp lệ.",
-      "cache_entry_in_use": "Torrent này đang được phát và không thể xóa.",
-      "cache_entry_not_found": "Mục bộ nhớ đệm này không còn tồn tại.",
-      "cache_delete_failed": "Không thể xóa các tệp trong bộ nhớ đệm.",
-      "cache_scan_failed": "Không thể đọc bộ nhớ đệm torrent.",
       "add_failed": "Không thể thêm torrent.",
       "add_failed_no_handle": "Đã thêm torrent nhưng không thể mở.",
       "concurrency_limit_reached": "Có quá nhiều torrent đang phát cùng lúc.",
-      "disk_check_failed": "Không thể kiểm tra dung lượng đĩa còn trống.",
       "episode_not_in_torrent": "Tập này không có trong torrent.",
       "init_timeout": "Torrent mất quá nhiều thời gian để khởi động.",
       "insufficient_disk_space": "Không đủ dung lượng đĩa cho torrent này.",
@@ -1773,6 +1770,14 @@
       "metadata_resolve_failed": "Không thể đọc metadata của torrent.",
       "metadata_timeout": "Hết thời gian chờ metadata của torrent.",
       "session_init_failed": "Không thể khởi động trình tải torrent."
+    },
+    "storage": {
+      "invalid_cache_key": "Mục bộ nhớ đệm không hợp lệ.",
+      "cache_entry_in_use": "Torrent này đang được phát và không thể xóa.",
+      "cache_entry_not_found": "Mục bộ nhớ đệm này không còn tồn tại.",
+      "cache_delete_failed": "Không thể xóa các tệp trong bộ nhớ đệm.",
+      "cache_scan_failed": "Không thể đọc bộ nhớ đệm torrent.",
+      "disk_check_failed": "Không thể kiểm tra dung lượng đĩa còn trống."
     },
     "generic": "Đã xảy ra lỗi",
     "enrichment": {

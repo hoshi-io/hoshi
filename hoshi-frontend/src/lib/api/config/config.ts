@@ -5,7 +5,7 @@ import type {
     MangaConfig,
     NovelConfig,
     ContentConfig,
-    UiConfig, ExtensionsConfig, PlayerConfig, SubtitleConfig, TorrentConfig, ViewsConfig
+    UiConfig, ExtensionsConfig, PlayerConfig, SubtitleConfig, StorageConfig, TorrentConfig, ViewsConfig
 } from "@/api/config/types";
 
 export type ConfigSection = {
@@ -16,6 +16,7 @@ export type ConfigSection = {
     player?: Partial<PlayerConfig>;
     subtitles?: Partial<SubtitleConfig>;
     torrent?: Partial<TorrentConfig>;
+    storage?: Partial<StorageConfig>;
     manga?: Partial<MangaConfig>;
     novel?: Partial<NovelConfig>;
     views?: Partial<ViewsConfig>;

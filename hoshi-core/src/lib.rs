@@ -18,6 +18,7 @@ pub mod discord;
 pub mod logs;
 pub mod diagnostics;
 pub mod player;
+pub mod storage;
 pub mod torrent;
 
 use crate::error::CoreResult;
@@ -29,10 +30,11 @@ use std::time::Duration;
 use reqwest::Client;
 use tracker::provider::build_registry;
 use tracing::{info, instrument, warn};
+use crate::auth::repository::AuthRepository;
 use crate::list::sync_queue::SyncQueue;
 use crate::player::playback::PlaybackHandle;
 use crate::player::thumbnail::ThumbnailService;
-use crate::torrent::TorrentHandle;
+use crate::torrent::{TorrentHandle, TorrentService};
 use crate::tracker::sync::StartupSyncService;
 use crate::home::service::HomeLayoutService;
 use crate::content::repositories::cache::CacheRepository;
@@ -120,6 +122,12 @@ pub async fn build(
         let torrent = state.torrent.clone();
         move |mpv| torrent::mpv_protocol::register_thumb(mpv, torrent.clone())
     });
+    // Without a profile's limits the cleanup does nothing, so an unused cache would never shrink.
+    if let Ok(Some(user_id)) = AuthRepository::get_active_user(&state.pool).await {
+        if let Err(e) = TorrentService::sync_config(&state, user_id).await {
+            warn!(error = ?e, "Failed to load the profile's storage limits");
+        }
+    }
     state.torrent.spawn_reaper();
 
     HomeLayoutService::warmup(state.clone());

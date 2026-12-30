@@ -5,6 +5,7 @@ use crate::auth::types::{LoginRequest, RegisterRequest, UserInfo};
 use crate::core_err;
 use crate::error::{CoreError, CoreResult};
 use crate::state::AppState;
+use crate::torrent::TorrentService;
 use crate::users::repository::UserRepository;
 use crate::users::password::{hash_password, verify_password};
 
@@ -42,7 +43,7 @@ impl AuthService {
             }
         }
 
-        AuthRepository::set_active_user(&state.pool, Some(payload.user_id)).await?;
+        Self::activate(state, payload.user_id).await?;
 
         info!("User logged in successfully");
         Ok(UserInfo {
@@ -71,7 +72,7 @@ impl AuthService {
         let user_id = UserRepository::create_user(&state.pool, &payload.username, password_hash).await?;
 
         info!(user_id = user_id, "New user registered");
-        AuthRepository::set_active_user(&state.pool, Some(user_id as i32)).await?;
+        Self::activate(state, user_id as i32).await?;
 
         Ok(UserInfo {
             id: user_id as i32,
@@ -79,6 +80,15 @@ impl AuthService {
             avatar: None,
             has_password,
         })
+    }
+
+    /// Cache cleanup follows the limits of whoever is signed in.
+    async fn activate(state: &AppState, user_id: i32) -> CoreResult<()> {
+        AuthRepository::set_active_user(&state.pool, Some(user_id)).await?;
+        if let Err(e) = TorrentService::sync_config(state, user_id).await {
+            warn!(error = ?e, "Failed to load the profile's storage limits");
+        }
+        Ok(())
     }
 
     #[instrument(skip(state))]

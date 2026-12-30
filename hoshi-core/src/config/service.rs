@@ -20,7 +20,7 @@ impl ConfigService {
         }
 
         let new_config = ConfigRepository::patch_config(&state.pool, user_id, &patch).await?;
-        state.torrent.update_config(new_config.torrent.clone()).await;
+        state.torrent.update_config(&new_config).await;
         debug!("User configuration updated");
         Ok(new_config)
     }

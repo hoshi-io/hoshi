@@ -1,6 +1,4 @@
-use std::collections::HashMap;
 use std::sync::Arc;
-use hoshi_core::content::repositories::content::ContentRepository;
 use serde_json::{json, Value};
 use tauri::State;
 use hoshi_core::AppState;
@@ -8,12 +6,8 @@ use hoshi_core::error::CoreError;
 use hoshi_core::extensions::types::TorrentSearchResult;
 use hoshi_core::torrent::TorrentService;
 use hoshi_core::torrent::repository::TorrentRepository;
-use hoshi_core::torrent::types::TorrentChoice;
+use hoshi_core::torrent::types::{TorrentChoice, TorrentLiveStats, TorrentStreamInfo};
 use tracing::warn;
-use hoshi_core::torrent::types::{
-    TorrentCacheClearResult, TorrentCacheDeleteResult, TorrentCacheEntry, TorrentCacheUsage,
-    TorrentLiveStats, TorrentStorageStats, TorrentStreamInfo,
-};
 use crate::{require_auth, TauriSession};
 
 #[tauri::command]
@@ -157,68 +151,4 @@ pub async fn get_torrent_stats(
     session_id: String,
 ) -> Result<Option<TorrentLiveStats>, CoreError> {
     Ok(state.inner().torrent.stats(&session_id))
-}
-
-#[tauri::command]
-pub async fn get_torrent_storage_stats(
-    state: State<'_, Arc<AppState>>,
-) -> Result<TorrentStorageStats, CoreError> {
-    state.inner().torrent.storage_stats().await
-}
-
-#[tauri::command]
-pub async fn list_torrent_cache(
-    state: State<'_, Arc<AppState>>,
-    session: State<'_, TauriSession>,
-) -> Result<Vec<TorrentCacheEntry>, CoreError> {
-    let mut entries = state.inner().torrent.list_cache().await?;
-
-    // Attach the shows/episodes each cached torrent played, from saved choices.
-    let Ok(user_id) = require_auth(&session).await else { return Ok(entries) };
-    let usages = TorrentRepository::usages(&state.pool, user_id).await.unwrap_or_default();
-    let mut titles: HashMap<String, String> = HashMap::new();
-    for entry in &mut entries {
-        let mut by_cid: Vec<TorrentCacheUsage> = Vec::new();
-        for (_, cid, ep) in usages.iter().filter(|(hash, _, _)| *hash == entry.key) {
-            match by_cid.iter_mut().find(|u| &u.cid == cid) {
-                Some(u) => u.episodes.push(*ep),
-                None => by_cid.push(TorrentCacheUsage { cid: cid.clone(), title: String::new(), episodes: vec![*ep] }),
-            }
-        }
-        for usage in &mut by_cid {
-            if !titles.contains_key(&usage.cid) {
-                let title = ContentRepository::get_full_content(&state.pool, &usage.cid).await.ok().flatten()
-                    .and_then(|fc| fc.primary_metadata().map(|m| m.title.clone()))
-                    .unwrap_or_default();
-                titles.insert(usage.cid.clone(), title);
-            }
-            usage.title = titles[&usage.cid].clone();
-        }
-        entry.used_by = by_cid;
-    }
-    Ok(entries)
-}
-
-#[tauri::command]
-pub async fn delete_torrent_cache_entry(
-    state: State<'_, Arc<AppState>>,
-    key: String,
-) -> Result<TorrentCacheDeleteResult, CoreError> {
-    let freed_bytes = state.inner().torrent.delete_cache_entry(&key).await?;
-    Ok(TorrentCacheDeleteResult { freed_bytes })
-}
-
-#[tauri::command]
-pub async fn clear_torrent_cache(
-    state: State<'_, Arc<AppState>>,
-) -> Result<TorrentCacheClearResult, CoreError> {
-    state.inner().torrent.clear_cache().await
-}
-
-#[tauri::command]
-pub async fn get_torrent_cache_dir(
-    state: State<'_, Arc<AppState>>,
-) -> Result<Value, CoreError> {
-    let path = state.inner().torrent.cache_dir().to_string_lossy().into_owned();
-    Ok(json!({ "path": path }))
 }

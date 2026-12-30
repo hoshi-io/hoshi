@@ -826,6 +826,7 @@
     "tracking": "进度同步",
     "extensions": "扩展插件",
     "torrent": "种子",
+    "storage": "存储",
     "changes_updated": "修改已成功应用！",
     "cancel": "取消",
     "readers": "阅读器",
@@ -1141,10 +1142,9 @@
       "btn_clear_ui": "清除"
     },
     "torrent_section": {
-      "torrent_desc": "选择种子的方式、占用的带宽以及下载文件的保留时间。",
+      "torrent_desc": "选择种子的方式以及占用的带宽。",
       "tab_selection": "选择",
       "tab_network": "网络",
-      "tab_storage": "存储",
       "auto_select": "自动选择种子",
       "auto_select_desc": "根据以下偏好自动为剧集选择最佳种子。",
       "preferred_groups": "首选发布组",
@@ -1175,7 +1175,10 @@
       "max_concurrent": "最大同时下载数",
       "max_concurrent_desc": "同时处于活动状态的种子数量。始终至少允许 2 个，以确保切换剧集正常工作。",
       "stop_seeding": "播放结束后停止做种",
-      "stop_seeding_desc": "关闭后，即使停止观看也会继续分享种子，直到其缓存文件过期。",
+      "stop_seeding_desc": "关闭后，即使停止观看也会继续分享种子，直到其缓存文件过期。"
+    },
+    "storage_section": {
+      "storage_desc": "Hoshi 在此设备上保存的内容以及可使用的空间。",
       "max_disk_usage": "最大缓存大小",
       "max_disk_usage_desc": "缓存超过此大小后，将删除最近最少观看的种子。",
       "min_free_disk": "最小可用磁盘空间",
@@ -1757,15 +1760,9 @@
       "js_exception": "扩展插件发生错误。"
     },
     "torrent": {
-      "invalid_cache_key": "无效的缓存条目。",
-      "cache_entry_in_use": "此种子正在播放，无法删除。",
-      "cache_entry_not_found": "此缓存条目已不存在。",
-      "cache_delete_failed": "无法删除缓存文件。",
-      "cache_scan_failed": "无法读取种子缓存。",
       "add_failed": "无法添加种子。",
       "add_failed_no_handle": "种子已添加但无法打开。",
       "concurrency_limit_reached": "同时串流的种子过多。",
-      "disk_check_failed": "无法检查可用磁盘空间。",
       "episode_not_in_torrent": "种子中没有这一集。",
       "init_timeout": "种子启动时间过长。",
       "insufficient_disk_space": "磁盘空间不足，无法下载此种子。",
@@ -1773,6 +1770,14 @@
       "metadata_resolve_failed": "无法读取种子的元数据。",
       "metadata_timeout": "等待种子元数据超时。",
       "session_init_failed": "无法启动种子客户端。"
+    },
+    "storage": {
+      "invalid_cache_key": "无效的缓存条目。",
+      "cache_entry_in_use": "此种子正在播放，无法删除。",
+      "cache_entry_not_found": "此缓存条目已不存在。",
+      "cache_delete_failed": "无法删除缓存文件。",
+      "cache_scan_failed": "无法读取种子缓存。",
+      "disk_check_failed": "无法检查可用磁盘空间。"
     },
     "generic": "出了点问题",
     "enrichment": {

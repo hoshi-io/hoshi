@@ -826,6 +826,7 @@
     "tracking": "Tracking",
     "extensions": "Erweiterungen",
     "torrent": "Torrent",
+    "storage": "Speicher",
     "changes_updated": "Änderungen erfolgreich aktualisiert!",
     "cancel": "Abbrechen",
     "readers": "Reader",
@@ -1141,10 +1142,9 @@
       "btn_clear_ui": "Leeren"
     },
     "torrent_section": {
-      "torrent_desc": "Wähle, wie Torrents ausgewählt werden, wie viel Bandbreite sie verwenden und wie lange heruntergeladene Dateien behalten werden.",
+      "torrent_desc": "Wähle, wie Torrents ausgewählt werden und wie viel Bandbreite sie verwenden.",
       "tab_selection": "Auswahl",
       "tab_network": "Netzwerk",
-      "tab_storage": "Speicher",
       "auto_select": "Torrent automatisch auswählen",
       "auto_select_desc": "Automatisch den besten Torrent für eine Episode anhand der folgenden Einstellungen auswählen.",
       "preferred_groups": "Bevorzugte Release-Gruppen",
@@ -1175,7 +1175,10 @@
       "max_concurrent": "Maximale Anzahl gleichzeitiger Torrents",
       "max_concurrent_desc": "Anzahl der Torrents, die gleichzeitig aktiv sein können. Mindestens 2 sind immer erlaubt, damit das Wechseln von Episoden funktioniert.",
       "stop_seeding": "Seeden nach Ende der Wiedergabe beenden",
-      "stop_seeding_desc": "Deaktivieren, um den Torrent nach dem Beenden der Wiedergabe weiter zu teilen, bis die zwischengespeicherten Dateien ablaufen.",
+      "stop_seeding_desc": "Deaktivieren, um den Torrent nach dem Beenden der Wiedergabe weiter zu teilen, bis die zwischengespeicherten Dateien ablaufen."
+    },
+    "storage_section": {
+      "storage_desc": "Was Hoshi auf diesem Gerät speichert und wie viel Speicherplatz es verwenden darf.",
       "max_disk_usage": "Maximale Cache-Größe",
       "max_disk_usage_desc": "Wenn der Cache diese Größe überschreitet, werden die am längsten nicht angesehenen Torrents gelöscht.",
       "min_free_disk": "Minimaler freier Speicherplatz",
@@ -1757,15 +1760,9 @@
       "js_exception": "In der Erweiterung ist ein Fehler aufgetreten."
     },
     "torrent": {
-      "invalid_cache_key": "Ungültiger Cache-Eintrag.",
-      "cache_entry_in_use": "Dieser Torrent wird gerade wiedergegeben und kann nicht gelöscht werden.",
-      "cache_entry_not_found": "Dieser Cache-Eintrag existiert nicht mehr.",
-      "cache_delete_failed": "Die zwischengespeicherten Dateien konnten nicht gelöscht werden.",
-      "cache_scan_failed": "Der Torrent-Cache konnte nicht gelesen werden.",
       "add_failed": "Der Torrent konnte nicht hinzugefügt werden.",
       "add_failed_no_handle": "Der Torrent wurde hinzugefügt, konnte aber nicht geöffnet werden.",
       "concurrency_limit_reached": "Zu viele Torrents werden gleichzeitig gestreamt.",
-      "disk_check_failed": "Der freie Speicherplatz konnte nicht geprüft werden.",
       "episode_not_in_torrent": "Diese Folge ist nicht im Torrent enthalten.",
       "init_timeout": "Der Torrent hat zu lange zum Starten gebraucht.",
       "insufficient_disk_space": "Nicht genug Speicherplatz für diesen Torrent.",
@@ -1773,6 +1770,14 @@
       "metadata_resolve_failed": "Die Metadaten des Torrents konnten nicht gelesen werden.",
       "metadata_timeout": "Zeitüberschreitung beim Warten auf die Metadaten des Torrents.",
       "session_init_failed": "Der Torrent-Client konnte nicht gestartet werden."
+    },
+    "storage": {
+      "invalid_cache_key": "Ungültiger Cache-Eintrag.",
+      "cache_entry_in_use": "Dieser Torrent wird gerade wiedergegeben und kann nicht gelöscht werden.",
+      "cache_entry_not_found": "Dieser Cache-Eintrag existiert nicht mehr.",
+      "cache_delete_failed": "Die zwischengespeicherten Dateien konnten nicht gelöscht werden.",
+      "cache_scan_failed": "Der Torrent-Cache konnte nicht gelesen werden.",
+      "disk_check_failed": "Der freie Speicherplatz konnte nicht geprüft werden."
     },
     "generic": "Etwas ist schiefgelaufen",
     "enrichment": {

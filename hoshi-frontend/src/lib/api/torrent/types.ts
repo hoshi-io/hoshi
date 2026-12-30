@@ -42,54 +42,6 @@ export interface StopTorrentStreamResponse {
 
 export type TorrentFilters = Record<string, unknown>;
 
-export type TorrentCacheState = "active" | "seeding" | "cached";
-
-export interface TorrentCacheFile {
-    path: string;
-    size: number;
-}
-
-export interface TorrentCacheUsage {
-    cid: string;
-    title: string;
-    episodes: number[];
-}
-
-export interface TorrentCacheEntry {
-    key: string;
-    name: string;
-    sizeBytes: number;
-    lastUsedMs: number;
-    state: TorrentCacheState;
-    files: TorrentCacheFile[];
-    /** Shows and episodes this torrent played. */
-    usedBy: TorrentCacheUsage[];
-}
-
-export interface TorrentStorageStats {
-    /** Bytes used by all cached torrents. */
-    usedBytes: number;
-    /** Free space on the volume holding the cache. */
-    freeBytes: number;
-    totalDiskBytes: number;
-    entryCount: number;
-    /** Entries currently being streamed. */
-    activeCount: number;
-    /** Entries kept running after playback (stopSeedingOnPlaybackEnd = false). */
-    seedingCount: number;
-}
-
-export interface DeleteTorrentCacheEntryResponse {
-    freedBytes: number;
-}
-
-export interface ClearTorrentCacheResponse {
-    removed: number;
-    /** Entries left alone (in use, or deletion failed). */
-    skipped: number;
-    freedBytes: number;
-}
-
 export interface ParsedRelease {
     group: string | null;
     titleRaw: string;

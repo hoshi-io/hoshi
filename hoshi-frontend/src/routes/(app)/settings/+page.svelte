@@ -15,6 +15,7 @@
     import ChevronRight from 'phosphor-svelte/lib/CaretRightIcon';
     import Terminal from 'phosphor-svelte/lib/TerminalIcon';
     import Globe from 'phosphor-svelte/lib/GlobeIcon';
+    import HardDrive from 'phosphor-svelte/lib/HardDriveIcon';
     import { Spinner } from "@/components/ui/spinner";
     import * as Avatar from "@/components/ui/avatar";
     import SwitchProfile from "@/components/layout/SwitchProfile.svelte";
@@ -36,6 +37,7 @@
     import { page } from "$app/state";
     import {getVersion} from "@tauri-apps/api/app";
     import Torrent from "@/components/settings/Torrent.svelte";
+    import Storage from "@/components/settings/Storage.svelte";
     import PageHeader from "@/components/common/PageHeader.svelte";
 
     let showSwitchProfile = $state(false);
@@ -95,6 +97,7 @@
             items: [
                 { id: 'general', label: i18n.t('settings.general'), icon: Settings, hover: 'group-hover:rotate-45' },
                 { id: 'ui', label: i18n.t('settings.interface'), icon: LayoutTemplate, hover: 'group-hover:scale-105' },
+                { id: 'storage', label: i18n.t('settings.storage'), icon: HardDrive, hover: 'group-hover:scale-105' },
                 { id: 'logs', label: i18n.t('settings.logs.title'), icon: Terminal, hover: 'group-hover:translate-x-0.5' }
             ]
         },
@@ -194,6 +197,7 @@
                     account: i18n.t('settings.account'),
                     general: i18n.t('settings.general'),
                     ui: i18n.t('settings.interface'),
+                    storage: i18n.t('settings.storage'),
                     logs: i18n.t('settings.logs.title'),
                     player: i18n.t('settings.player'),
                     readers: i18n.t('settings.readers'),
@@ -365,6 +369,14 @@
                                 {#if activeTab === 'ui'}
                                     <div in:fly={{ y: 8, duration: 250, easing: cubicOut }}>
                                         <UI bind:config={appConfig.data.ui} onSave={handleSaveConfig} />
+                                    </div>
+                                {/if}
+                            </Tabs.Content>
+
+                            <Tabs.Content value="storage" class="focus-visible:outline-none mt-0 w-full">
+                                {#if activeTab === 'storage'}
+                                    <div in:fly={{ y: 8, duration: 250, easing: cubicOut }}>
+                                        <Storage bind:config={appConfig.data.storage} onSave={handleSaveConfig} />
                                     </div>
                                 {/if}
                             </Tabs.Content>

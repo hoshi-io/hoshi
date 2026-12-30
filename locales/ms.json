@@ -826,6 +826,7 @@
     "tracking": "Penjejakan",
     "extensions": "Sambungan",
     "torrent": "Torrent",
+    "storage": "Storan",
     "changes_updated": "Berjaya mengemaskini perubahan!",
     "cancel": "Batal",
     "readers": "Pembaca",
@@ -1141,10 +1142,9 @@
       "btn_clear_ui": "Kosongkan"
     },
     "torrent_section": {
-      "torrent_desc": "Pilih cara torrent dipilih, jumlah lebar jalur yang digunakan dan tempoh fail yang dimuat turun disimpan.",
+      "torrent_desc": "Pilih cara torrent dipilih dan jumlah lebar jalur yang digunakan.",
       "tab_selection": "Pemilihan",
       "tab_network": "Rangkaian",
-      "tab_storage": "Storan",
       "auto_select": "Pilih torrent secara automatik",
       "auto_select_desc": "Pilih torrent terbaik untuk episod secara automatik menggunakan keutamaan di bawah.",
       "preferred_groups": "Kumpulan keluaran pilihan",
@@ -1175,7 +1175,10 @@
       "max_concurrent": "Torrent serentak maksimum",
       "max_concurrent_desc": "Jumlah torrent yang boleh aktif pada satu masa. Sekurang-kurangnya 2 sentiasa dibenarkan supaya pertukaran episod terus berfungsi.",
       "stop_seeding": "Hentikan penyemaian apabila main balik tamat",
-      "stop_seeding_desc": "Matikan untuk terus berkongsi torrent selepas anda berhenti menonton, sehingga fail cachenya tamat tempoh.",
+      "stop_seeding_desc": "Matikan untuk terus berkongsi torrent selepas anda berhenti menonton, sehingga fail cachenya tamat tempoh."
+    },
+    "storage_section": {
+      "storage_desc": "Perkara yang disimpan oleh Hoshi pada peranti ini dan jumlah ruang yang boleh digunakan.",
       "max_disk_usage": "Saiz cache maksimum",
       "max_disk_usage_desc": "Apabila cache melebihi saiz ini, torrent yang paling lama tidak ditonton akan dipadam.",
       "min_free_disk": "Ruang cakera kosong minimum",
@@ -1757,15 +1760,9 @@
       "js_exception": "Sambungan mengalami ralat."
     },
     "torrent": {
-      "invalid_cache_key": "Entri cache tidak sah.",
-      "cache_entry_in_use": "Torrent ini sedang dimainkan dan tidak boleh dipadam.",
-      "cache_entry_not_found": "Entri cache ini tidak lagi wujud.",
-      "cache_delete_failed": "Tidak dapat memadam fail yang dicache.",
-      "cache_scan_failed": "Tidak dapat membaca cache torrent.",
       "add_failed": "Torrent tidak dapat ditambah.",
       "add_failed_no_handle": "Torrent telah ditambah tetapi tidak dapat dibuka.",
       "concurrency_limit_reached": "Terlalu banyak torrent distrim serentak.",
-      "disk_check_failed": "Ruang cakera yang tersedia tidak dapat disemak.",
       "episode_not_in_torrent": "Episod ini tiada dalam torrent.",
       "init_timeout": "Torrent mengambil masa terlalu lama untuk bermula.",
       "insufficient_disk_space": "Ruang cakera tidak mencukupi untuk torrent ini.",
@@ -1773,6 +1770,14 @@
       "metadata_resolve_failed": "Metadata torrent tidak dapat dibaca.",
       "metadata_timeout": "Tamat masa menunggu metadata torrent.",
       "session_init_failed": "Klien torrent tidak dapat dimulakan."
+    },
+    "storage": {
+      "invalid_cache_key": "Entri cache tidak sah.",
+      "cache_entry_in_use": "Torrent ini sedang dimainkan dan tidak boleh dipadam.",
+      "cache_entry_not_found": "Entri cache ini tidak lagi wujud.",
+      "cache_delete_failed": "Tidak dapat memadam fail yang dicache.",
+      "cache_scan_failed": "Tidak dapat membaca cache torrent.",
+      "disk_check_failed": "Ruang cakera yang tersedia tidak dapat disemak."
     },
     "generic": "Sesuatu tidak kena",
     "enrichment": {

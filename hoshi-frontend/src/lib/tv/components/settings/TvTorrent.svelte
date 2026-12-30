@@ -6,12 +6,13 @@
     import Trash2 from 'phosphor-svelte/lib/TrashIcon';
     import { platform } from '@tauri-apps/plugin-os';
 
-    import type { TorrentConfig } from '@/api/config/types';
+    import type { StorageConfig, TorrentConfig } from '@/api/config/types';
     import { i18n } from '@/stores/i18n.svelte.js';
+    import { t, parseList, resolutionOptions, getCodecOptions, getBatchOptions } from '@/app/torrentSettings.svelte.js';
     import {
-        GIB, t, formatBytes, bytesToGib, formatDate, parseList, withCurrent, resolutionOptions,
-        getCodecOptions, getBatchOptions, TTL_PRESETS, ttlLabel, stateLabel, stateClass, TorrentStorage
-    } from '@/app/torrentSettings.svelte.js';
+        GIB, t as st, formatBytes, bytesToGib, formatDate, withCurrent, TTL_PRESETS, ttlLabel,
+        stateLabel, stateClass, StorageState
+    } from '@/app/storage.svelte.js';
     import TvSettingRow from '@/tv/components/TvSettingRow.svelte';
     import TvSwitch from '@/tv/components/TvSwitch.svelte';
     import TvSegmented from '@/tv/components/TvSegmented.svelte';
@@ -19,9 +20,11 @@
 
     let {
         torrentConfig = $bindable(),
+        storageConfig = $bindable(),
         onSave
     }: {
         torrentConfig: TorrentConfig;
+        storageConfig: StorageConfig;
         onSave: () => Promise<void> | void;
     } = $props();
 
@@ -40,10 +43,10 @@
     const uploadOptions = $derived(withCurrent(RATE_PRESETS, torrentConfig.uploadRateLimitKbps ?? 0, rateLabel));
 
     const gbLabel = (g: number) => `${g} GB`;
-    const maxDiskOptions = $derived(withCurrent([5, 10, 20, 50, 100, 200], bytesToGib(torrentConfig.maxDiskUsageBytes), gbLabel));
-    const minFreeOptions = $derived(withCurrent([0, 1, 2, 5, 10, 20], bytesToGib(torrentConfig.minFreeDiskSpaceBytes), gbLabel));
+    const maxDiskOptions = $derived(withCurrent([5, 10, 20, 50, 100, 200], bytesToGib(storageConfig.maxCacheBytes), gbLabel));
+    const minFreeOptions = $derived(withCurrent([0, 1, 2, 5, 10, 20], bytesToGib(storageConfig.minFreeBytes), gbLabel));
 
-    const ttlOptions = $derived(withCurrent(TTL_PRESETS, torrentConfig.finishedFileTtlSeconds, ttlLabel));
+    const ttlOptions = $derived(withCurrent(TTL_PRESETS, storageConfig.cacheTtlSeconds, ttlLabel));
 
     // -------------------------------------------------------------- handlers
     function handleListChange(key: 'preferredGroups' | 'excludeKeywords', el: HTMLInputElement) {
@@ -63,7 +66,7 @@
     const tabs = $derived([
         { value: 'torrent_selection', label: t('tab_selection') },
         { value: 'torrent_network', label: t('tab_network') },
-        { value: 'torrent_storage', label: t('tab_storage') }
+        { value: 'torrent_storage', label: i18n.t('settings.storage') }
     ]);
 
     // Dependent settings stay visible but inert while auto-select is off.
@@ -77,8 +80,8 @@
         'focus:ring-4 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background disabled:opacity-50';
 
     // -------------------------------------------------------------- storage
-    const storage = new TorrentStorage();
-    const usedPct = $derived(storage.usedPct(torrentConfig.maxDiskUsageBytes));
+    const storage = new StorageState();
+    const usedPct = $derived(storage.usedPct(storageConfig.maxCacheBytes));
 
     $effect(() => {
         if (activeTab === 'torrent_storage') storage.refresh();
@@ -219,50 +222,50 @@
         <!-- ============================================================ STORAGE -->
     {:else if activeTab === 'torrent_storage'}
         <div>
-            <TvSettingRow stacked label={t('max_disk_usage')} description={t('max_disk_usage_desc')}>
+            <TvSettingRow stacked label={st('max_disk_usage')} description={st('max_disk_usage_desc')}>
                 <TvSegmented
-                        label={t('max_disk_usage')}
-                        value={String(bytesToGib(torrentConfig.maxDiskUsageBytes))}
+                        label={st('max_disk_usage')}
+                        value={String(bytesToGib(storageConfig.maxCacheBytes))}
                         options={maxDiskOptions}
                         onchange={(v) => {
                             // Below 1 GiB the cache reaper would evict almost everything.
-                            torrentConfig.maxDiskUsageBytes = Math.round(Math.max(1, parseFloat(v)) * GIB);
+                            storageConfig.maxCacheBytes = Math.round(Math.max(1, parseFloat(v)) * GIB);
                             onSave();
                         }}
                 />
             </TvSettingRow>
 
-            <TvSettingRow stacked label={t('min_free_disk')} description={t('min_free_disk_desc')}>
+            <TvSettingRow stacked label={st('min_free_disk')} description={st('min_free_disk_desc')}>
                 <TvSegmented
-                        label={t('min_free_disk')}
-                        value={String(bytesToGib(torrentConfig.minFreeDiskSpaceBytes))}
+                        label={st('min_free_disk')}
+                        value={String(bytesToGib(storageConfig.minFreeBytes))}
                         options={minFreeOptions}
                         onchange={(v) => {
-                            torrentConfig.minFreeDiskSpaceBytes = Math.round(Math.max(0, parseFloat(v)) * GIB);
+                            storageConfig.minFreeBytes = Math.round(Math.max(0, parseFloat(v)) * GIB);
                             onSave();
                         }}
                 />
             </TvSettingRow>
 
-            <TvSettingRow stacked label={t('finished_ttl')} description={t('finished_ttl_desc')}>
+            <TvSettingRow stacked label={st('finished_ttl')} description={st('finished_ttl_desc')}>
                 <TvSegmented
-                        label={t('finished_ttl')}
-                        value={String(torrentConfig.finishedFileTtlSeconds)}
+                        label={st('finished_ttl')}
+                        value={String(storageConfig.cacheTtlSeconds)}
                         options={ttlOptions}
-                        onchange={(v) => { torrentConfig.finishedFileTtlSeconds = parseInt(v); onSave(); }}
+                        onchange={(v) => { storageConfig.cacheTtlSeconds = parseInt(v); onSave(); }}
                 />
             </TvSettingRow>
 
             <!-- Disk usage overview -->
             <div class="mt-6 space-y-4 rounded-lg border border-border/50 bg-muted/20 p-5">
                 <div class="space-y-0.5">
-                    <p class="text-lg font-bold">{t('storage_used')}</p>
+                    <p class="text-lg font-bold">{st('storage_used')}</p>
                     <p class="text-sm tabular-nums text-muted-foreground">
                         {#if storage.stats}
-                            {t('storage_of', { used: formatBytes(storage.stats.usedBytes), limit: formatBytes(torrentConfig.maxDiskUsageBytes) })}
-                            · {t('disk_free', { size: formatBytes(storage.stats.freeBytes) })}
+                            {st('storage_of', { used: formatBytes(storage.stats.cache.usedBytes), limit: formatBytes(storageConfig.maxCacheBytes) })}
+                            · {st('disk_free', { size: formatBytes(storage.stats.freeBytes) })}
                         {:else if storage.loadFailed}
-                            {t('storage_load_failed')}
+                            {st('storage_load_failed')}
                         {:else}
                             …
                         {/if}
@@ -279,13 +282,13 @@
                 <div class="flex flex-wrap items-center gap-3 p-1">
                     <button type="button" data-sn onclick={storage.refresh} disabled={storage.loading} class="{actionBtn} border-border bg-background">
                         <RefreshCw class="size-4 {storage.loading ? 'animate-spin' : ''}" />
-                        {t('refresh')}
+                        {st('refresh')}
                     </button>
 
                     {#if canOpenFolder}
                         <button type="button" data-sn onclick={storage.openFolder} class="{actionBtn} border-border bg-background">
                             <FolderOpen class="size-4" />
-                            {t('open_folder')}
+                            {st('open_folder')}
                         </button>
                     {/if}
 
@@ -299,23 +302,23 @@
                                 : 'border-border bg-background text-destructive'}"
                     >
                         <Trash2 class="size-4" />
-                        {storage.confirmClear ? t('clear_cache_confirm') : t('clear_cache')}
+                        {storage.confirmClear ? st('clear_cache_confirm') : st('clear_cache')}
                     </button>
                 </div>
 
-                <p class="text-sm text-muted-foreground">{t('clear_cache_desc')}</p>
+                <p class="text-sm text-muted-foreground">{st('clear_cache_desc')}</p>
 
                 {#if storage.actionFailed}
-                    <p class="text-sm text-destructive">{t('storage_action_failed')}</p>
+                    <p class="text-sm text-destructive">{st('storage_action_failed')}</p>
                 {/if}
             </div>
 
             <!-- Cached torrents -->
             <div class="pt-8">
-                <p class="text-lg font-bold">{t('cache_entries', { num: storage.entries.length })}</p>
+                <p class="text-lg font-bold">{st('cache_entries', { num: storage.entries.length })}</p>
 
                 {#if storage.sortedEntries.length === 0}
-                    <p class="py-6 text-base text-muted-foreground">{t('cache_empty')}</p>
+                    <p class="py-6 text-base text-muted-foreground">{st('cache_empty')}</p>
                 {:else}
                     <div class="mt-3 divide-y divide-border/40 overflow-hidden rounded-lg border border-border/50">
                         {#each storage.sortedEntries as entry (entry.key)}
@@ -333,8 +336,8 @@
                                             <p class="truncate text-base font-semibold">{entry.name}</p>
                                             <p class="text-sm text-muted-foreground">
                                                 {formatBytes(entry.sizeBytes)}
-                                                · {t('files_count', { num: entry.files.length })}
-                                                · {t('last_used', { date: formatDate(entry.lastUsedMs) })}
+                                                · {st('files_count', { num: entry.files.length })}
+                                                · {st('last_used', { date: formatDate(entry.lastUsedMs) })}
                                             </p>
                                         </div>
                                     </button>
@@ -346,8 +349,8 @@
                                     <button
                                             type="button"
                                             data-sn
-                                            title={t('delete_entry')}
-                                            aria-label={t('delete_entry')}
+                                            title={st('delete_entry')}
+                                            aria-label={st('delete_entry')}
                                             disabled={entry.state === 'active' || storage.busyKey === entry.key || storage.clearing}
                                             onclick={() => storage.deleteEntry(entry.key)}
                                             class="inline-flex size-12 shrink-0 scroll-my-24 items-center justify-center rounded-lg text-destructive outline-none

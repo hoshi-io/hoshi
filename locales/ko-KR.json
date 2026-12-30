@@ -826,6 +826,7 @@
     "tracking": "트래킹",
     "extensions": "확장 프로그램",
     "torrent": "토렌트",
+    "storage": "저장 공간",
     "changes_updated": "변경 사항이 성공적으로 업데이트되었습니다!",
     "cancel": "취소",
     "readers": "뷰어",
@@ -1141,10 +1142,9 @@
       "btn_clear_ui": "지우기"
     },
     "torrent_section": {
-      "torrent_desc": "토렌트 선택 방식, 사용 대역폭 및 다운로드된 파일의 보관 기간을 설정합니다.",
+      "torrent_desc": "토렌트 선택 방식과 사용 대역폭을 설정합니다.",
       "tab_selection": "선택",
       "tab_network": "네트워크",
-      "tab_storage": "저장 공간",
       "auto_select": "토렌트 자동 선택",
       "auto_select_desc": "아래 설정을 사용하여 에피소드에 가장 적합한 토렌트를 자동으로 선택합니다.",
       "preferred_groups": "선호 릴리스 그룹",
@@ -1175,7 +1175,10 @@
       "max_concurrent": "최대 동시 토렌트 수",
       "max_concurrent_desc": "동시에 활성화할 수 있는 토렌트 수입니다. 에피소드 전환이 정상적으로 작동하도록 최소 2개는 항상 허용됩니다.",
       "stop_seeding": "재생 종료 시 시딩 중지",
-      "stop_seeding_desc": "끄면 시청을 중지한 후에도 캐시된 파일이 만료될 때까지 토렌트 공유를 계속합니다.",
+      "stop_seeding_desc": "끄면 시청을 중지한 후에도 캐시된 파일이 만료될 때까지 토렌트 공유를 계속합니다."
+    },
+    "storage_section": {
+      "storage_desc": "Hoshi가 이 기기에 보관하는 데이터와 사용할 수 있는 공간을 관리합니다.",
       "max_disk_usage": "최대 캐시 크기",
       "max_disk_usage_desc": "캐시가 이 크기를 초과하면 가장 오래전에 시청한 토렌트부터 삭제됩니다.",
       "min_free_disk": "최소 여유 디스크 공간",
@@ -1757,15 +1760,9 @@
       "js_exception": "확장 프로그램에서 오류가 발생했습니다."
     },
     "torrent": {
-      "invalid_cache_key": "잘못된 캐시 항목입니다.",
-      "cache_entry_in_use": "이 토렌트는 재생 중이므로 삭제할 수 없습니다.",
-      "cache_entry_not_found": "이 캐시 항목은 더 이상 존재하지 않습니다.",
-      "cache_delete_failed": "캐시된 파일을 삭제할 수 없습니다.",
-      "cache_scan_failed": "토렌트 캐시를 읽을 수 없습니다.",
       "add_failed": "토렌트를 추가할 수 없습니다.",
       "add_failed_no_handle": "토렌트가 추가되었지만 열 수 없습니다.",
       "concurrency_limit_reached": "동시에 스트리밍 중인 토렌트가 너무 많습니다.",
-      "disk_check_failed": "사용 가능한 디스크 공간을 확인할 수 없습니다.",
       "episode_not_in_torrent": "이 에피소드는 토렌트에 없습니다.",
       "init_timeout": "토렌트 시작에 너무 오래 걸렸습니다.",
       "insufficient_disk_space": "이 토렌트에 필요한 디스크 공간이 부족합니다.",
@@ -1773,6 +1770,14 @@
       "metadata_resolve_failed": "토렌트 메타데이터를 읽을 수 없습니다.",
       "metadata_timeout": "토렌트 메타데이터를 기다리는 중 시간이 초과되었습니다.",
       "session_init_failed": "토렌트 클라이언트를 시작할 수 없습니다."
+    },
+    "storage": {
+      "invalid_cache_key": "잘못된 캐시 항목입니다.",
+      "cache_entry_in_use": "이 토렌트는 재생 중이므로 삭제할 수 없습니다.",
+      "cache_entry_not_found": "이 캐시 항목은 더 이상 존재하지 않습니다.",
+      "cache_delete_failed": "캐시된 파일을 삭제할 수 없습니다.",
+      "cache_scan_failed": "토렌트 캐시를 읽을 수 없습니다.",
+      "disk_check_failed": "사용 가능한 디스크 공간을 확인할 수 없습니다."
     },
     "generic": "문제가 발생했습니다",
     "enrichment": {
