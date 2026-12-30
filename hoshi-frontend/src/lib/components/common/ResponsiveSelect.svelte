@@ -28,9 +28,6 @@
         onValueChange
     }: Props = $props();
 
-    // Unique per instance: several selects can live on one page
-    const uid = `rs-${Math.random().toString(36).slice(2, 8)}`;
-
     const isDesktop = $derived(!layoutState.isCompact);
     let prevValue: T | undefined = untrack(() => value);
 
@@ -68,33 +65,31 @@
         </Select.Content>
     </Select.Root>
 {:else}
-    <div class="relative w-full">
-        {#if label}
-            <label class="sr-only" for={uid}>{label}</label>
+    <!-- No wrapper: `class` sizes the control itself, like the desktop trigger, and the arrow stays inside it. -->
+    <select
+            value={value ?? ""}
+            onchange={(e) => (value = e.currentTarget.value as T)}
+            aria-label={label || undefined}
+            class={cn(
+            "native-select block h-10 w-full rounded-sm border border-input bg-background py-2 pr-8 pl-3 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 appearance-none",
+            className
+        )}
+    >
+        {#if !value}
+            <option value="" disabled selected>{placeholder}</option>
         {/if}
-        <select
-                id={uid}
-                value={value ?? ""}
-                onchange={(e) => (value = e.currentTarget.value as T)}
-                class={cn(
-                "flex h-10 w-full items-center justify-between rounded-sm border border-input bg-background py-2 pr-8 pl-3 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 appearance-none",
-                className
-            )}
-        >
-            {#if !value}
-                <option value="" disabled selected>{placeholder}</option>
-            {/if}
-            {#each items as item (item.value)}
-                <option value={item.value}>
-                    {item.hint ? `${item.label} · ${item.hint}` : item.label}
-                </option>
-            {/each}
-        </select>
-
-        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-muted-foreground">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="opacity-50">
-                <path d="m6 9 6 6 6-6"/>
-            </svg>
-        </div>
-    </div>
+        {#each items as item (item.value)}
+            <option value={item.value}>
+                {item.hint ? `${item.label} · ${item.hint}` : item.label}
+            </option>
+        {/each}
+    </select>
 {/if}
+
+<style>
+    .native-select {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-opacity='.8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.5rem center;
+    }
+</style>
