@@ -10,8 +10,8 @@ use crate::downloads::files;
 use crate::downloads::queue::DownloadQueue;
 use crate::downloads::repository::{DownloadRepository, ItemDir};
 use crate::downloads::types::{
-    DownloadEvent, DownloadItem, DownloadQueueState, DownloadTitle, EnqueueResult, EpisodeToSave, FinishedDownloads,
-    SavedTitle, TorrentToSave,
+    DownloadEvent, DownloadItem, DownloadQueueState, DownloadStatus, DownloadTally, DownloadTitle, EnqueueResult,
+    EpisodeToSave, FinishedDownloads, QueueSummary, SavedTitle, TorrentToSave,
 };
 use crate::error::{CoreError, CoreResult};
 use crate::extensions::types::{CachedContentItems, Chapter, ContentItems, Page, PlayContentResult};
@@ -143,6 +143,15 @@ impl DownloadService {
         Ok(())
     }
 
+    /// Cancels what is downloading or queued. Paused and failed ones stay.
+    pub async fn cancel_all(state: &AppState, user_id: i32) -> CoreResult<()> {
+        let ids: Vec<i64> = DownloadRepository::queue(&state.pool, user_id).await?.into_iter()
+            .filter(|i| matches!(i.status, DownloadStatus::Downloading | DownloadStatus::Queued))
+            .map(|i| i.id)
+            .collect();
+        Self::remove(state, user_id, &ids).await
+    }
+
     /// After deleting a profile: what only it had saved goes with it.
     pub async fn remove_unowned(state: &AppState) {
         match DownloadRepository::remove_unowned(&state.pool).await {
@@ -170,6 +179,21 @@ impl DownloadService {
         let items = DownloadRepository::queue(&state.pool, user_id).await?;
         let titles = Self::titles(state, items.iter().map(|i| i.cid.as_str())).await?;
         Ok(DownloadQueueState { waiting: DownloadQueue::waiting(), titles, items })
+    }
+
+    pub async fn summary(state: &AppState, user_id: i32) -> CoreResult<QueueSummary> {
+        let (left, paused) = DownloadRepository::count_unfinished(&state.pool, user_id).await?;
+        let current = DownloadRepository::current(&state.pool, user_id).await?;
+        let title = match &current {
+            Some(item) => Self::titles(state, std::iter::once(item.cid.as_str())).await?.remove(&item.cid),
+            None => None,
+        };
+        Ok(QueueSummary { current, title, left, paused })
+    }
+
+    /// How everything that ended since then (in seconds) went.
+    pub async fn tally(state: &AppState, user_id: i32, since: i64) -> CoreResult<DownloadTally> {
+        DownloadRepository::tally(&state.pool, user_id, since).await
     }
 
     /// Titles with something saved, most recent first.

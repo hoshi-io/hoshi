@@ -1217,7 +1217,9 @@
       "other_profiles": "Zapisane przez inne profile: {{size}}",
       "cache_title": "Tymczasowa pamięć podręczna",
       "cache_desc": "Odtwarzane torrenty. Stare są usuwane automatycznie.",
-      "disk_title": "Dysk"
+      "disk_title": "Dysk",
+      "wifi_only": "Pobieraj tylko przez Wi-Fi",
+      "wifi_only_desc": "Przy danych komórkowych pobieranie czeka na powrót do Wi-Fi. Nie dotyczy to oglądania ani czytania online."
     }
   },
   "tags": {
@@ -1853,6 +1855,7 @@
     "pause_all": "Wstrzymaj wszystko",
     "resume_all": "Wznów wszystko",
     "waiting_offline": "Oczekiwanie na połączenie z internetem.",
+    "waiting_wifi": "Oczekiwanie na Wi-Fi.",
     "waiting_low_disk": "Za mało wolnego miejsca na tym urządzeniu. Zwolnij trochę, aby kontynuować.",
     "source": "Pobrane",
     "source_failed": "Nie udało się wczytać źródła {{name}}, więc oto zapisane rozdziały.",

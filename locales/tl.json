@@ -1217,7 +1217,9 @@
       "other_profiles": "Naka-save ng ibang profile: {{size}}",
       "cache_title": "Pansamantalang cache",
       "cache_desc": "Mga torrent na na-stream mo. Kusang nade-delete ang mga luma.",
-      "disk_title": "Disk"
+      "disk_title": "Disk",
+      "wifi_only": "Mag-download lang sa Wi-Fi",
+      "wifi_only_desc": "Kapag naka-mobile data, maghihintay ang mga download hanggang bumalik ka sa Wi-Fi. Hindi apektado ang streaming at pagbabasa."
     }
   },
   "tags": {
@@ -1853,6 +1855,7 @@
     "pause_all": "I-pause lahat",
     "resume_all": "Ituloy lahat",
     "waiting_offline": "Naghihintay ng koneksyon sa internet.",
+    "waiting_wifi": "Naghihintay ng Wi-Fi.",
     "waiting_low_disk": "Kulang ang libreng espasyo sa device na ito. Magbakante muna para magpatuloy.",
     "source": "Na-download",
     "source_failed": "Hindi nag-load ang {{name}}, kaya ito ang mga naka-save mong kabanata.",

@@ -64,6 +64,7 @@
 
     const WAITING = {
         offline: { icon: WifiSlash, text: 'downloads.waiting_offline' },
+        noWifi: { icon: WifiSlash, text: 'downloads.waiting_wifi' },
         lowDisk: { icon: HardDrive, text: 'downloads.waiting_low_disk' },
         watching: { icon: PlayCircle, text: 'downloads.waiting_watching' },
     };

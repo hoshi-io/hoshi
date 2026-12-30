@@ -1217,7 +1217,9 @@
       "other_profiles": "Guardado por outros perfis: {{size}}",
       "cache_title": "Cache temporária",
       "cache_desc": "Torrents que reproduziste. Os antigos são eliminados automaticamente.",
-      "disk_title": "Disco"
+      "disk_title": "Disco",
+      "wifi_only": "Transferir apenas por Wi-Fi",
+      "wifi_only_desc": "Com dados móveis, as transferências esperam até voltares a ter Wi-Fi. Não afeta o streaming nem a leitura."
     }
   },
   "tags": {
@@ -1853,6 +1855,7 @@
     "pause_all": "Pausar tudo",
     "resume_all": "Retomar tudo",
     "waiting_offline": "À espera de ligação à internet.",
+    "waiting_wifi": "À espera de Wi-Fi.",
     "waiting_low_disk": "Não há espaço livre suficiente neste dispositivo. Liberta algum para continuar.",
     "source": "Transferidos",
     "source_failed": "{{name}} não carregou, por isso estes são os teus capítulos guardados.",

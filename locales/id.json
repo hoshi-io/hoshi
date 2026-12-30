@@ -1217,7 +1217,9 @@
       "other_profiles": "Disimpan oleh profil lain: {{size}}",
       "cache_title": "Cache sementara",
       "cache_desc": "Torrent yang sudah kamu streaming. Yang lama dihapus otomatis.",
-      "disk_title": "Disk"
+      "disk_title": "Disk",
+      "wifi_only": "Unduh hanya lewat Wi-Fi",
+      "wifi_only_desc": "Saat memakai data seluler, unduhan menunggu sampai kamu kembali ke Wi-Fi. Streaming dan membaca tidak terpengaruh."
     }
   },
   "tags": {
@@ -1853,6 +1855,7 @@
     "pause_all": "Jeda semua",
     "resume_all": "Lanjutkan semua",
     "waiting_offline": "Menunggu koneksi internet.",
+    "waiting_wifi": "Menunggu Wi-Fi.",
     "waiting_low_disk": "Ruang kosong di perangkat ini tidak cukup. Kosongkan sebagian untuk melanjutkan.",
     "source": "Diunduh",
     "source_failed": "{{name}} gagal dimuat, jadi ini bab yang sudah kamu simpan.",

@@ -597,6 +597,8 @@ pub struct StorageConfig {
     pub cache_ttl_seconds: u64,
     /// Nothing starts downloading with less free space than this.
     pub min_free_bytes: u64,
+    /// Downloads wait on mobile data. Only Android reports which one it's on.
+    pub wifi_only: bool,
 }
 
 impl Default for StorageConfig {
@@ -605,6 +607,7 @@ impl Default for StorageConfig {
             max_cache_bytes: 10 * 1024 * 1024 * 1024,
             cache_ttl_seconds: 3 * 24 * 60 * 60,
             min_free_bytes: 2 * 1024 * 1024 * 1024,
+            wifi_only: true,
         }
     }
 }

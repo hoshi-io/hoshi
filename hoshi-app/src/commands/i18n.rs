@@ -1,6 +1,6 @@
 use serde_json::Value;
 
-fn get_locale_str(lang: &str) -> Option<&'static str> {
+pub(crate) fn get_locale_str(lang: &str) -> Option<&'static str> {
     match lang {
         "en" => Some(include_str!("../../../locales/en.json")),
         "ar" => Some(include_str!("../../../locales/ar.json")),

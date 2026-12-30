@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use chrono::Utc;
 use sqlx::{SqliteConnection, SqlitePool};
 
-use crate::downloads::types::{DownloadItem, DownloadStatus, EpisodeToSave};
+use crate::downloads::types::{DownloadItem, DownloadStatus, DownloadTally, EpisodeToSave};
 use crate::error::CoreResult;
 use crate::extensions::types::Chapter;
 
@@ -292,7 +292,8 @@ impl DownloadRepository {
 
     /// Ends a running chapter. Does nothing if it was paused meanwhile.
     pub async fn finish(pool: &SqlitePool, id: i64, status: DownloadStatus, error: Option<&str>) -> CoreResult<()> {
-        let finished_at = (status == DownloadStatus::Done).then(|| Utc::now().timestamp());
+        let finished = matches!(status, DownloadStatus::Done | DownloadStatus::Failed);
+        let finished_at = finished.then(|| Utc::now().timestamp());
         sqlx::query(
             "UPDATE download_items SET status = ?, error = ?, finished_at = ?
              WHERE id = ? AND status = 'downloading'",
@@ -358,6 +359,44 @@ impl DownloadRepository {
              ORDER BY status != 'downloading', queued_at, id"
         );
         Ok(sqlx::query_as(&sql).bind(user_id).fetch_all(pool).await?)
+    }
+
+    /// (downloading or queued, paused).
+    pub async fn count_unfinished(pool: &SqlitePool, user_id: i32) -> CoreResult<(i64, i64)> {
+        Ok(sqlx::query_as(
+            "SELECT COALESCE(SUM(status IN ('downloading', 'queued')), 0), COALESCE(SUM(status = 'paused'), 0)
+             FROM download_items WHERE id IN (SELECT download_id FROM download_owners WHERE user_id = ?)",
+        )
+            .bind(user_id)
+            .fetch_one(pool)
+            .await?)
+    }
+
+    /// The one downloading, or the next.
+    pub async fn current(pool: &SqlitePool, user_id: i32) -> CoreResult<Option<DownloadItem>> {
+        let sql = format!(
+            "SELECT {ITEM_COLUMNS} FROM download_items
+             WHERE status IN ('downloading', 'queued')
+               AND id IN (SELECT download_id FROM download_owners WHERE user_id = ?)
+             ORDER BY status != 'downloading', queued_at, id LIMIT 1"
+        );
+        Ok(sqlx::query_as(&sql).bind(user_id).fetch_optional(pool).await?)
+    }
+
+    /// How everything that ended since then (in seconds) went.
+    pub async fn tally(pool: &SqlitePool, user_id: i32, since: i64) -> CoreResult<DownloadTally> {
+        Ok(sqlx::query_as(
+            "SELECT COALESCE(SUM(status = 'done' AND magnet IS NULL), 0) AS saved_chapters,
+                    COALESCE(SUM(status = 'done' AND magnet IS NOT NULL), 0) AS saved_episodes,
+                    COALESCE(SUM(status = 'failed' AND magnet IS NULL), 0) AS failed_chapters,
+                    COALESCE(SUM(status = 'failed' AND magnet IS NOT NULL), 0) AS failed_episodes
+             FROM download_items
+             WHERE finished_at >= ? AND id IN (SELECT download_id FROM download_owners WHERE user_id = ?)",
+        )
+            .bind(since)
+            .bind(user_id)
+            .fetch_one(pool)
+            .await?)
     }
 
     /// Everything of one title: saved, queued and failed.

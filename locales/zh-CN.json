@@ -1217,7 +1217,9 @@
       "other_profiles": "其他用户保存：{{size}}",
       "cache_title": "临时缓存",
       "cache_desc": "你播放过的种子。旧的会自动删除。",
-      "disk_title": "磁盘"
+      "disk_title": "磁盘",
+      "wifi_only": "仅通过 Wi-Fi 下载",
+      "wifi_only_desc": "使用移动数据时，下载会等到重新连接 Wi-Fi 后再继续。在线播放和阅读不受影响。"
     }
   },
   "tags": {
@@ -1853,6 +1855,7 @@
     "pause_all": "全部暂停",
     "resume_all": "全部继续",
     "waiting_offline": "正在等待网络连接。",
+    "waiting_wifi": "正在等待 Wi-Fi。",
     "waiting_low_disk": "此设备可用空间不足。请释放一些空间以继续。",
     "source": "已下载",
     "source_failed": "{{name}} 加载失败，以下是你已保存的章节。",

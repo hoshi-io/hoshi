@@ -175,6 +175,8 @@ export interface StorageConfig {
     /** 0 = don't keep cached files. */
     cacheTtlSeconds: number;
     minFreeBytes: number;
+    /** Android only: downloads wait on mobile data. */
+    wifiOnly: boolean;
 }
 
 export interface ViewsConfig {

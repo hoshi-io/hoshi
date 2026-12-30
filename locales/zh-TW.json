@@ -1217,7 +1217,9 @@
       "other_profiles": "其他使用者儲存：{{size}}",
       "cache_title": "暫存快取",
       "cache_desc": "你播放過的種子。舊的會自動刪除。",
-      "disk_title": "磁碟"
+      "disk_title": "磁碟",
+      "wifi_only": "僅透過 Wi-Fi 下載",
+      "wifi_only_desc": "使用行動數據時，下載會等到重新連上 Wi-Fi 後再繼續。線上播放和閱讀不受影響。"
     }
   },
   "tags": {
@@ -1853,6 +1855,7 @@
     "pause_all": "全部暫停",
     "resume_all": "全部繼續",
     "waiting_offline": "正在等待網路連線。",
+    "waiting_wifi": "正在等待 Wi-Fi。",
     "waiting_low_disk": "此裝置可用空間不足。請釋放一些空間以繼續。",
     "source": "已下載",
     "source_failed": "{{name}} 載入失敗，以下是你已儲存的章節。",

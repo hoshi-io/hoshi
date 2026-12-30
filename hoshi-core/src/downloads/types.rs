@@ -41,9 +41,21 @@ pub struct DownloadItem {
 #[serde(rename_all = "camelCase")]
 pub enum WaitReason {
     Offline,
+    /// On mobile data, and downloads are set to Wi-Fi only.
+    NoWifi,
     LowDisk,
     /// Only holds episodes: something is being streamed.
     Watching,
+}
+
+/// Whether the app is needed for downloads while it isn't on screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QueueActivity {
+    /// Nothing to do, or nothing that can continue without the user.
+    Idle,
+    /// Continues by itself once there is a connection or the player closes.
+    Waiting,
+    Downloading,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -77,6 +89,25 @@ pub struct SavedTitle {
     pub item_count: i64,
     pub size_bytes: i64,
     pub last_saved_at: i64,
+}
+
+/// The queue in a few words, for a notification.
+#[derive(Debug, Clone)]
+pub struct QueueSummary {
+    /// The one downloading, or the next.
+    pub current: Option<DownloadItem>,
+    pub title: Option<DownloadTitle>,
+    /// Downloading or queued, `current` included.
+    pub left: i64,
+    pub paused: i64,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, sqlx::FromRow)]
+pub struct DownloadTally {
+    pub saved_chapters: i64,
+    pub saved_episodes: i64,
+    pub failed_chapters: i64,
+    pub failed_episodes: i64,
 }
 
 /// Saved chapters and episodes the profile has already read or watched.

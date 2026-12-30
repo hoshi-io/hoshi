@@ -29,6 +29,8 @@ use crate::auth_webview::auth_webview::init as auth_webview_init;
 
 #[cfg(target_os = "android")]
 mod android_tls;
+#[cfg(target_os = "android")]
+mod background_downloads;
 
 #[derive(Default)]
 pub struct TauriSession {
@@ -134,7 +136,8 @@ pub fn run_inner() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         // Login page for Android TV, where the system browser flow doesn't work.
         builder = builder
             .plugin(tauri_plugin_android_tv_check::init())
-            .plugin(auth_webview_init());
+            .plugin(auth_webview_init())
+            .plugin(background_downloads::init());
     }
 
     let app = builder
@@ -181,6 +184,12 @@ pub fn run_inner() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 
                 #[cfg(not(windows))]
                 player_surface::keep_awake::spawn(
+                    app.handle().clone(),
+                    app.state::<std::sync::Arc<hoshi_core::AppState>>().inner().clone(),
+                );
+
+                #[cfg(target_os = "android")]
+                background_downloads::spawn(
                     app.handle().clone(),
                     app.state::<std::sync::Arc<hoshi_core::AppState>>().inner().clone(),
                 );

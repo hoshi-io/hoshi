@@ -1217,7 +1217,9 @@
       "other_profiles": "Disimpan oleh profil lain: {{size}}",
       "cache_title": "Cache sementara",
       "cache_desc": "Torrent yang telah anda strim. Yang lama dipadam secara automatik.",
-      "disk_title": "Cakera"
+      "disk_title": "Cakera",
+      "wifi_only": "Muat turun melalui Wi-Fi sahaja",
+      "wifi_only_desc": "Semasa menggunakan data mudah alih, muat turun menunggu sehingga anda kembali ke Wi-Fi. Penstriman dan pembacaan tidak terjejas."
     }
   },
   "tags": {
@@ -1853,6 +1855,7 @@
     "pause_all": "Jeda semua",
     "resume_all": "Sambung semua",
     "waiting_offline": "Menunggu sambungan internet.",
+    "waiting_wifi": "Menunggu Wi-Fi.",
     "waiting_low_disk": "Ruang kosong pada peranti ini tidak mencukupi. Kosongkan sedikit untuk meneruskan.",
     "source": "Dimuat turun",
     "source_failed": "{{name}} gagal dimuatkan, jadi ini bab yang telah anda simpan.",

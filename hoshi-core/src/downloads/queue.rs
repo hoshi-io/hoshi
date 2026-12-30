@@ -1,20 +1,22 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use futures::future::select_ok;
 use futures::{stream, FutureExt, StreamExt};
-use tokio::sync::{broadcast, Notify};
+use tokio::sync::{broadcast, watch, Notify};
 use tokio::task::{Id, JoinSet};
 use tracing::{error, info, warn};
 
 use crate::config::repository::ConfigRepository;
+use crate::config::types::StorageConfig;
 use crate::content::repositories::content::ContentRepository;
 use crate::content::models::ContentType;
 use crate::downloads::files;
 use crate::downloads::repository::{DownloadJob, DownloadRepository, ItemDir};
-use crate::downloads::types::{DownloadEvent, DownloadStatus, WaitReason};
+use crate::downloads::types::{DownloadEvent, DownloadStatus, QueueActivity, WaitReason};
 use crate::error::{CoreError, CoreResult};
 use crate::extensions::types::Page;
 use crate::proxy::{ProxyQuery, ProxyService};
@@ -32,6 +34,7 @@ const IMAGE_TIMEOUT: Duration = Duration::from_secs(90);
 const OFFLINE_PROBE: Duration = Duration::from_secs(15);
 const DISK_PROBE: Duration = Duration::from_secs(60);
 const WATCHING_PROBE: Duration = Duration::from_secs(5);
+const WIFI_PROBE: Duration = Duration::from_secs(30);
 /// Kept free even when the profile's own limit is lower: the database needs room too.
 const MIN_FREE_FLOOR: u64 = 100 * 1024 * 1024;
 /// Services the app uses anyway; an answer from any of them means there is internet.
@@ -51,7 +54,15 @@ fn events() -> &'static broadcast::Sender<DownloadEvent> {
     E.get_or_init(|| broadcast::channel(256).0)
 }
 
+fn activity() -> &'static watch::Sender<QueueActivity> {
+    static A: OnceLock<watch::Sender<QueueActivity>> = OnceLock::new();
+    A.get_or_init(|| watch::channel(QueueActivity::Idle).0)
+}
+
 static WAITING: Mutex<Option<WaitReason>> = Mutex::new(None);
+/// Reported by the phone. Always false where nobody reports them.
+static ON_CELLULAR: AtomicBool = AtomicBool::new(false);
+static IN_BACKGROUND: AtomicBool = AtomicBool::new(false);
 
 pub(super) enum Outcome {
     Done,
@@ -105,7 +116,21 @@ impl DownloadQueue {
         *WAITING.lock().unwrap()
     }
 
-    pub(super) fn wake() {
+    pub fn subscribe_activity() -> watch::Receiver<QueueActivity> {
+        activity().subscribe()
+    }
+
+    /// `on_cellular`: connected through mobile data. `in_background`: the app isn't on screen.
+    pub fn set_device_state(on_cellular: bool, in_background: bool) {
+        let cellular_changed = ON_CELLULAR.swap(on_cellular, Ordering::Relaxed) != on_cellular;
+        let background_changed = IN_BACKGROUND.swap(in_background, Ordering::Relaxed) != in_background;
+        if cellular_changed || background_changed {
+            info!(on_cellular, in_background, "Device state changed");
+            Self::wake();
+        }
+    }
+
+    pub(crate) fn wake() {
         wake().notify_one();
     }
 
@@ -121,6 +146,15 @@ impl DownloadQueue {
         }
     }
 
+    fn set_activity(downloading: bool) {
+        let now = match Self::waiting() {
+            _ if downloading => QueueActivity::Downloading,
+            None | Some(WaitReason::LowDisk) => QueueActivity::Idle,
+            Some(_) => QueueActivity::Waiting,
+        };
+        activity().send_if_modified(|current| std::mem::replace(current, now) != now);
+    }
+
     async fn run(state: Arc<AppState>) {
         if let Err(e) = Self::recover(&state).await {
             error!(error = ?e, "Download queue recovery failed");
@@ -130,6 +164,7 @@ impl DownloadQueue {
         let mut jobs: HashMap<Id, DownloadJob> = HashMap::new();
         loop {
             let recheck = Self::fill(&state, &mut running, &mut jobs).await;
+            Self::set_activity(!jobs.is_empty());
             tokio::select! {
                 _ = wake().notified() => {}
                 Some(ended) = running.join_next_with_id() => {
@@ -182,6 +217,10 @@ impl DownloadQueue {
             }
         };
 
+        if Self::needs_wifi(state).await {
+            Self::set_waiting(Some(WaitReason::NoWifi));
+            return Some(WIFI_PROBE);
+        }
         if Self::waiting() == Some(WaitReason::Offline) && !Self::is_online(state).await {
             return Some(OFFLINE_PROBE);
         }
@@ -212,7 +251,7 @@ impl DownloadQueue {
 
         let mut waiting = None;
         if episode_queued && !saving_episode {
-            let watching = state.playback.streaming();
+            let watching = Self::watching(state);
             match DownloadRepository::claim_episode(&state.pool, watching.as_ref()).await {
                 Ok(Some(job)) => start(jobs, job),
                 Ok(None) => waiting = watching.map(|_| WaitReason::Watching),
@@ -231,12 +270,14 @@ impl DownloadQueue {
             return tokio::select! {
                 outcome = Self::download(&state, &job) => outcome,
                 _ = Self::stopped(&state, job.id) => Outcome::Stopped,
+                _ = Self::lost_wifi(&state) => Outcome::Wait(WaitReason::NoWifi),
             };
         }
         let outcome = tokio::select! {
             outcome = Self::download_episode(&state, &job) => outcome,
             _ = Self::stopped(&state, job.id) => Outcome::Stopped,
             _ = Self::another_playing(&state, &job) => Outcome::Wait(WaitReason::Watching),
+            _ = Self::lost_wifi(&state) => Outcome::Wait(WaitReason::NoWifi),
         };
         state.torrent.end_saving(job.id).await;
         outcome
@@ -270,6 +311,25 @@ impl DownloadQueue {
                 return;
             }
         }
+    }
+
+    async fn lost_wifi(state: &AppState) {
+        while !Self::needs_wifi(state).await {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+        }
+    }
+
+    async fn needs_wifi(state: &AppState) -> bool {
+        ON_CELLULAR.load(Ordering::Relaxed) && Self::storage_config(state).await.wifi_only
+    }
+
+    /// The episode being streamed, which gets the connection for itself. Not once the user
+    /// left the app with the player open.
+    pub(super) fn watching(state: &AppState) -> Option<(String, i64)> {
+        if IN_BACKGROUND.load(Ordering::Relaxed) {
+            return None;
+        }
+        state.playback.streaming()
     }
 
     async fn settle(state: &AppState, job: &DownloadJob, outcome: Outcome) {
@@ -542,10 +602,11 @@ impl DownloadQueue {
     }
 
     pub(super) async fn min_free(state: &AppState) -> u64 {
-        ConfigRepository::get_active_user_config(&state.pool).await
-            .map(|c| c.storage.min_free_bytes)
-            .unwrap_or_default()
-            .max(MIN_FREE_FLOOR)
+        Self::storage_config(state).await.min_free_bytes.max(MIN_FREE_FLOOR)
+    }
+
+    async fn storage_config(state: &AppState) -> StorageConfig {
+        ConfigRepository::get_active_user_config(&state.pool).await.map(|c| c.storage).unwrap_or_default()
     }
 
     pub(super) fn low_disk(state: &AppState, min_free: u64) -> bool {

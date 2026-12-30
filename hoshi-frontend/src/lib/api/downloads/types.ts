@@ -1,7 +1,7 @@
 export type DownloadStatus = "queued" | "downloading" | "paused" | "failed" | "done";
 
 /** Why something queued isn't downloading. "watching" only holds episodes. */
-export type WaitReason = "offline" | "lowDisk" | "watching";
+export type WaitReason = "offline" | "noWifi" | "lowDisk" | "watching";
 
 export interface DownloadItem {
     id: number;

@@ -1244,7 +1244,9 @@
       "other_profiles": "Saved by other profiles: {{size}}",
       "cache_title": "Temporary cache",
       "cache_desc": "Torrents you've streamed. Old ones are deleted on their own.",
-      "disk_title": "Disk"
+      "disk_title": "Disk",
+      "wifi_only": "Only download on Wi-Fi",
+      "wifi_only_desc": "On mobile data, downloads wait until you're back on Wi-Fi. Streaming and reading aren't affected."
     }
   },
 
@@ -1880,6 +1882,7 @@
     "pause_all": "Pause all",
     "resume_all": "Resume all",
     "waiting_offline": "Waiting for an internet connection.",
+    "waiting_wifi": "Waiting for Wi-Fi.",
     "waiting_low_disk": "Not enough free space on this device. Free some up to continue.",
     "source": "Downloaded",
     "source_failed": "{{name}} didn't load, so these are your saved chapters.",

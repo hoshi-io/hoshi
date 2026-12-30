@@ -1217,7 +1217,9 @@
       "other_profiles": "Von anderen Profilen gespeichert: {{size}}",
       "cache_title": "Temporärer Cache",
       "cache_desc": "Torrents, die du gestreamt hast. Alte werden automatisch gelöscht.",
-      "disk_title": "Datenträger"
+      "disk_title": "Datenträger",
+      "wifi_only": "Nur über WLAN herunterladen",
+      "wifi_only_desc": "Bei mobilen Daten warten Downloads, bis du wieder im WLAN bist. Streamen und Lesen sind davon nicht betroffen."
     }
   },
   "tags": {
@@ -1853,6 +1855,7 @@
     "pause_all": "Alle pausieren",
     "resume_all": "Alle fortsetzen",
     "waiting_offline": "Warten auf eine Internetverbindung.",
+    "waiting_wifi": "Warten auf WLAN.",
     "waiting_low_disk": "Nicht genug freier Speicherplatz auf diesem Gerät. Gib etwas frei, um fortzufahren.",
     "source": "Heruntergeladen",
     "source_failed": "{{name}} konnte nicht geladen werden, daher siehst du deine gespeicherten Kapitel.",

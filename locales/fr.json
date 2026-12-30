@@ -1217,7 +1217,9 @@
       "other_profiles": "Enregistré par d'autres profils : {{size}}",
       "cache_title": "Cache temporaire",
       "cache_desc": "Torrents que vous avez lus en streaming. Les anciens sont supprimés automatiquement.",
-      "disk_title": "Disque"
+      "disk_title": "Disque",
+      "wifi_only": "Télécharger uniquement en Wi-Fi",
+      "wifi_only_desc": "Avec les données mobiles, les téléchargements attendent le retour du Wi-Fi. Le streaming et la lecture ne sont pas concernés."
     }
   },
   "tags": {
@@ -1853,6 +1855,7 @@
     "pause_all": "Tout mettre en pause",
     "resume_all": "Tout reprendre",
     "waiting_offline": "En attente d'une connexion internet.",
+    "waiting_wifi": "En attente du Wi-Fi.",
     "waiting_low_disk": "Espace libre insuffisant sur cet appareil. Libérez-en un peu pour continuer.",
     "source": "Téléchargés",
     "source_failed": "{{name}} n'a pas pu être chargé, voici donc vos chapitres enregistrés.",

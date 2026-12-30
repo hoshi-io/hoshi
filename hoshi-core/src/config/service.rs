@@ -2,6 +2,7 @@ use serde_json::Value;
 use tracing::{instrument, warn, debug};
 use crate::config::types::UserConfig;
 use crate::config::repository::ConfigRepository;
+use crate::downloads::DownloadQueue;
 use crate::error::{CoreError, CoreResult};
 use crate::state::AppState;
 
@@ -21,6 +22,7 @@ impl ConfigService {
 
         let new_config = ConfigRepository::patch_config(&state.pool, user_id, &patch).await?;
         state.torrent.update_config(&new_config).await;
+        DownloadQueue::wake(); // it may be waiting because of a setting
         debug!("User configuration updated");
         Ok(new_config)
     }

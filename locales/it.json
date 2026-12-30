@@ -1217,7 +1217,9 @@
       "other_profiles": "Salvato da altri profili: {{size}}",
       "cache_title": "Cache temporanea",
       "cache_desc": "Torrent che hai riprodotto in streaming. Quelli vecchi vengono eliminati da soli.",
-      "disk_title": "Disco"
+      "disk_title": "Disco",
+      "wifi_only": "Scarica solo con il Wi-Fi",
+      "wifi_only_desc": "Con i dati mobili, i download attendono finché non torni sotto Wi-Fi. Streaming e lettura non cambiano."
     }
   },
   "tags": {
@@ -1853,6 +1855,7 @@
     "pause_all": "Metti tutto in pausa",
     "resume_all": "Riprendi tutto",
     "waiting_offline": "In attesa di una connessione a internet.",
+    "waiting_wifi": "In attesa del Wi-Fi.",
     "waiting_low_disk": "Spazio libero insufficiente su questo dispositivo. Liberane un po' per continuare.",
     "source": "Scaricati",
     "source_failed": "{{name}} non si è caricato, quindi questi sono i tuoi capitoli salvati.",

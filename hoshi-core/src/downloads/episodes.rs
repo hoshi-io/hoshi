@@ -120,7 +120,7 @@ impl DownloadQueue {
     /// Resolves when something else starts streaming: it needs the connection more.
     pub(super) async fn another_playing(state: &AppState, job: &DownloadJob) {
         loop {
-            if state.playback.streaming().is_some_and(|(cid, ep)| cid != job.cid || ep as f64 != job.number) {
+            if Self::watching(state).is_some_and(|(cid, ep)| cid != job.cid || ep as f64 != job.number) {
                 return;
             }
             tokio::time::sleep(POLL).await;

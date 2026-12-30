@@ -1217,7 +1217,9 @@
       "other_profiles": "Diğer profillerin kaydettikleri: {{size}}",
       "cache_title": "Geçici önbellek",
       "cache_desc": "İzlediğiniz torrentler. Eskiler kendiliğinden silinir.",
-      "disk_title": "Disk"
+      "disk_title": "Disk",
+      "wifi_only": "Yalnızca Wi-Fi ile indir",
+      "wifi_only_desc": "Mobil veride indirmeler, yeniden Wi-Fi'ye bağlanana kadar bekler. Çevrimiçi izleme ve okuma etkilenmez."
     }
   },
   "tags": {
@@ -1853,6 +1855,7 @@
     "pause_all": "Tümünü duraklat",
     "resume_all": "Tümüne devam et",
     "waiting_offline": "İnternet bağlantısı bekleniyor.",
+    "waiting_wifi": "Wi-Fi bekleniyor.",
     "waiting_low_disk": "Bu cihazda yeterli boş alan yok. Devam etmek için biraz yer açın.",
     "source": "İndirilenler",
     "source_failed": "{{name}} yüklenemedi, bu yüzden kaydedilen bölümleriniz gösteriliyor.",

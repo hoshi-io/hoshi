@@ -1,6 +1,8 @@
 <script lang="ts">
     import { onDestroy, onMount, untrack } from "svelte";
+    import { platform } from "@tauri-apps/plugin-os";
     import { Input } from "@/components/ui/input";
+    import { Switch } from "@/components/ui/switch";
     import type { StorageConfig } from "@/api/config/types";
     import { i18n } from "@/stores/i18n.svelte.js";
     import {
@@ -26,6 +28,7 @@
         onSave: () => Promise<void> | void
     } = $props();
 
+    const isAndroid = platform() === "android";
     const storage = new StorageState();
     const cacheBytes = $derived(storage.stats?.cache.usedBytes ?? 0);
     const savedBytes = $derived(storage.stats?.saved.usedBytes ?? 0);
@@ -146,6 +149,14 @@
 
 {#if downloads.saved.length > 0 || otherProfilesBytes > 0}
     <SavedTitles {otherProfilesBytes} />
+{/if}
+
+{#if isAndroid}
+    <SettingsSection class="mt-10" title={i18n.t('downloads.title')}>
+        <SettingRow inline for="wifiOnly" label={t('wifi_only')} description={t('wifi_only_desc')}>
+            <Switch id="wifiOnly" bind:checked={config.wifiOnly} onCheckedChange={onSave} />
+        </SettingRow>
+    </SettingsSection>
 {/if}
 
 <SettingsSection class="mt-10" title={t('cache_title')} description={t('cache_desc')}>

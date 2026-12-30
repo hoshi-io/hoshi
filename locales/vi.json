@@ -1217,7 +1217,9 @@
       "other_profiles": "Do hồ sơ khác lưu: {{size}}",
       "cache_title": "Bộ nhớ đệm tạm thời",
       "cache_desc": "Các torrent bạn đã phát. Torrent cũ sẽ tự động bị xóa.",
-      "disk_title": "Ổ đĩa"
+      "disk_title": "Ổ đĩa",
+      "wifi_only": "Chỉ tải xuống qua Wi-Fi",
+      "wifi_only_desc": "Khi dùng dữ liệu di động, việc tải xuống sẽ chờ đến khi bạn có Wi-Fi trở lại. Không ảnh hưởng đến xem và đọc trực tuyến."
     }
   },
   "tags": {
@@ -1853,6 +1855,7 @@
     "pause_all": "Tạm dừng tất cả",
     "resume_all": "Tiếp tục tất cả",
     "waiting_offline": "Đang chờ kết nối internet.",
+    "waiting_wifi": "Đang chờ Wi-Fi.",
     "waiting_low_disk": "Thiết bị này không đủ dung lượng trống. Hãy giải phóng bớt để tiếp tục.",
     "source": "Đã tải xuống",
     "source_failed": "Không tải được {{name}}, nên đây là các chương bạn đã lưu.",

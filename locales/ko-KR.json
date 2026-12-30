@@ -1217,7 +1217,9 @@
       "other_profiles": "다른 프로필이 저장함: {{size}}",
       "cache_title": "임시 캐시",
       "cache_desc": "스트리밍한 토렌트입니다. 오래된 항목은 자동으로 삭제됩니다.",
-      "disk_title": "디스크"
+      "disk_title": "디스크",
+      "wifi_only": "Wi-Fi에서만 다운로드",
+      "wifi_only_desc": "모바일 데이터 사용 중에는 Wi-Fi에 다시 연결될 때까지 다운로드가 대기합니다. 스트리밍과 읽기에는 영향이 없습니다."
     }
   },
   "tags": {
@@ -1853,6 +1855,7 @@
     "pause_all": "모두 일시정지",
     "resume_all": "모두 재개",
     "waiting_offline": "인터넷 연결을 기다리는 중입니다.",
+    "waiting_wifi": "Wi-Fi 연결을 기다리는 중입니다.",
     "waiting_low_disk": "이 기기의 여유 공간이 부족합니다. 계속하려면 공간을 확보하세요.",
     "source": "다운로드한 회차",
     "source_failed": "{{name}}을(를) 불러오지 못해 저장된 회차를 표시합니다.",

@@ -1217,7 +1217,9 @@
       "other_profiles": "Guardado por otros perfiles: {{size}}",
       "cache_title": "Caché temporal",
       "cache_desc": "Torrents que has reproducido. Los antiguos se eliminan solos.",
-      "disk_title": "Disco"
+      "disk_title": "Disco",
+      "wifi_only": "Descargar solo con Wi-Fi",
+      "wifi_only_desc": "Con datos móviles, las descargas esperan hasta que vuelvas a tener Wi-Fi. No afecta a ver ni a leer en línea."
     }
   },
   "tags": {
@@ -1853,6 +1855,7 @@
     "pause_all": "Pausar todo",
     "resume_all": "Reanudar todo",
     "waiting_offline": "Esperando conexión a internet.",
+    "waiting_wifi": "Esperando una red Wi-Fi.",
     "waiting_low_disk": "No hay suficiente espacio libre en este dispositivo. Libera un poco para continuar.",
     "source": "Descargados",
     "source_failed": "{{name}} no ha cargado, así que estos son tus capítulos guardados.",
