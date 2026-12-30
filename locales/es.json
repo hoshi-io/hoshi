@@ -1211,7 +1211,7 @@
       "usage": "Espacio usado",
       "other_files": "Sistema y otros archivos",
       "free": "Libre",
-      "saved_desc": "Capítulos guardados para leer sin conexión. Se quedan aquí hasta que los elimines.",
+      "saved_desc": "Capítulos y episodios guardados para usar sin conexión. Se quedan aquí hasta que los elimines.",
       "delete_finished": "Eliminar terminados ({{size}})",
       "finished": "Terminado",
       "other_profiles": "Guardado por otros perfiles: {{size}}",
@@ -1822,7 +1822,11 @@
       "empty_chapter": "La fuente devolvió un capítulo vacío.",
       "not_an_image": "La fuente envió algo que no es una imagen.",
       "files_missing": "Faltan archivos de este capítulo. Descárgalo de nuevo.",
-      "unsupported": "Esto no se puede descargar."
+      "unsupported": "Esto no se puede descargar.",
+      "video_missing": "Falta el archivo de este episodio. Descárgalo de nuevo.",
+      "no_space": "No hay suficiente espacio libre para este episodio.",
+      "no_peers": "Nadie está compartiendo este torrent ahora mismo. Inténtalo más tarde o elige otro.",
+      "torrent_failed": "El torrent dejó de funcionar. Inténtalo de nuevo o elige otro."
     }
   },
   "history": {
@@ -1859,6 +1863,13 @@
     "from": "Desde",
     "to": "Hasta",
     "cancel_all": "Cancelar todo",
+    "save_episode": "Guardar para ver sin conexión",
+    "episodes_count": "Episodios: {{count}}",
+    "all_unwatched": "Todos los no vistos",
+    "waiting_watching": "Los episodios esperan hasta que cierres el reproductor.",
+    "reading_torrent": "Leyendo el torrent…",
+    "change_torrent": "Cambiar torrent",
+    "direct_links_hidden": "Los resultados que solo tienen un enlace directo no se pueden guardar, así que están ocultos.",
     "skipped_one": "El capítulo {{num}} no está guardado, así que se ha saltado.",
     "skipped_many": "Los capítulos {{from}}–{{to}} no están guardados, así que se han saltado."
   }

@@ -1211,7 +1211,7 @@
       "usage": "Spazio utilizzato",
       "other_files": "Sistema e altri file",
       "free": "Libero",
-      "saved_desc": "Capitoli salvati per la lettura offline. Restano qui finché non li elimini.",
+      "saved_desc": "Capitoli ed episodi salvati per l'uso offline. Restano qui finché non li elimini.",
       "delete_finished": "Elimina completati ({{size}})",
       "finished": "Completato",
       "other_profiles": "Salvato da altri profili: {{size}}",
@@ -1822,7 +1822,11 @@
       "empty_chapter": "La fonte ha restituito un capitolo vuoto.",
       "not_an_image": "La fonte ha inviato qualcosa che non è un'immagine.",
       "files_missing": "Mancano alcuni file di questo capitolo. Scaricalo di nuovo.",
-      "unsupported": "Questo non può essere scaricato."
+      "unsupported": "Questo non può essere scaricato.",
+      "video_missing": "Manca il file di questo episodio. Scaricalo di nuovo.",
+      "no_space": "Non c'è abbastanza spazio libero per questo episodio.",
+      "no_peers": "Nessuno sta condividendo questo torrent al momento. Riprova più tardi o scegline un altro.",
+      "torrent_failed": "Il torrent ha smesso di funzionare. Riprova o scegline un altro."
     }
   },
   "history": {
@@ -1853,12 +1857,19 @@
     "source": "Scaricati",
     "source_failed": "{{name}} non si è caricato, quindi questi sono i tuoi capitoli salvati.",
     "chapters_count": "Capitoli: {{count}}",
-    "save_several": "Salva più capitoli",
+    "save_several": "Salvataggio multiplo",
     "next_count": "Prossimi {{count}}",
     "all_unread": "Tutti i non letti",
     "from": "Da",
     "to": "A",
     "cancel_all": "Annulla tutto",
+    "save_episode": "Salva per guardare offline",
+    "episodes_count": "Episodi: {{count}}",
+    "all_unwatched": "Tutti i non visti",
+    "waiting_watching": "Gli episodi aspettano che tu chiuda il player.",
+    "reading_torrent": "Lettura del torrent…",
+    "change_torrent": "Cambia torrent",
+    "direct_links_hidden": "I risultati che hanno solo un link diretto non si possono salvare, quindi sono nascosti.",
     "skipped_one": "Il capitolo {{num}} non è salvato, quindi è stato saltato.",
     "skipped_many": "I capitoli {{from}}–{{to}} non sono salvati, quindi sono stati saltati."
   }

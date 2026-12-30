@@ -10,10 +10,16 @@
     import { downloads } from "@/stores/downloads.svelte";
     import { i18n } from "@/stores/i18n.svelte.js";
 
-    let { item, onSave }: {
-        /** Undefined when the chapter isn't saved or queued. */
+    let { item, onSave, saveLabel, class: className = "size-9", iconClass = "size-4.5",
+        idleClass = "text-muted-foreground/50 hover:text-foreground" }: {
+        /** Undefined when it isn't saved or queued. */
         item: DownloadItem | undefined;
-        onSave: () => Promise<unknown>;
+        onSave: () => Promise<unknown> | unknown;
+        saveLabel?: string;
+        class?: string;
+        iconClass?: string;
+        /** Colors while there's nothing to report. */
+        idleClass?: string;
     } = $props();
 
     const RADIUS = 9;
@@ -25,13 +31,12 @@
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     const status = $derived(item?.status);
-    const progress = $derived(item ? downloads.progressOf(item) : null);
-    const ratio = $derived(progress?.filesTotal ? progress.filesDone / progress.filesTotal : 0);
+    const ratio = $derived(item ? downloads.ratioOf(item) ?? 0 : 0);
 
     const label = $derived.by(() => {
         if (armed) return i18n.t(status === "done" ? "downloads.confirm_delete" : "downloads.confirm_cancel");
         switch (status) {
-            case undefined: return i18n.t("downloads.save");
+            case undefined: return saveLabel ?? i18n.t("downloads.save");
             case "queued": return i18n.t("downloads.queued");
             case "downloading": return i18n.t("downloads.downloading");
             case "paused": return i18n.t("downloads.resume");
@@ -51,7 +56,7 @@
         return disarm;
     });
 
-    async function act(action: () => Promise<unknown>) {
+    async function act(action: () => Promise<unknown> | unknown) {
         busy = true;
         try {
             await action();
@@ -81,18 +86,18 @@
         disabled={busy}
         aria-label={label}
         title={label}
-        class="flex size-9 shrink-0 items-center justify-center rounded-sm outline-none transition-colors
+        class="flex {className} shrink-0 items-center justify-center rounded-sm outline-none transition-colors
                hover:bg-muted/60 focus-visible:bg-muted/60
                {armed || status === 'failed' ? 'text-destructive'
                    : status === 'done' || status === 'downloading' ? 'text-primary'
-                   : 'text-muted-foreground/50 hover:text-foreground'}"
+                   : idleClass}"
 >
     {#if busy}
-        <Spinner class="size-4" />
+        <Spinner class={iconClass} />
     {:else if armed}
-        {#if status === "done"}<Trash class="size-4" />{:else}<X class="size-4" />{/if}
+        {#if status === "done"}<Trash class={iconClass} />{:else}<X class={iconClass} />{/if}
     {:else if status === "downloading"}
-        <svg viewBox="0 0 24 24" class="size-5 -rotate-90 {ratio === 0 ? 'animate-spin' : ''}" fill="none" stroke-width="2.5" aria-hidden="true">
+        <svg viewBox="0 0 24 24" class="{iconClass} -rotate-90 {ratio === 0 ? 'animate-spin' : ''}" fill="none" stroke-width="2.5" aria-hidden="true">
             <circle cx="12" cy="12" r={RADIUS} class="stroke-primary/20" />
             <circle
                     cx="12" cy="12" r={RADIUS}
@@ -103,14 +108,14 @@
         </svg>
     {:else if status === "done"}
         <!-- Not a check: that means "read" in the same row. -->
-        <DownloadSimple weight="fill" class="size-4.5" />
+        <DownloadSimple weight="fill" class={iconClass} />
     {:else if status === "failed"}
-        <WarningCircle class="size-4.5" />
+        <WarningCircle class={iconClass} />
     {:else if status === "paused"}
-        <Pause class="size-4" />
+        <Pause class={iconClass} />
     {:else if status === "queued"}
-        <Clock class="size-4.5" />
+        <Clock class={iconClass} />
     {:else}
-        <DownloadSimple class="size-4.5" />
+        <DownloadSimple class={iconClass} />
     {/if}
 </button>

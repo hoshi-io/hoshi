@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use hoshi_core::downloads::DownloadService;
 use hoshi_core::error::CoreError;
 use hoshi_core::player::playback::{Chapter, EpisodeChapter, ExternalSubtitle, LoadMode, LoadSpec, NowPlaying, Track};
 #[cfg(not(mobile))]
@@ -146,6 +147,11 @@ pub async fn load_stream(
         Some("append") => LoadMode::Append,
         Some("append-play") => LoadMode::AppendPlay,
         _ => LoadMode::Replace,
+    };
+
+    let url = match DownloadService::video_path(state.inner(), &url).await {
+        Some(path) => path?.to_string_lossy().into_owned(),
+        None => url,
     };
 
     let spec = LoadSpec {

@@ -3,7 +3,7 @@
 use std::io::Write;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -196,6 +196,8 @@ pub struct PlaybackHandle {
     tmp_dir: PathBuf,
     load_counter: Arc<AtomicU64>,
     now_playing: Arc<Mutex<Option<NowPlaying>>>,
+    /// Playing a file from this device.
+    local: Arc<AtomicBool>,
     queued_now_playing: Arc<Mutex<HashMap<String, NowPlaying>>>,
     events: broadcast::Sender<PlaybackEvent>,
     protocol_hooks: Arc<Mutex<Vec<ProtocolHook>>>,
@@ -216,6 +218,7 @@ impl PlaybackHandle {
             tmp_dir,
             load_counter: Arc::new(AtomicU64::new(0)),
             now_playing: Arc::new(Mutex::new(None)),
+            local: Arc::new(AtomicBool::new(false)),
             queued_now_playing: Arc::new(Mutex::new(HashMap::new())),
             events: broadcast::channel(64).0,
             protocol_hooks: Arc::new(Mutex::new(vec![])),
@@ -230,6 +233,14 @@ impl PlaybackHandle {
 
     pub fn subscribe_events(&self) -> broadcast::Receiver<PlaybackEvent> {
         self.events.subscribe()
+    }
+
+    /// (cid, episode) of what is playing over the network. None for files on this device.
+    pub fn streaming(&self) -> Option<(String, i64)> {
+        if self.local.load(Ordering::Relaxed) {
+            return None;
+        }
+        self.now_playing.lock().unwrap().as_ref().map(|np| (np.cid.clone(), np.episode))
     }
 
     pub fn now_playing(&self) -> Option<NowPlaying> {
@@ -362,6 +373,7 @@ impl PlaybackHandle {
         // remembered and promoted when mpv starts them (see spawn_event_loop).
         match (&mode, spec.now_playing.clone()) {
             (LoadMode::Replace, np) => {
+                self.local.store(!spec.url.contains("://"), Ordering::Relaxed);
                 *self.now_playing.lock().unwrap() = np;
                 self.queued_now_playing.lock().unwrap().clear();
             }

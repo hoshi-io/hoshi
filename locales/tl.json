@@ -1211,7 +1211,7 @@
       "usage": "Nagamit na espasyo",
       "other_files": "System at iba pang file",
       "free": "Libre",
-      "saved_desc": "Mga kabanatang naka-save para sa offline na pagbabasa. Mananatili ang mga ito rito hanggang i-delete mo.",
+      "saved_desc": "Mga kabanata at episode na naka-save para magamit offline. Mananatili ang mga ito rito hanggang i-delete mo.",
       "delete_finished": "I-delete ang mga tapos na ({{size}})",
       "finished": "Tapos na",
       "other_profiles": "Naka-save ng ibang profile: {{size}}",
@@ -1822,7 +1822,11 @@
       "empty_chapter": "Walang laman ang kabanatang ibinigay ng source.",
       "not_an_image": "Hindi larawan ang ipinadala ng source.",
       "files_missing": "May kulang na file ang kabanatang ito. I-download ulit.",
-      "unsupported": "Hindi ito maaaring i-download."
+      "unsupported": "Hindi ito maaaring i-download.",
+      "video_missing": "Nawawala ang file ng episode na ito. I-download ulit.",
+      "no_space": "Kulang ang libreng espasyo para sa episode na ito.",
+      "no_peers": "Walang nagbabahagi ng torrent na ito ngayon. Subukan muli mamaya o pumili ng iba.",
+      "torrent_failed": "Huminto sa paggana ang torrent. Subukan muli o pumili ng iba."
     }
   },
   "history": {
@@ -1859,6 +1863,13 @@
     "from": "Mula",
     "to": "Hanggang",
     "cancel_all": "Kanselahin lahat",
+    "save_episode": "I-save para mapanood offline",
+    "episodes_count": "Mga episode: {{count}}",
+    "all_unwatched": "Lahat ng hindi pa napapanood",
+    "waiting_watching": "Maghihintay ang mga episode hanggang isara mo ang player.",
+    "reading_torrent": "Binabasa ang torrent…",
+    "change_torrent": "Palitan ang torrent",
+    "direct_links_hidden": "Hindi mase-save ang mga resultang direktang link lang ang mayroon, kaya nakatago ang mga ito.",
     "skipped_one": "Hindi naka-save ang kabanata {{num}}, kaya nilaktawan ito.",
     "skipped_many": "Hindi naka-save ang mga kabanata {{from}}–{{to}}, kaya nilaktawan ang mga ito."
   }

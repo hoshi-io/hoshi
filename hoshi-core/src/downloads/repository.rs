@@ -1,24 +1,39 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use chrono::Utc;
 use sqlx::{SqliteConnection, SqlitePool};
 
-use crate::downloads::types::{DownloadItem, DownloadStatus};
+use crate::downloads::types::{DownloadItem, DownloadStatus, EpisodeToSave};
 use crate::error::CoreResult;
 use crate::extensions::types::Chapter;
 
 const ITEM_COLUMNS: &str =
-    "id, cid, extension, item_id, number, title, status, files_done, files_total, size_bytes, error";
+    "id, cid, extension, item_id, number, title, status, files_done, files_total, size_bytes, total_bytes, error";
+const JOB_COLUMNS: &str =
+    "id, cid, extension, item_id, number, folder, files_total, size_bytes, total_bytes, magnet, file_index, file_path";
 
-/// One claimed chapter.
+/// One claimed chapter or episode.
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct DownloadJob {
     pub id: i64,
     pub cid: String,
     pub extension: String,
     pub item_id: String,
+    pub number: f64,
     pub folder: String,
     pub files_total: Option<i64>,
+    pub size_bytes: i64,
+    pub total_bytes: Option<i64>,
+    /// Set for episodes, together with the next two.
+    pub magnet: Option<String>,
+    pub file_index: Option<i64>,
+    pub file_path: Option<String>,
+}
+
+impl DownloadJob {
+    pub fn is_episode(&self) -> bool {
+        self.magnet.is_some()
+    }
 }
 
 #[derive(Debug, sqlx::FromRow)]
@@ -97,29 +112,152 @@ impl DownloadRepository {
         Ok(queued)
     }
 
+    /// Episodes of one torrent. The ones this profile already saved are left as they are.
+    /// Returns how many were queued, and the unfinished ones they replaced.
+    pub async fn enqueue_episodes(
+        pool: &SqlitePool,
+        user_id: i32,
+        cid: &str,
+        ext: &str,
+        magnet: &str,
+        info_hash: &str,
+        episodes: &[EpisodeToSave],
+    ) -> CoreResult<(usize, Vec<ItemDir>)> {
+        let now = Utc::now().timestamp();
+        let mut queued = 0;
+        let mut tx = pool.begin().await?;
+        for ep in episodes {
+            let (saved,): (bool,) = sqlx::query_as(
+                "SELECT EXISTS(
+                     SELECT 1 FROM download_items i JOIN download_owners o ON o.download_id = i.id
+                     WHERE o.user_id = ? AND i.cid = ? AND i.number = ? AND i.status = 'done'
+                 )",
+            )
+                .bind(user_id)
+                .bind(cid)
+                .bind(ep.number)
+                .fetch_one(&mut *tx)
+                .await?;
+            if saved {
+                continue;
+            }
+            let item_id = format!("{info_hash}:{}", ep.file_index);
+            // The same episode from another torrent, e.g. one that failed: this one takes its place.
+            sqlx::query(
+                "DELETE FROM download_owners WHERE user_id = ? AND download_id IN (
+                     SELECT id FROM download_items WHERE cid = ? AND number = ? AND item_id != ?
+                 )",
+            )
+                .bind(user_id)
+                .bind(cid)
+                .bind(ep.number)
+                .bind(&item_id)
+                .execute(&mut *tx)
+                .await?;
+            queued += sqlx::query(
+                "INSERT INTO download_items
+                    (cid, extension, item_id, number, title, folder, queued_at, magnet, info_hash, file_index, file_path, total_bytes)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?1, ?6, ?7, ?8, ?9, ?10, ?11)
+                 ON CONFLICT(cid, extension, item_id) DO UPDATE SET
+                    status = 'queued', error = NULL, queued_at = excluded.queued_at
+                 WHERE status IN ('failed', 'paused')",
+            )
+                .bind(cid)
+                .bind(ext)
+                .bind(&item_id)
+                .bind(ep.number)
+                .bind(&ep.title)
+                .bind(now)
+                .bind(magnet)
+                .bind(info_hash)
+                .bind(ep.file_index as i64)
+                .bind(&ep.file_path)
+                .bind(ep.size_bytes)
+                .execute(&mut *tx)
+                .await?
+                .rows_affected() as usize;
+            sqlx::query(
+                "INSERT OR IGNORE INTO download_owners (download_id, user_id, added_at)
+                 SELECT id, ?, ? FROM download_items WHERE cid = ? AND extension = ? AND item_id = ?",
+            )
+                .bind(user_id)
+                .bind(now)
+                .bind(cid)
+                .bind(ext)
+                .bind(&item_id)
+                .execute(&mut *tx)
+                .await?;
+        }
+        let gone = Self::delete_unowned(&mut tx).await?;
+        tx.commit().await?;
+        Ok((queued, gone))
+    }
+
     /// Takes the next chapter, skipping the extensions that are already busy.
-    pub async fn claim(pool: &SqlitePool, busy: &[String]) -> CoreResult<Option<DownloadJob>> {
-        let job = sqlx::query_as(
+    pub async fn claim_chapter(pool: &SqlitePool, busy: &[String]) -> CoreResult<Option<DownloadJob>> {
+        let sql = format!(
             "UPDATE download_items SET status = 'downloading', error = NULL
              WHERE id = (
                  SELECT id FROM download_items
-                 WHERE status = 'queued' AND extension NOT IN (SELECT value FROM json_each(?))
+                 WHERE status = 'queued' AND magnet IS NULL AND extension NOT IN (SELECT value FROM json_each(?))
                  ORDER BY queued_at, id LIMIT 1
              )
-             RETURNING id, cid, extension, item_id, folder, files_total",
-        )
-            .bind(serde_json::to_string(busy)?)
-            .fetch_optional(pool)
-            .await?;
-        Ok(job)
+             RETURNING {JOB_COLUMNS}"
+        );
+        Ok(sqlx::query_as(&sql).bind(serde_json::to_string(busy)?).fetch_optional(pool).await?)
     }
 
-    pub async fn has_queued(pool: &SqlitePool) -> CoreResult<bool> {
-        let (found,): (bool,) =
-            sqlx::query_as("SELECT EXISTS(SELECT 1 FROM download_items WHERE status = 'queued')")
-                .fetch_one(pool)
-                .await?;
-        Ok(found)
+    /// Takes the next episode, or only `(cid, number)` if given.
+    pub async fn claim_episode(pool: &SqlitePool, only: Option<&(String, i64)>) -> CoreResult<Option<DownloadJob>> {
+        let sql = format!(
+            "UPDATE download_items SET status = 'downloading', error = NULL
+             WHERE id = (
+                 SELECT id FROM download_items
+                 WHERE status = 'queued' AND magnet IS NOT NULL AND (?1 IS NULL OR (cid = ?1 AND number = ?2))
+                 ORDER BY queued_at, id LIMIT 1
+             )
+             RETURNING {JOB_COLUMNS}"
+        );
+        Ok(sqlx::query_as(&sql)
+            .bind(only.map(|(cid, _)| cid))
+            .bind(only.map(|(_, number)| number))
+            .fetch_optional(pool)
+            .await?)
+    }
+
+    /// (anything queued, any episode queued).
+    pub async fn has_queued(pool: &SqlitePool) -> CoreResult<(bool, bool)> {
+        Ok(sqlx::query_as(
+            "SELECT EXISTS(SELECT 1 FROM download_items WHERE status = 'queued'),
+                    EXISTS(SELECT 1 FROM download_items WHERE status = 'queued' AND magnet IS NOT NULL)",
+        )
+            .fetch_one(pool)
+            .await?)
+    }
+
+    /// Files by info-hash, of the torrents that still have something to save.
+    pub async fn torrents_in_queue(pool: &SqlitePool) -> CoreResult<HashMap<String, HashSet<String>>> {
+        let rows: Vec<(String, String)> = sqlx::query_as(
+            "SELECT info_hash, file_path FROM download_items
+             WHERE info_hash IN (SELECT info_hash FROM download_items WHERE info_hash IS NOT NULL AND status != 'done')",
+        )
+            .fetch_all(pool)
+            .await?;
+        let mut torrents: HashMap<String, HashSet<String>> = HashMap::new();
+        for (hash, path) in rows {
+            torrents.entry(hash).or_default().insert(path);
+        }
+        Ok(torrents)
+    }
+
+    /// Progress of an episode: unlike a chapter, it's one file that grows.
+    pub async fn set_size(pool: &SqlitePool, id: i64, size: i64) -> CoreResult<()> {
+        sqlx::query("UPDATE download_items SET size_bytes = ? WHERE id = ?")
+            .bind(size)
+            .bind(id)
+            .execute(pool)
+            .await?;
+        Ok(())
     }
 
     /// False once it was paused or removed.
@@ -249,14 +387,19 @@ impl DownloadRepository {
         Ok(rows)
     }
 
-    /// (id, size) of the saved chapters this profile has read to the end.
+    /// (id, size) of the saved chapters and episodes this profile has finished.
     pub async fn finished(pool: &SqlitePool, user_id: i32) -> CoreResult<Vec<(i64, i64)>> {
         let rows = sqlx::query_as(
             "SELECT i.id, i.size_bytes FROM download_items i
              JOIN download_owners o ON o.download_id = i.id
-             WHERE o.user_id = ?1 AND i.status = 'done' AND EXISTS (
-                 SELECT 1 FROM ChapterProgress p
-                 WHERE p.user_id = ?1 AND p.cid = i.cid AND p.completed = 1 AND ABS(p.chapter - i.number) < 0.01
+             WHERE o.user_id = ?1 AND i.status = 'done' AND (
+                 EXISTS (
+                     SELECT 1 FROM ChapterProgress p
+                     WHERE p.user_id = ?1 AND p.cid = i.cid AND p.completed = 1 AND ABS(p.chapter - i.number) < 0.01
+                 ) OR EXISTS (
+                     SELECT 1 FROM AnimeProgress p
+                     WHERE p.user_id = ?1 AND p.cid = i.cid AND p.completed = 1 AND p.episode = i.number
+                 )
              )",
         )
             .bind(user_id)

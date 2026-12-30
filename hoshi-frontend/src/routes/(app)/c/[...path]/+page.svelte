@@ -136,13 +136,13 @@
 
         <div class="relative z-10 w-full max-w-[1800px] mx-auto px-4 md:px-8 lg:pl-32 lg:pr-12 mt-10 pb-24 space-y-10" in:fade={{ delay: 250, duration: 400 }}>
 
-            {#if !isMovie}
+            {#if !isMovie || isAnime}
                 <section id="units" class="space-y-4 scroll-mt-24">
                     {#if isAnime}
                         <Episodes
-                                cid={detail.fullContent.content.cid}
+                                content={detail.fullContent}
                                 epsOrChapters={meta?.epsOrChapters}
-                                contentUnits={detail.fullContent.contentUnits}
+                                {isMovie}
                                 duration={meta?.episodeDuration}
                                 progress={animeProgress}
                                 bind:resume

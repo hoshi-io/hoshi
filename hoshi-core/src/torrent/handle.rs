@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -19,9 +19,10 @@ use crate::storage::disk;
 use crate::storage::types::{CacheClearResult, CacheEntry, CacheEntryState, CacheFile, CacheStats};
 use crate::torrent::parser::files::{is_pack, select_file, select_file_in_pack, TorrentFile};
 use crate::torrent::parser::matcher::TargetDescriptor;
+use crate::torrent::saving::ResolvedTorrent;
 use crate::torrent::types::{Lingering, StreamSession, TorrentLiveStats};
 
-const METADATA_TIMEOUT: Duration = Duration::from_secs(45);
+pub(super) const METADATA_TIMEOUT: Duration = Duration::from_secs(45);
 const INIT_TIMEOUT: Duration = Duration::from_secs(60);
 const REAP_INTERVAL: Duration = Duration::from_secs(60);
 /// How much of the next episode to fetch ahead: enough for mpv to open it and
@@ -37,26 +38,30 @@ pub struct AddedStream {
 }
 
 #[derive(Clone)]
-pub struct TorrentHandle(Arc<Inner>);
+pub struct TorrentHandle(pub(super) Arc<Inner>);
 
 // libmpv2 wraps protocol callbacks in catch_unwind, but release builds use
 // panic = "abort", so the callbacks in mpv_protocol.rs must never panic.
 impl std::panic::RefUnwindSafe for TorrentHandle {}
 
-struct Inner {
-    data_dir: PathBuf,
+pub(super) struct Inner {
+    pub(super) data_dir: PathBuf,
     config: RwLock<TorrentConfig>,
-    limits: RwLock<StorageConfig>,
+    pub(super) limits: RwLock<StorageConfig>,
     /// False until a real user config has been pushed in. The reaper
     /// refuses to delete anything while this is false.
     config_synced: AtomicBool,
-    session: tokio::sync::OnceCell<Arc<librqbit::Session>>,
+    pub(super) session: tokio::sync::OnceCell<Arc<librqbit::Session>>,
     rt: tokio::runtime::Handle,
-    streams: DashMap<String, StreamSession>,
+    pub(super) streams: DashMap<String, StreamSession>,
     /// Torrents kept running after playback (stop_seeding_on_playback_end = false).
-    lingering: DashMap<usize, Lingering>,
+    pub(super) lingering: DashMap<usize, Lingering>,
+    /// Episodes being saved, by download id. See `saving.rs`.
+    pub(super) saving: DashMap<i64, StreamSession>,
+    pub(super) kept: std::sync::RwLock<HashMap<String, HashSet<String>>>,
+    pub(super) resolved: DashMap<String, ResolvedTorrent>,
     /// Held for the whole of add_magnet; the reaper try_locks it.
-    gate: Mutex<()>,
+    pub(super) gate: Mutex<()>,
     shutdown: Notify,
 }
 
@@ -72,6 +77,9 @@ impl TorrentHandle {
             rt: tokio::runtime::Handle::current(),
             streams: DashMap::new(),
             lingering: DashMap::new(),
+            saving: DashMap::new(),
+            kept: Default::default(),
+            resolved: DashMap::new(),
             gate: Mutex::new(()),
             shutdown: Notify::new(),
         }))
@@ -112,7 +120,7 @@ impl TorrentHandle {
         session.ratelimits.set_upload_bps(to_bps(config.upload_rate_limit_kbps));
     }
 
-    async fn ensure_session(&self) -> CoreResult<&Arc<librqbit::Session>> {
+    pub(super) async fn ensure_session(&self) -> CoreResult<&Arc<librqbit::Session>> {
         self.0.session.get_or_try_init(|| async {
             // librqbit's default DHT state path needs an OS config dir, which Android doesn't have.
             let dht_file = self.0.data_dir.parent().unwrap_or(&self.0.data_dir).join("dht.json");
@@ -196,7 +204,8 @@ impl TorrentHandle {
             Ok(v) => v,
             Err(e) => {
                 if !self.in_use(torrent_id) {
-                    self.release_torrent(torrent_id, true).await;
+                    let kept = self.0.kept.read().unwrap().contains_key(&dir);
+                    self.release_torrent(torrent_id, !kept).await;
                 }
                 return Err(e);
             }
@@ -236,8 +245,8 @@ impl TorrentHandle {
         let file_len = files[file_index].len;
         info!(file = %files[file_index].path, "torrent file selected");
 
-        // Only this file, plus whatever other live sessions on the same
-        // torrent still read (the old episode while switching).
+        // Only this file, plus whatever other live sessions on the same torrent
+        // still read (the old episode while switching) or save.
         let mut selected = self.selected_files(torrent_id);
         selected.insert(file_index);
         session
@@ -277,13 +286,10 @@ impl TorrentHandle {
         Ok(true)
     }
 
-    fn selected_files(&self, torrent_id: usize) -> HashSet<usize> {
-        self.0
-            .streams
-            .iter()
-            .filter(|s| s.torrent_id == torrent_id)
-            .map(|s| s.file_index)
-            .collect()
+    pub(super) fn selected_files(&self, torrent_id: usize) -> HashSet<usize> {
+        let streamed = self.0.streams.iter().filter(|s| s.torrent_id == torrent_id).map(|s| s.file_index);
+        let saved = self.0.saving.iter().filter(|s| s.torrent_id == torrent_id).map(|s| s.file_index);
+        streamed.chain(saved).collect()
     }
 
     pub fn runtime(&self) -> tokio::runtime::Handle {
@@ -300,12 +306,13 @@ impl TorrentHandle {
         })
     }
 
-    fn in_use(&self, torrent_id: usize) -> bool {
+    pub(super) fn in_use(&self, torrent_id: usize) -> bool {
         self.0.streams.iter().any(|s| s.torrent_id == torrent_id)
+            || self.0.saving.iter().any(|s| s.torrent_id == torrent_id)
     }
 
     /// `delete_files = false` keeps the data on disk as a cache for rewatches.
-    async fn release_torrent(&self, torrent_id: usize, delete_files: bool) {
+    pub(super) async fn release_torrent(&self, torrent_id: usize, delete_files: bool) {
         self.0.lingering.remove(&torrent_id);
         let Some(session) = self.0.session.get() else { return };
         if let Err(e) = session.delete(TorrentIdOrHash::Id(torrent_id), delete_files).await {
@@ -318,9 +325,10 @@ impl TorrentHandle {
             return Ok(());
         };
 
-        // Another live session (episode switch, or the same magnet loaded
-        // twice) still needs it. Stop fetching the file this session read.
-        if self.in_use(s.torrent_id) {
+        // Another live session (episode switch, the same magnet loaded twice,
+        // or an episode to save) still needs it. Stop fetching the file this session read.
+        let kept = self.is_kept(&s.dir);
+        if self.in_use(s.torrent_id) || kept {
             if let Some(session) = self.0.session.get() {
                 // Wait out an in-flight add_magnet so its new session is counted.
                 let _gate = self.0.gate.lock().await;
@@ -329,6 +337,10 @@ impl TorrentHandle {
                     if let Err(e) = session.update_only_files(&s.torrent, &selected).await {
                         warn!(torrent_id = s.torrent_id, error = ?e, "failed to narrow file selection");
                     }
+                } else if kept {
+                    // Paused, not released: adding it again checks everything it has on disk.
+                    let _ = session.pause(&s.torrent).await;
+                    cache::mark_used(&self.0.data_dir.join(&s.dir)).await;
                 }
             }
             return Ok(());
@@ -339,6 +351,15 @@ impl TorrentHandle {
 
         if !delete_files {
             cache::mark_used(&self.0.data_dir.join(&s.dir)).await;
+        }
+
+        // Saved while it was watched: its file isn't here anymore, so there's nothing to share.
+        let moved = torrent_files(&s.torrent).is_ok_and(|files| {
+            files.get(s.file_index).is_some_and(|f| !self.0.data_dir.join(&s.dir).join(&f.path).exists())
+        });
+        if moved {
+            self.clean_after_saving(&s.dir).await;
+            return Ok(());
         }
 
         if stop_seeding || delete_files {
@@ -394,9 +415,9 @@ impl TorrentHandle {
         protected.extend(self.lingering_dirs());
         protected.extend(extra_protected.map(str::to_owned));
 
-        let root = self.0.data_dir.clone();
+        let scan = self.scanner(false);
         let evict = move || {
-            let entries = cache::scan(&root, false, is_cache_dir_name);
+            let entries = scan();
             cache::evict(entries, &protected, ttl, limits.max_cache_bytes);
         };
         if let Err(e) = tokio::task::spawn_blocking(evict).await {
@@ -417,7 +438,10 @@ impl TorrentHandle {
     }
 
     fn active_dirs(&self) -> HashSet<String> {
-        self.0.streams.iter().map(|s| s.dir.clone()).collect()
+        let mut dirs: HashSet<String> = self.0.streams.iter().map(|s| s.dir.clone()).collect();
+        dirs.extend(self.0.saving.iter().map(|s| s.dir.clone()));
+        dirs.extend(self.0.kept.read().unwrap().keys().cloned());
+        dirs
     }
 
     fn lingering_dirs(&self) -> HashSet<String> {
@@ -434,9 +458,25 @@ impl TorrentHandle {
         }
     }
 
-    async fn scan(&self, with_files: bool) -> CoreResult<Vec<CachedDir>> {
+    /// Lists the cache, leaving out the files of episodes being saved.
+    fn scanner(&self, with_files: bool) -> impl FnOnce() -> Vec<CachedDir> + Send + 'static {
         let root = self.0.data_dir.clone();
-        tokio::task::spawn_blocking(move || cache::scan(&root, with_files, is_cache_dir_name))
+        let kept = self.0.kept.read().unwrap().clone();
+        let streaming: HashSet<String> = self.0.streams.iter().map(|s| s.dir.clone()).collect();
+        move || {
+            let mut entries = cache::scan(&root, with_files || !kept.is_empty(), is_cache_dir_name);
+            entries.retain_mut(|e| {
+                let Some(saving) = kept.get(&e.key) else { return true };
+                e.files.retain(|f| !saving.contains(&f.path));
+                e.size = e.files.iter().map(|f| f.size).sum();
+                streaming.contains(&e.key) || cache::was_used(&e.path)
+            });
+            entries
+        }
+    }
+
+    async fn scan(&self, with_files: bool) -> CoreResult<Vec<CachedDir>> {
+        tokio::task::spawn_blocking(self.scanner(with_files))
             .await
             .map_err(|e| core_err!(Internal, "error.storage.cache_scan_failed", e))
     }
@@ -573,17 +613,13 @@ fn display_name(key: &str, files: &[CacheFile]) -> String {
         .unwrap_or_else(|| key.to_owned())
 }
 
-fn torrent_files(torrent: &librqbit::ManagedTorrent) -> CoreResult<Vec<TorrentFile>> {
+pub(super) fn torrent_files(torrent: &librqbit::ManagedTorrent) -> CoreResult<Vec<TorrentFile>> {
     torrent
         .with_metadata(|m| {
             m.file_infos
                 .iter()
                 .enumerate()
-                .map(|(i, f)| TorrentFile {
-                    index: i,
-                    path: f.relative_filename.to_string_lossy().replace('\\', "/"),
-                    len: f.len,
-                })
+                .map(|(i, f)| TorrentFile::new(i, &f.relative_filename, f.len))
                 .collect()
         })
         .map_err(|e| core_err!(Internal, "error.torrent.metadata_resolve_failed", e))

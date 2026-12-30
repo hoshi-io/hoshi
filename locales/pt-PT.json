@@ -1211,7 +1211,7 @@
       "usage": "Espaço utilizado",
       "other_files": "Sistema e outros ficheiros",
       "free": "Livre",
-      "saved_desc": "Capítulos guardados para ler offline. Ficam aqui até os eliminares.",
+      "saved_desc": "Capítulos e episódios guardados para usar offline. Ficam aqui até os eliminares.",
       "delete_finished": "Eliminar terminados ({{size}})",
       "finished": "Terminado",
       "other_profiles": "Guardado por outros perfis: {{size}}",
@@ -1822,7 +1822,11 @@
       "empty_chapter": "A fonte devolveu um capítulo vazio.",
       "not_an_image": "A fonte enviou algo que não é uma imagem.",
       "files_missing": "Faltam ficheiros deste capítulo. Transfere-o novamente.",
-      "unsupported": "Isto não pode ser transferido."
+      "unsupported": "Isto não pode ser transferido.",
+      "video_missing": "Falta o ficheiro deste episódio. Transfere-o novamente.",
+      "no_space": "Não há espaço livre suficiente para este episódio.",
+      "no_peers": "Ninguém está a partilhar este torrent neste momento. Tenta mais tarde ou escolhe outro.",
+      "torrent_failed": "O torrent deixou de funcionar. Tenta novamente ou escolhe outro."
     }
   },
   "history": {
@@ -1859,6 +1863,13 @@
     "from": "De",
     "to": "Até",
     "cancel_all": "Cancelar tudo",
+    "save_episode": "Guardar para ver offline",
+    "episodes_count": "Episódios: {{count}}",
+    "all_unwatched": "Todos os não vistos",
+    "waiting_watching": "Os episódios esperam até fechares o leitor.",
+    "reading_torrent": "A ler o torrent…",
+    "change_torrent": "Mudar de torrent",
+    "direct_links_hidden": "Os resultados que só têm uma ligação direta não podem ser guardados, por isso estão ocultos.",
     "skipped_one": "O capítulo {{num}} não está guardado, por isso foi ignorado.",
     "skipped_many": "Os capítulos {{from}}–{{to}} não estão guardados, por isso foram ignorados."
   }

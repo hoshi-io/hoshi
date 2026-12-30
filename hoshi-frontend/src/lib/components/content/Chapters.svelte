@@ -2,8 +2,6 @@
     import EmptyState from "@/components/common/EmptyState.svelte";
     import { page } from "$app/state";
     import { contentApi } from "@/api/content/content";
-    import { downloadsApi } from "@/api/downloads/downloads";
-    import type { DownloadItem } from "@/api/downloads/types";
     import DownloadButton from "@/components/downloads/DownloadButton.svelte";
     import SaveChapters from "@/components/downloads/SaveChapters.svelte";
     import { downloads } from "@/stores/downloads.svelte";
@@ -19,7 +17,9 @@
     import ResponsiveSelect from "@/components/common/ResponsiveSelect.svelte";
     import LinkBreak from 'phosphor-svelte/lib/LinkBreakIcon';
     import type { FullContent } from "@/api/content/types";
+    import { useTitleDownloads } from "@/stores/titleDownloads.svelte";
     import { isSavedOnly, savedChapterHref, toSavedChapters } from "@/utils/savedChapters";
+    import { DOWNLOADED } from "@/utils/savedEpisodes";
     import { canUnlink, defaultSource, sourceItems, type SourceItem } from "@/utils/sources";
     import type { ResumeTarget } from "@/app/content.svelte";
     import {
@@ -45,30 +45,15 @@
     const contentType = $derived(content.content.contentType);
 
     const ARC_SIZE = 24;
-    /** Source that lists the saved chapters, whichever extension they came from. */
-    const DOWNLOADED = "@downloaded";
     const basePath = $derived(contentType === "novel" ? "/read-novel" : "/read");
 
     let selectedExtensionName = $state("");
     const isDownloaded = $derived(selectedExtensionName === DOWNLOADED);
-    /** Saved and queued chapters of this title; null until they load. */
-    let titleDownloads = $state.raw<DownloadItem[] | null>(null);
+    const own = useTitleDownloads(() => cid);
+    const titleDownloads = $derived(own.items);
     const saved = $derived(toSavedChapters(titleDownloads ?? []));
     const downloadKey = (ext: string, itemId: string) => `${ext}|${itemId}`;
     const downloadOf = $derived(new Map(titleDownloads?.map(d => [downloadKey(d.extension, d.itemId), d])));
-
-    $effect(() => {
-        void downloads.version;
-        // A newer reload started (or the title changed): this answer is old.
-        let stale = false;
-        downloadsApi.getTitle(cid)
-            .then(items => { if (!stale) titleDownloads = items; })
-            .catch(e => {
-                console.error("Failed to load this title's downloads", e);
-                if (!stale) titleDownloads ??= [];
-            });
-        return () => { stale = true; };
-    });
 
     /** What the extension returned. */
     let fetched = $state<ChapterLike[]>([]);

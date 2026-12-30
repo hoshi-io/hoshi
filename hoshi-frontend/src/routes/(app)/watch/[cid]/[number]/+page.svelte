@@ -117,10 +117,10 @@
                 toggleFullscreen();
                 break;
             case "n":
-                if (pageState.hasNext) pageState.goToEpisode(pageState.epNumber + 1);
+                pageState.goToNext();
                 break;
             case "p":
-                if (pageState.hasPrev) pageState.goToEpisode(pageState.epNumber - 1);
+                pageState.goToPrevious();
                 break;
             case "[":
                 pageState.stepSpeed(-1).then(flashSpeed);
@@ -409,6 +409,8 @@
                 sessionId={pageState.torrentSessionId}
                 visible={showControls && !(layoutState.isMobile && sheet.reveal > 0)}
                 onChange={() => pageState.showTorrentPicker = true}
+                download={pageState.download}
+                onSave={() => pageState.saveEpisode()}
         />
     {/if}
 

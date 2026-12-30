@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use tracing::{error, info, warn};
@@ -9,14 +10,17 @@ use crate::downloads::files;
 use crate::downloads::queue::DownloadQueue;
 use crate::downloads::repository::{DownloadRepository, ItemDir};
 use crate::downloads::types::{
-    DownloadEvent, DownloadItem, DownloadQueueState, DownloadTitle, EnqueueResult, FinishedDownloads, SavedTitle,
+    DownloadEvent, DownloadItem, DownloadQueueState, DownloadTitle, EnqueueResult, EpisodeToSave, FinishedDownloads,
+    SavedTitle, TorrentToSave,
 };
 use crate::error::{CoreError, CoreResult};
 use crate::extensions::types::{CachedContentItems, Chapter, ContentItems, Page, PlayContentResult};
 use crate::proxy::ProxyResponse;
 use crate::state::AppState;
+use crate::torrent::handle::magnet_key;
+use crate::torrent::repository::TorrentRepository;
 
-/// Manga and novel chapters kept on disk to read without internet.
+/// Chapters and episodes kept on disk to read and watch without internet.
 /// Each profile sees only what it saved; the files are shared between them.
 pub struct DownloadService;
 
@@ -48,6 +52,70 @@ impl DownloadService {
         Ok(EnqueueResult { queued, skipped: chapters.len() - queued })
     }
 
+    /// They download in order. Ones already saved, from any torrent, are skipped.
+    pub async fn enqueue_episodes(
+        state: &Arc<AppState>,
+        user_id: i32,
+        cid: &str,
+        torrent: &TorrentToSave,
+        mut episodes: Vec<EpisodeToSave>,
+    ) -> CoreResult<EnqueueResult> {
+        let hash = magnet_key(&torrent.magnet)
+            .ok_or_else(|| CoreError::BadRequest("error.torrent.invalid_magnet".into()))?;
+        episodes.sort_by_key(|e| e.number);
+        let Some(first) = episodes.first() else {
+            return Err(CoreError::BadRequest("error.torrent.episode_not_in_torrent".into()));
+        };
+
+        let (queued, gone) = DownloadRepository::enqueue_episodes(
+            &state.pool, user_id, cid, &torrent.ext_name, &torrent.magnet, &hash, &episodes,
+        ).await?;
+        // Like after playing it: next time this show starts from the same torrent.
+        if let Err(e) = TorrentRepository::save(
+            &state.pool, user_id, cid, &torrent.ext_name, first.number, &torrent.content_id, &torrent.title,
+            &torrent.magnet, torrent.is_pack,
+        ).await {
+            warn!(cid = %cid, error = ?e, "Failed to save the torrent choice");
+        }
+        info!(cid = %cid, ext = %torrent.ext_name, queued, asked = episodes.len(), "Episodes queued for download");
+        DownloadQueue::keep_torrents(state).await;
+        Self::delete_files(state, gone).await;
+        Ok(EnqueueResult { queued, skipped: episodes.len() - queued })
+    }
+
+    /// The episode a torrent session is playing: same torrent, same file.
+    pub async fn enqueue_watched(
+        state: &Arc<AppState>,
+        user_id: i32,
+        cid: &str,
+        ext_name: &str,
+        session_id: &str,
+        number: u32,
+        title: String,
+    ) -> CoreResult<EnqueueResult> {
+        let not_found = || CoreError::NotFound("error.torrent.episode_not_in_torrent".into());
+        let file = state.torrent.streamed_file(session_id).ok_or_else(not_found)?;
+        // Written when it started playing.
+        let choice = TorrentRepository::find(&state.pool, user_id, cid, ext_name, number).await?
+            .filter(|c| c.exact)
+            .ok_or_else(not_found)?;
+        let torrent = TorrentToSave {
+            ext_name: ext_name.to_owned(),
+            content_id: choice.torrent_id,
+            title: choice.title,
+            magnet: choice.magnet,
+            is_pack: choice.is_pack,
+        };
+        let episode = EpisodeToSave {
+            number,
+            title,
+            file_index: file.index,
+            file_path: file.path,
+            size_bytes: file.len as i64,
+        };
+        Self::enqueue_episodes(state, user_id, cid, &torrent, vec![episode]).await
+    }
+
     /// `ids: None` = everything of this profile. Same for `resume` and `retry`.
     pub async fn pause(state: &AppState, user_id: i32, ids: Option<&[i64]>) -> CoreResult<()> {
         DownloadRepository::pause(&state.pool, user_id, ids).await?;
@@ -67,9 +135,10 @@ impl DownloadService {
         Ok(())
     }
 
-    /// Cancels queued chapters and deletes saved ones.
+    /// Cancels what is queued and deletes what is saved.
     pub async fn remove(state: &AppState, user_id: i32, ids: &[i64]) -> CoreResult<()> {
         let gone = DownloadRepository::remove(&state.pool, user_id, ids).await?;
+        DownloadQueue::keep_torrents(state).await;
         Self::delete_files(state, gone).await;
         Ok(())
     }
@@ -77,7 +146,10 @@ impl DownloadService {
     /// After deleting a profile: what only it had saved goes with it.
     pub async fn remove_unowned(state: &AppState) {
         match DownloadRepository::remove_unowned(&state.pool).await {
-            Ok(gone) => Self::delete_files(state, gone).await,
+            Ok(gone) => {
+                DownloadQueue::keep_torrents(state).await;
+                Self::delete_files(state, gone).await;
+            }
             Err(e) => error!(error = ?e, "Failed to remove downloads without a profile"),
         }
     }
@@ -130,7 +202,7 @@ impl DownloadService {
         })
     }
 
-    /// Chapters of one title: saved, queued and failed.
+    /// Chapters or episodes of one title: saved, queued and failed.
     pub async fn items(state: &AppState, user_id: i32, cid: &str) -> CoreResult<Vec<DownloadItem>> {
         DownloadRepository::items(&state.pool, user_id, cid).await
     }
@@ -192,6 +264,26 @@ impl DownloadService {
         }
         Self::changed();
         None
+    }
+
+    /// The file behind the `saved://` link of an episode, for the player. None if `url` isn't one.
+    pub async fn video_path(state: &AppState, url: &str) -> Option<CoreResult<PathBuf>> {
+        files::is_saved_url(url).then_some(())?;
+        Some(Self::find_video(state, url).await)
+    }
+
+    async fn find_video(state: &AppState, url: &str) -> CoreResult<PathBuf> {
+        const MISSING: &str = "error.download.video_missing";
+        let not_found = || CoreError::NotFound(MISSING.into());
+        let (id, _) = files::parse_saved_url(url).ok_or_else(not_found)?;
+        let item = DownloadRepository::dir(&state.pool, id).await?.ok_or_else(not_found)?;
+        if let Some(path) = files::video(&files::item_dir(&state.paths.downloads, &item)) {
+            return Ok(path);
+        }
+        warn!(id, "Saved episode is missing its file");
+        DownloadRepository::mark_broken(&state.pool, id, MISSING).await?;
+        Self::changed();
+        Err(not_found())
     }
 
     /// Chapter list kept with the downloads, for when the extension can't be reached.

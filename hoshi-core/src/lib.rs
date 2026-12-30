@@ -130,6 +130,7 @@ pub async fn build(
             warn!(error = ?e, "Failed to load the profile's storage limits");
         }
     }
+    DownloadQueue::keep_torrents(&state).await;
     state.torrent.spawn_reaper();
 
     HomeLayoutService::warmup(state.clone());

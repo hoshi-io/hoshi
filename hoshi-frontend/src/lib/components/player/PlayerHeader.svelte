@@ -3,6 +3,8 @@
     import Settings from 'phosphor-svelte/lib/GearSixIcon';
     import Camera from 'phosphor-svelte/lib/CameraIcon';
     import { goto } from "$app/navigation";
+    import { page } from "$app/state";
+    import { isSavedOnly, savedDetailsHref } from "@/utils/savedChapters";
     import { i18n } from "@/stores/i18n.svelte.js";
 
     let {
@@ -27,7 +29,7 @@
 <div class="relative z-20 {isMobile ? 'py-3 pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] items-center' : 'p-6 items-start'} flex justify-between gap-4">
     <div class="flex min-w-0 gap-3 {isMobile ? 'items-center' : 'items-start'}">
         <button
-                onclick={() => goto(`/c/${cid}`)}
+                onclick={() => goto(isSavedOnly(page.url) ? savedDetailsHref(cid) : `/c/${cid}`)}
                 class="p-2 {isMobile ? 'rounded-full' : 'mt-0.5 rounded-lg'} bg-black/40 hover:bg-black/60 transition text-white shrink-0"
                 aria-label={i18n.t('watch.back_to_details')}
         >

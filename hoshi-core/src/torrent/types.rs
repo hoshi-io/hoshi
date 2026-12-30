@@ -23,6 +23,34 @@ pub struct StreamSession {
     pub file_len: u64,
 }
 
+/// An episode being saved.
+pub struct SavingStats {
+    pub bytes: u64,
+    /// Download speed of the whole torrent, in bytes per second.
+    pub bps: u64,
+    pub finished: bool,
+    pub error: Option<String>,
+}
+
+/// One episode of the show inside a torrent.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TorrentEpisode {
+    pub number: u32,
+    pub file_index: usize,
+    pub file_path: String,
+    pub size_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TorrentEpisodes {
+    /// Resolved, for torrents whose source only gives it on request.
+    pub magnet: String,
+    pub is_pack: bool,
+    pub episodes: Vec<TorrentEpisode>,
+}
+
 pub struct Lingering {
     pub since: Instant,
     pub dir: String,

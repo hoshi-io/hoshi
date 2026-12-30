@@ -6,7 +6,8 @@ use crate::config::types::TorrentConfig;
 use crate::config::service::ConfigService;
 use crate::content::models::{EpisodeData, Metadata};
 use crate::content::repositories::content::ContentRepository;
-use crate::error::CoreResult;
+use crate::core_err;
+use crate::error::{CoreError, CoreResult};
 use crate::extensions::types::TorrentSearchResult;
 use crate::extensions::ExtensionManager;
 use crate::state::AppState;
@@ -17,7 +18,8 @@ use crate::content::relations::{
 };
 use crate::torrent::parser::matcher::{TargetDescriptor, MIN_LISTED, MIN_AUTO};
 use crate::torrent::parser::parser::{is_continuation_title, ParsedRelease, season_from_title, parse_release_title, normalize_codec};
-use crate::torrent::types::RankedTorrent;
+use crate::torrent::parser::files::{episodes_in, is_pack};
+use crate::torrent::types::{RankedTorrent, TorrentEpisode, TorrentEpisodes};
 
 const EARLY_STOP_CONFIDENCE: f32 = 0.85;
 
@@ -392,6 +394,46 @@ impl TorrentService {
         let ranked =
             Self::search_ranked(manager, ext_id, &target, filters, page, Some(&config)).await?;
         Ok(Self::pick_best(&ranked, &config).map(|t| t.result.clone()))
+    }
+
+    /// Episodes of a show inside a torrent, without downloading it.
+    pub async fn list_episodes(
+        state: &Arc<AppState>,
+        ext_id: &str,
+        content_id: &str,
+        magnet: Option<String>,
+        cid: &str,
+        wanted: Option<u32>,
+    ) -> CoreResult<TorrentEpisodes> {
+        let magnet = Self::magnet(state, ext_id, content_id, magnet).await?;
+        let target = Self::build_target(state, cid, wanted.unwrap_or(1)).await?
+            .ok_or_else(|| CoreError::NotFound("error.content.not_found".into()))?;
+        let files = state.torrent.files(&magnet).await?;
+        let episodes: Vec<TorrentEpisode> = episodes_in(&files, &target, wanted).into_iter()
+            .map(|(number, index)| TorrentEpisode {
+                number,
+                file_index: index,
+                file_path: files[index].path.clone(),
+                size_bytes: files[index].len,
+            })
+            .collect();
+        if episodes.is_empty() {
+            return Err(core_err!(BadRequest, "error.torrent.episode_not_in_torrent"));
+        }
+        Ok(TorrentEpisodes { magnet, is_pack: is_pack(&files), episodes })
+    }
+
+    /// Some sources only give the magnet when asked for it.
+    pub async fn magnet(
+        state: &AppState,
+        ext_id: &str,
+        content_id: &str,
+        magnet: Option<String>,
+    ) -> CoreResult<String> {
+        match magnet.filter(|m| m.starts_with("magnet:")) {
+            Some(m) => Ok(m),
+            None => state.extension_manager.get_magnet(ext_id, content_id).await,
+        }
     }
 
     pub async fn sync_config(state: &AppState, user_id: i32) -> CoreResult<TorrentConfig> {

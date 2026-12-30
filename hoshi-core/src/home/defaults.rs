@@ -56,6 +56,7 @@ fn anime_sections(ct: &ContentType) -> Vec<HomeSection> {
     let p = ct.as_str();
     vec![
         builtin(p, "continue", "home.continue.continue_watching", ct, BuiltinSection::ContinueWatching),
+        builtin(p, "downloaded", "downloads.source", ct, BuiltinSection::Downloaded),
         builtin(p, "new_episodes", "home.presets.new_episodes", ct, BuiltinSection::NewEpisodes),
         search(p, "trending", "home.trending", ct, anilist(ct, "TRENDING_DESC", None)),
         builtin(p, "recently_aired", "home.recently_aired.title", ct, BuiltinSection::RecentlyAired),

@@ -84,13 +84,10 @@ export function buildPresets(ct: ContentType, installed: Extension[]): Preset[] 
         { key: 'current', group: 'forYou', section: builtin(ct, key(isAnime ? 'home.presets.watching' : 'home.presets.reading'), { type: 'listStatus', status: 'CURRENT' }) },
         { key: 'planning', group: 'forYou', section: builtin(ct, key('home.presets.planning'), { type: 'listStatus', status: 'PLANNING' }) },
         { key: 'paused', group: 'forYou', section: builtin(ct, key('home.presets.paused'), { type: 'listStatus', status: 'PAUSED' }) },
+        { key: 'downloaded', group: 'forYou', section: builtin(ct, key('downloads.source'), { type: 'downloaded' }) },
         { key: 'random', group: 'forYou', section: builtin(ct, key('home.presets.random_planning'), { type: 'randomPlanning' }) },
         { key: 'completed', group: 'forYou', section: builtin(ct, key('home.presets.recently_completed'), { type: 'recentlyCompleted' }, 'strip') },
     ];
-
-    if (!isAnime) {
-        presets.push({ key: 'downloaded', group: 'forYou', section: builtin(ct, key('downloads.source'), { type: 'downloaded' }) });
-    }
 
     if (isAnime) {
         presets.push(

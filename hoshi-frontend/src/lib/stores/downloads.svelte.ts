@@ -3,10 +3,15 @@ import { SvelteMap } from "svelte/reactivity";
 import { toast } from "svelte-sonner";
 import type { CoreError } from "@/api/client";
 import { downloadsApi } from "@/api/downloads/downloads";
-import type { DownloadEvent, DownloadItem, DownloadQueueState, SavedTitle } from "@/api/downloads/types";
+import type {
+    DownloadEvent, DownloadItem, DownloadQueueState, EpisodeToSave, SavedTitle, TorrentToSave,
+} from "@/api/downloads/types";
 import { i18n } from "@/stores/i18n.svelte.js";
 
-type Progress = Pick<DownloadItem, "filesDone" | "filesTotal">;
+type Progress = Pick<DownloadItem, "filesDone" | "filesTotal" | "sizeBytes"> & { speed?: number | null };
+
+/** Episodes are one file each, and their progress goes by bytes. */
+export const isEpisode = (item: DownloadItem) => item.totalBytes != null;
 
 class DownloadStore {
     queue = $state.raw<DownloadQueueState>({ waiting: null, titles: {}, items: [] });
@@ -34,7 +39,8 @@ class DownloadStore {
 
     private onEvent(event: DownloadEvent) {
         if (event.type === "progress") {
-            this.live.set(event.id, { filesDone: event.filesDone, filesTotal: event.filesTotal });
+            const { filesDone, filesTotal, sizeBytes, speed } = event;
+            this.live.set(event.id, { filesDone, filesTotal, sizeBytes, speed });
         } else if (event.type === "waiting") {
             this.queue = { ...this.queue, waiting: event.reason };
         } else {
@@ -66,12 +72,23 @@ class DownloadStore {
         return this.live.get(item.id) ?? item;
     }
 
+    /** 0 to 1. Null until the size is known. */
+    ratioOf(item: DownloadItem): number | null {
+        const { filesDone, filesTotal, sizeBytes } = this.progressOf(item);
+        if (item.totalBytes) return Math.min(1, sizeBytes / item.totalBytes);
+        return filesTotal ? filesDone / filesTotal : null;
+    }
+
     save = (cid: string, extension: string, itemIds: string[]) =>
         this.run(() => downloadsApi.enqueue(cid, extension, itemIds));
+    saveEpisodes = (cid: string, torrent: TorrentToSave, episodes: EpisodeToSave[]) =>
+        this.run(() => downloadsApi.enqueueEpisodes(cid, torrent, episodes));
+    saveWatched = (cid: string, extension: string, sessionId: string, number: number, title: string) =>
+        this.run(() => downloadsApi.enqueueWatched(cid, extension, sessionId, number, title));
     pause = (ids?: number[]) => this.run(() => downloadsApi.pause(ids));
     resume = (ids?: number[]) => this.run(() => downloadsApi.resume(ids));
     retry = (ids?: number[]) => this.run(() => downloadsApi.retry(ids));
-    /** Cancels queued chapters and deletes saved ones. */
+    /** Cancels what is queued and deletes what is saved. */
     remove = (ids: number[]) => this.run(() => downloadsApi.remove(ids));
 
     /** Resolves to false when it failed, which the user is told about here. */

@@ -1211,7 +1211,7 @@
       "usage": "已用空間",
       "other_files": "系統和其他檔案",
       "free": "可用",
-      "saved_desc": "為離線閱讀儲存的章節。在你刪除之前會一直保留在這裡。",
+      "saved_desc": "為離線使用儲存的章節和劇集。在你刪除之前會一直保留在這裡。",
       "delete_finished": "刪除已看完的內容（{{size}}）",
       "finished": "已看完",
       "other_profiles": "其他使用者儲存：{{size}}",
@@ -1822,7 +1822,11 @@
       "empty_chapter": "來源傳回了空白章節。",
       "not_an_image": "來源傳送的內容不是圖片。",
       "files_missing": "此章節缺少部分檔案。請重新下載。",
-      "unsupported": "此內容無法下載。"
+      "unsupported": "此內容無法下載。",
+      "video_missing": "這一集的檔案遺失，請重新下載。",
+      "no_space": "剩餘空間不足，無法儲存這一集。",
+      "no_peers": "目前沒有人分享這個 Torrent。請稍後再試，或選擇其他 Torrent。",
+      "torrent_failed": "Torrent 已停止運作。請重試，或選擇其他 Torrent。"
     }
   },
   "history": {
@@ -1859,6 +1863,13 @@
     "from": "從",
     "to": "到",
     "cancel_all": "全部取消",
+    "save_episode": "儲存以供離線觀看",
+    "episodes_count": "劇集：{{count}}",
+    "all_unwatched": "全部未看",
+    "waiting_watching": "關閉播放器後才會繼續下載劇集。",
+    "reading_torrent": "正在讀取 Torrent…",
+    "change_torrent": "更換 Torrent",
+    "direct_links_hidden": "只有直接連結的結果無法儲存，因此已隱藏。",
     "skipped_one": "第 {{num}} 章未儲存，已略過。",
     "skipped_many": "第 {{from}}–{{to}} 章未儲存，已略過。"
   }

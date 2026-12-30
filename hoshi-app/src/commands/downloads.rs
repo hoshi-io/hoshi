@@ -1,7 +1,9 @@
 use std::sync::Arc;
 use hoshi_core::AppState;
 use hoshi_core::downloads::DownloadService;
-use hoshi_core::downloads::types::{DownloadItem, DownloadQueueState, EnqueueResult, FinishedDownloads, SavedTitle};
+use hoshi_core::downloads::types::{
+    DownloadItem, DownloadQueueState, EnqueueResult, EpisodeToSave, FinishedDownloads, SavedTitle, TorrentToSave,
+};
 use hoshi_core::error::CoreError;
 use tauri::State;
 use crate::{require_auth, TauriSession};
@@ -16,6 +18,34 @@ pub async fn enqueue_downloads(
 ) -> Result<EnqueueResult, CoreError> {
     let user_id = require_auth(&session).await?;
     DownloadService::enqueue(state.inner(), user_id, &cid, &ext_name, &item_ids).await
+}
+
+/// `episodes` come from `list_torrent_episodes`.
+#[tauri::command]
+pub async fn enqueue_episode_downloads(
+    state: State<'_, Arc<AppState>>,
+    session: State<'_, TauriSession>,
+    cid: String,
+    torrent: TorrentToSave,
+    episodes: Vec<EpisodeToSave>,
+) -> Result<EnqueueResult, CoreError> {
+    let user_id = require_auth(&session).await?;
+    DownloadService::enqueue_episodes(state.inner(), user_id, &cid, &torrent, episodes).await
+}
+
+/// The episode that torrent session is playing.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn enqueue_watched_episode(
+    state: State<'_, Arc<AppState>>,
+    session: State<'_, TauriSession>,
+    cid: String,
+    ext_name: String,
+    session_id: String,
+    number: u32,
+    title: String,
+) -> Result<EnqueueResult, CoreError> {
+    let user_id = require_auth(&session).await?;
+    DownloadService::enqueue_watched(state.inner(), user_id, &cid, &ext_name, &session_id, number, title).await
 }
 
 #[tauri::command]
@@ -86,7 +116,7 @@ pub async fn retry_downloads(
     DownloadService::retry(state.inner(), user_id, ids.as_deref()).await
 }
 
-/// Cancels queued chapters and deletes saved ones.
+/// Cancels what is queued and deletes what is saved.
 #[tauri::command]
 pub async fn remove_downloads(
     state: State<'_, Arc<AppState>>,

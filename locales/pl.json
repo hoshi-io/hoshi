@@ -1211,7 +1211,7 @@
       "usage": "Zajęte miejsce",
       "other_files": "System i inne pliki",
       "free": "Wolne",
-      "saved_desc": "Rozdziały zapisane do czytania offline. Zostają tutaj, dopóki ich nie usuniesz.",
+      "saved_desc": "Rozdziały i odcinki zapisane do użytku offline. Zostają tutaj, dopóki ich nie usuniesz.",
       "delete_finished": "Usuń ukończone ({{size}})",
       "finished": "Ukończono",
       "other_profiles": "Zapisane przez inne profile: {{size}}",
@@ -1822,7 +1822,11 @@
       "empty_chapter": "Źródło zwróciło pusty rozdział.",
       "not_an_image": "Źródło przysłało coś, co nie jest obrazem.",
       "files_missing": "Brakuje niektórych plików tego rozdziału. Pobierz go ponownie.",
-      "unsupported": "Tego nie można pobrać."
+      "unsupported": "Tego nie można pobrać.",
+      "video_missing": "Brakuje pliku tego odcinka. Pobierz go ponownie.",
+      "no_space": "Za mało wolnego miejsca na ten odcinek.",
+      "no_peers": "Nikt teraz nie udostępnia tego torrenta. Spróbuj później albo wybierz inny.",
+      "torrent_failed": "Torrent przestał działać. Spróbuj ponownie albo wybierz inny."
     }
   },
   "history": {
@@ -1859,6 +1863,13 @@
     "from": "Od",
     "to": "Do",
     "cancel_all": "Anuluj wszystko",
+    "save_episode": "Zapisz do oglądania offline",
+    "episodes_count": "Odcinki: {{count}}",
+    "all_unwatched": "Wszystkie nieobejrzane",
+    "waiting_watching": "Odcinki czekają, aż zamkniesz odtwarzacz.",
+    "reading_torrent": "Odczytywanie torrenta…",
+    "change_torrent": "Zmień torrent",
+    "direct_links_hidden": "Wyników, które mają tylko bezpośredni link, nie da się zapisać, więc są ukryte.",
     "skipped_one": "Rozdział {{num}} nie jest zapisany, więc został pominięty.",
     "skipped_many": "Rozdziały {{from}}–{{to}} nie są zapisane, więc zostały pominięte."
   }

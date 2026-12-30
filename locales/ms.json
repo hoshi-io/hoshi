@@ -1211,7 +1211,7 @@
       "usage": "Ruang digunakan",
       "other_files": "Sistem dan fail lain",
       "free": "Kosong",
-      "saved_desc": "Bab yang disimpan untuk bacaan luar talian. Ia kekal di sini sehingga anda memadamnya.",
+      "saved_desc": "Bab dan episod yang disimpan untuk kegunaan luar talian. Ia kekal di sini sehingga anda memadamnya.",
       "delete_finished": "Padam yang selesai ({{size}})",
       "finished": "Selesai",
       "other_profiles": "Disimpan oleh profil lain: {{size}}",
@@ -1822,7 +1822,11 @@
       "empty_chapter": "Sumber mengembalikan bab kosong.",
       "not_an_image": "Sumber menghantar sesuatu yang bukan imej.",
       "files_missing": "Beberapa fail bab ini tiada. Muat turun semula.",
-      "unsupported": "Ini tidak boleh dimuat turun."
+      "unsupported": "Ini tidak boleh dimuat turun.",
+      "video_missing": "Fail episod ini tiada. Muat turun semula.",
+      "no_space": "Ruang kosong tidak mencukupi untuk episod ini.",
+      "no_peers": "Tiada sesiapa berkongsi torrent ini sekarang. Cuba lagi nanti atau pilih yang lain.",
+      "torrent_failed": "Torrent berhenti berfungsi. Cuba lagi atau pilih yang lain."
     }
   },
   "history": {
@@ -1859,6 +1863,13 @@
     "from": "Dari",
     "to": "Hingga",
     "cancel_all": "Batalkan semua",
+    "save_episode": "Simpan untuk ditonton luar talian",
+    "episodes_count": "Episod: {{count}}",
+    "all_unwatched": "Semua yang belum ditonton",
+    "waiting_watching": "Episod menunggu sehingga anda menutup pemain.",
+    "reading_torrent": "Membaca torrent…",
+    "change_torrent": "Tukar torrent",
+    "direct_links_hidden": "Hasil yang hanya ada pautan terus tidak boleh disimpan, jadi ia disembunyikan.",
     "skipped_one": "Bab {{num}} tidak disimpan, jadi ia dilangkau.",
     "skipped_many": "Bab {{from}}–{{to}} tidak disimpan, jadi ia dilangkau."
   }

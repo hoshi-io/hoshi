@@ -1211,7 +1211,7 @@
       "usage": "已用空间",
       "other_files": "系统和其他文件",
       "free": "可用",
-      "saved_desc": "为离线阅读保存的章节。在你删除之前会一直保留在这里。",
+      "saved_desc": "为离线使用保存的章节和剧集。在你删除之前会一直保留在这里。",
       "delete_finished": "删除已看完的内容（{{size}}）",
       "finished": "已看完",
       "other_profiles": "其他用户保存：{{size}}",
@@ -1822,7 +1822,11 @@
       "empty_chapter": "来源返回了空章节。",
       "not_an_image": "来源发送的内容不是图片。",
       "files_missing": "此章节缺少部分文件。请重新下载。",
-      "unsupported": "此内容无法下载。"
+      "unsupported": "此内容无法下载。",
+      "video_missing": "这一话的文件缺失，请重新下载。",
+      "no_space": "剩余空间不足，无法保存这一话。",
+      "no_peers": "目前没有人分享这个种子。请稍后再试，或选择其他种子。",
+      "torrent_failed": "种子已停止工作。请重试，或选择其他种子。"
     }
   },
   "history": {
@@ -1859,6 +1863,13 @@
     "from": "从",
     "to": "到",
     "cancel_all": "全部取消",
+    "save_episode": "保存以供离线观看",
+    "episodes_count": "剧集：{{count}}",
+    "all_unwatched": "全部未看",
+    "waiting_watching": "关闭播放器后才会继续下载剧集。",
+    "reading_torrent": "正在读取种子…",
+    "change_torrent": "更换种子",
+    "direct_links_hidden": "只有直链的结果无法保存，因此已隐藏。",
     "skipped_one": "第 {{num}} 章未保存，已跳过。",
     "skipped_many": "第 {{from}}–{{to}} 章未保存，已跳过。"
   }

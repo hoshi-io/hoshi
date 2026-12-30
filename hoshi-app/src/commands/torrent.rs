@@ -6,7 +6,7 @@ use hoshi_core::error::CoreError;
 use hoshi_core::extensions::types::TorrentSearchResult;
 use hoshi_core::torrent::TorrentService;
 use hoshi_core::torrent::repository::TorrentRepository;
-use hoshi_core::torrent::types::{TorrentChoice, TorrentLiveStats, TorrentStreamInfo};
+use hoshi_core::torrent::types::{TorrentChoice, TorrentEpisodes, TorrentLiveStats, TorrentStreamInfo};
 use tracing::warn;
 use crate::{require_auth, TauriSession};
 
@@ -73,13 +73,7 @@ pub async fn start_torrent_stream(
     let user_id = require_auth(&session).await?;
     TorrentService::sync_config(state.inner(), user_id).await?;
 
-    let magnet = match magnet.filter(|m| m.starts_with("magnet:")) {
-        Some(m) => m,
-        None => {
-            let manager = &state.extension_manager;
-            manager.get_magnet(&id, &content_id).await?
-        }
-    };
+    let magnet = TorrentService::magnet(state.inner(), &id, &content_id, magnet).await?;
 
     let target = match (&cid, episode) {
         (Some(cid), Some(ep)) => TorrentService::build_target(state.inner(), cid, ep).await?,
@@ -107,6 +101,22 @@ pub async fn start_torrent_stream(
         session_id: added.session_id,
         total_size: added.total_size,
     })
+}
+
+/// What can be saved from a torrent. Nothing is downloaded.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn list_torrent_episodes(
+    state: State<'_, Arc<AppState>>,
+    session: State<'_, TauriSession>,
+    ext_name: String,
+    content_id: String,
+    magnet: Option<String>,
+    cid: String,
+    episode: Option<u32>,
+) -> Result<TorrentEpisodes, CoreError> {
+    let user_id = require_auth(&session).await?;
+    TorrentService::sync_config(state.inner(), user_id).await?;
+    TorrentService::list_episodes(state.inner(), &ext_name, &content_id, magnet, &cid, episode).await
 }
 
 /// The torrent saved for this episode, or the latest pack used for the show on this source.

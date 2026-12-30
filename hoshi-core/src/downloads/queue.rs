@@ -21,8 +21,8 @@ use crate::proxy::{ProxyQuery, ProxyService};
 use crate::state::AppState;
 use crate::storage::disk;
 
-/// Chapters at once, always from different extensions.
-const MAX_RUNNING: usize = 2;
+/// Chapters at once, always from different extensions. One episode runs besides them.
+const MAX_CHAPTERS: usize = 2;
 const IMAGES_AT_ONCE: usize = 3;
 /// A site that is down would fail page by page, each after its own timeout.
 const MAX_FAILED_IMAGES: usize = 3;
@@ -31,6 +31,7 @@ const TRY_DELAYS: [Duration; 3] = [Duration::ZERO, Duration::from_secs(5), Durat
 const IMAGE_TIMEOUT: Duration = Duration::from_secs(90);
 const OFFLINE_PROBE: Duration = Duration::from_secs(15);
 const DISK_PROBE: Duration = Duration::from_secs(60);
+const WATCHING_PROBE: Duration = Duration::from_secs(5);
 /// Kept free even when the profile's own limit is lower: the database needs room too.
 const MIN_FREE_FLOOR: u64 = 100 * 1024 * 1024;
 /// Services the app uses anyway; an answer from any of them means there is internet.
@@ -52,10 +53,10 @@ fn events() -> &'static broadcast::Sender<DownloadEvent> {
 
 static WAITING: Mutex<Option<WaitReason>> = Mutex::new(None);
 
-enum Outcome {
+pub(super) enum Outcome {
     Done,
     Failed(String),
-    /// Not the chapter's fault: it goes back to the queue.
+    /// Not its fault: it goes back to the queue.
     Wait(WaitReason),
     /// Paused or removed meanwhile.
     Stopped,
@@ -164,12 +165,14 @@ impl DownloadQueue {
     ) -> Option<Duration> {
         const DB_RETRY: Duration = Duration::from_secs(5);
 
-        if jobs.len() >= MAX_RUNNING {
+        let mut chapters = jobs.values().filter(|j| !j.is_episode()).count();
+        let saving_episode = chapters < jobs.len();
+        if chapters >= MAX_CHAPTERS && saving_episode {
             return None;
         }
-        match DownloadRepository::has_queued(&state.pool).await {
-            Ok(true) => {}
-            Ok(false) => {
+        let episode_queued = match DownloadRepository::has_queued(&state.pool).await {
+            Ok((true, episode)) => episode,
+            Ok((false, _)) => {
                 Self::set_waiting(None);
                 return None;
             }
@@ -177,7 +180,7 @@ impl DownloadQueue {
                 error!(error = ?e, "Download queue DB error");
                 return Some(DB_RETRY);
             }
-        }
+        };
 
         if Self::waiting() == Some(WaitReason::Offline) && !Self::is_online(state).await {
             return Some(OFFLINE_PROBE);
@@ -186,34 +189,79 @@ impl DownloadQueue {
             Self::set_waiting(Some(WaitReason::LowDisk));
             return Some(DISK_PROBE);
         }
-        Self::set_waiting(None);
 
-        while jobs.len() < MAX_RUNNING {
+        let mut start = |jobs: &mut HashMap<Id, DownloadJob>, job: DownloadJob| {
+            info!(id = job.id, cid = %job.cid, ext = %job.extension, number = job.number, "Downloading");
+            let task = running.spawn(Self::process(state.clone(), job.clone()));
+            jobs.insert(task.id(), job);
+            Self::emit(DownloadEvent::Changed);
+        };
+
+        while chapters < MAX_CHAPTERS {
             let busy: Vec<String> = jobs.values().map(|j| j.extension.clone()).collect();
-            let job = match DownloadRepository::claim(&state.pool, &busy).await {
-                Ok(Some(job)) => job,
+            match DownloadRepository::claim_chapter(&state.pool, &busy).await {
+                Ok(Some(job)) => start(jobs, job),
                 Ok(None) => break,
                 Err(e) => {
                     error!(error = ?e, "Download queue DB error");
                     return Some(DB_RETRY);
                 }
-            };
-            info!(id = job.id, cid = %job.cid, ext = %job.extension, "Downloading chapter");
-            let task = running.spawn(Self::process(state.clone(), job.clone()));
-            jobs.insert(task.id(), job);
-            Self::emit(DownloadEvent::Changed);
+            }
+            chapters += 1;
         }
-        None
+
+        let mut waiting = None;
+        if episode_queued && !saving_episode {
+            let watching = state.playback.streaming();
+            match DownloadRepository::claim_episode(&state.pool, watching.as_ref()).await {
+                Ok(Some(job)) => start(jobs, job),
+                Ok(None) => waiting = watching.map(|_| WaitReason::Watching),
+                Err(e) => {
+                    error!(error = ?e, "Download queue DB error");
+                    return Some(DB_RETRY);
+                }
+            }
+        }
+        Self::set_waiting(waiting);
+        waiting.map(|_| WATCHING_PROBE)
     }
 
     async fn process(state: Arc<AppState>, job: DownloadJob) -> Outcome {
-        tokio::select! {
-            outcome = Self::download(&state, &job) => outcome,
+        if !job.is_episode() {
+            return tokio::select! {
+                outcome = Self::download(&state, &job) => outcome,
+                _ = Self::stopped(&state, job.id) => Outcome::Stopped,
+            };
+        }
+        let outcome = tokio::select! {
+            outcome = Self::download_episode(&state, &job) => outcome,
             _ = Self::stopped(&state, job.id) => Outcome::Stopped,
+            _ = Self::another_playing(&state, &job) => Outcome::Wait(WaitReason::Watching),
+        };
+        state.torrent.end_saving(job.id).await;
+        outcome
+    }
+
+    /// Tells the torrent cache what is still being saved, so it isn't cleaned up.
+    pub(crate) async fn keep_torrents(state: &AppState) {
+        // One at a time, or an older list could replace a newer one.
+        static ORDER: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+        let gone = {
+            let _order = ORDER.lock().await;
+            match DownloadRepository::torrents_in_queue(&state.pool).await {
+                Ok(torrents) => state.torrent.keep(torrents),
+                Err(e) => {
+                    error!(error = ?e, "Failed to list the torrents being saved");
+                    return;
+                }
+            }
+        };
+        for dir in gone {
+            state.torrent.clean_after_saving(&dir).await;
         }
     }
 
-    /// Resolves once the chapter was paused or removed. The database is what everyone changes,
+    /// Resolves once it was paused or removed. The database is what everyone changes,
     /// so watching it covers every way that can happen.
     async fn stopped(state: &AppState, id: i64) {
         loop {
@@ -228,11 +276,11 @@ impl DownloadQueue {
         let pool = &state.pool;
         let res = match outcome {
             Outcome::Done => {
-                info!(id = job.id, cid = %job.cid, "Chapter saved");
+                info!(id = job.id, cid = %job.cid, number = job.number, "Saved");
                 DownloadRepository::finish(pool, job.id, DownloadStatus::Done, None).await
             }
             Outcome::Failed(key) => {
-                warn!(id = job.id, cid = %job.cid, ext = %job.extension, error = %key, "Chapter download failed");
+                warn!(id = job.id, cid = %job.cid, ext = %job.extension, number = job.number, error = %key, "Download failed");
                 DownloadRepository::finish(pool, job.id, DownloadStatus::Failed, Some(&key)).await
             }
             Outcome::Wait(reason) => {
@@ -245,6 +293,9 @@ impl DownloadQueue {
             error!(id = job.id, error = ?e, "Failed to record download result");
         }
 
+        if job.is_episode() {
+            Self::keep_torrents(state).await;
+        }
         // Removed while it was running: it may have written files after they were deleted.
         if matches!(DownloadRepository::exists(pool, job.id).await, Ok(false)) {
             Self::remove_files(state, vec![Self::dir_of(job)]).await;
@@ -252,7 +303,7 @@ impl DownloadQueue {
         Self::emit(DownloadEvent::Changed);
     }
 
-    /// Deletes the chapters' files, and their title's folder if nothing else uses it.
+    /// Deletes the items' files, and their title's folder if nothing else uses it.
     pub(super) async fn remove_files(state: &AppState, items: Vec<ItemDir>) {
         let mut folders: Vec<String> = Vec::new();
         for item in &items {
@@ -273,7 +324,7 @@ impl DownloadQueue {
         }).await;
     }
 
-    fn dir_of(job: &DownloadJob) -> ItemDir {
+    pub(super) fn dir_of(job: &DownloadJob) -> ItemDir {
         ItemDir { id: job.id, folder: job.folder.clone() }
     }
 
@@ -456,7 +507,7 @@ impl DownloadQueue {
     }
 
     /// Nice to have: a missing cover never fails a chapter, the title's next one tries again.
-    async fn save_cover(state: &AppState, job: &DownloadJob) {
+    pub(super) async fn save_cover(state: &AppState, job: &DownloadJob) {
         let root = &state.paths.downloads;
         if files::cover(root, &job.folder).is_some() {
             return;
@@ -485,23 +536,24 @@ impl DownloadQueue {
             files_done: done,
             files_total: Some(total),
             size_bytes: size,
+            speed: None,
         });
         Ok(())
     }
 
-    async fn min_free(state: &AppState) -> u64 {
+    pub(super) async fn min_free(state: &AppState) -> u64 {
         ConfigRepository::get_active_user_config(&state.pool).await
             .map(|c| c.storage.min_free_bytes)
             .unwrap_or_default()
             .max(MIN_FREE_FLOOR)
     }
 
-    fn low_disk(state: &AppState, min_free: u64) -> bool {
+    pub(super) fn low_disk(state: &AppState, min_free: u64) -> bool {
         disk::free_space(&state.paths.downloads).is_ok_and(|free| free < min_free)
     }
 
     /// Any answer counts, even an error page: it only has to come from the internet.
-    async fn is_online(state: &AppState) -> bool {
+    pub(super) async fn is_online(state: &AppState) -> bool {
         let probes = PROBE_URLS.map(|url| {
             state.http_client.head(url).timeout(Duration::from_secs(8)).send().boxed()
         });

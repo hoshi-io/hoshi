@@ -1,5 +1,7 @@
 <script lang="ts">
     import { invoke } from "@tauri-apps/api/core";
+    import type { DownloadItem } from "@/api/downloads/types";
+    import DownloadButton from "@/components/downloads/DownloadButton.svelte";
     import { i18n } from "@/stores/i18n.svelte";
 
     let {
@@ -7,11 +9,17 @@
         sessionId,
         visible,
         onChange,
+        download,
+        onSave,
     }: {
         torrent: any;
         sessionId: string;
         visible: boolean;
         onChange?: () => void;
+        /** This episode's download, if there is one. */
+        download?: DownloadItem;
+        /** Without it there's no save button. */
+        onSave?: () => Promise<unknown>;
     } = $props();
 
     interface LiveStats {
@@ -139,6 +147,17 @@
                 {/if}
             </div>
         </div>
+        {#if onSave}
+            <!-- Dark colors: it sits on black in every theme. -->
+            <div class="dark -mr-1.5 text-foreground">
+                <DownloadButton
+                        item={download}
+                        {onSave}
+                        saveLabel={i18n.t("downloads.save_episode")}
+                        idleClass="text-white/80 hover:text-white"
+                />
+            </div>
+        {/if}
         <button
                 type="button"
                 class="shrink-0 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold transition-colors hover:bg-white/25"

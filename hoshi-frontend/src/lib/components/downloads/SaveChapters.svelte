@@ -7,6 +7,7 @@
     import {
         ALL, chapterFacets, chapterNum, filterChapters, oneVersionEach, preferredLanguage, scanlatorLabel, type ChapterLike,
     } from "@/utils/chapterVariants";
+    import SaveList from "./SaveList.svelte";
     import SaveWindow, { type SaveRow } from "./SaveWindow.svelte";
 
     let { chapters, source, language: pageLanguage, scanlator: pageScanlator, readNumbers, downloadOf, onSave }: {
@@ -63,6 +64,11 @@
         open = true;
     }
 
+    /** The window stays open if it failed. */
+    async function save(ids: string[]) {
+        if (await onSave(ids)) open = false;
+    }
+
     const selectClass = "w-auto min-w-28 max-w-56 bg-muted/50 border-input hover:bg-muted transition-colors rounded-sm font-medium text-xs h-8";
 </script>
 
@@ -101,7 +107,7 @@
 <SaveWindow
         bind:open
         description={source}
-        {rows}
-        filters={languages.length > 1 || scanlators.length > 1 ? filters : undefined}
-        {onSave}
-/>
+        title={i18n.t('downloads.save_several')}
+>
+    <SaveList {rows} filters={languages.length > 1 || scanlators.length > 1 ? filters : undefined} onSave={save} />
+</SaveWindow>

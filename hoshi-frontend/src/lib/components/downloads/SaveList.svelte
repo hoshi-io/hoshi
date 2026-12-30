@@ -4,16 +4,21 @@
     import CheckCircle from 'phosphor-svelte/lib/CheckCircleIcon';
     import Clock from 'phosphor-svelte/lib/ClockIcon';
     import DownloadSimple from 'phosphor-svelte/lib/DownloadSimpleIcon';
-    import { t as storageText } from "@/app/storage.svelte.js";
+    import { formatBytes, t as storageText } from "@/app/storage.svelte.js";
     import { Button } from "@/components/ui/button";
     import { Input } from "@/components/ui/input";
     import { Spinner } from "@/components/ui/spinner";
     import { i18n } from "@/stores/i18n.svelte.js";
     import type { SaveRow } from "./SaveWindow.svelte";
 
-    let { rows, filters, onSave }: {
+    let { rows, filters, unreadLabel = i18n.t('downloads.all_unread'), initial, freeBytes = null, onSave }: {
         rows: SaveRow[];
         filters?: Snippet;
+        unreadLabel?: string;
+        /** Number that starts ticked. */
+        initial?: number;
+        /** Free space, to warn when the chosen ones don't fit. */
+        freeBytes?: number | null;
         onSave: (ids: string[]) => Promise<void>;
     } = $props();
 
@@ -29,12 +34,14 @@
     const free = $derived(rows.filter(isFree));
     const unread = $derived(free.filter(r => !r.read));
     const chosen = $derived(free.filter(r => selected.has(r.number)));
+    const totalBytes = $derived(chosen.reduce((sum, r) => sum + (r.sizeBytes ?? 0), 0));
+    const tooBig = $derived(freeBytes !== null && totalBytes > freeBytes);
 
     const picks = $derived([
         ...[5, 10].filter(n => unread.length > n)
             .map(n => ({ label: i18n.t('downloads.next_count', { count: n }), rows: unread.slice(0, n), count: null })),
         ...(unread.length > 0 && unread.length < free.length
-            ? [{ label: i18n.t('downloads.all_unread'), rows: unread, count: unread.length }] : []),
+            ? [{ label: unreadLabel, rows: unread, count: unread.length }] : []),
         ...(free.length > 0 ? [{ label: i18n.t('list.all'), rows: free, count: free.length }] : []),
     ]);
     const isPicked = (pick: SaveRow[]) => pick.length === chosen.length && pick.every(r => selected.has(r.number));
@@ -71,7 +78,11 @@
         if (list && el) list.scrollTop = el.offsetTop - list.offsetTop;
     }
 
-    onMount(() => void scrollTo(unread[0]));
+    onMount(() => {
+        const first = free.find(r => r.number === initial);
+        if (first) select([first]);
+        else void scrollTo(unread[0]);
+    });
 
     async function save() {
         saving = true;
@@ -144,6 +155,9 @@
                     <span class="block truncate text-sm font-medium">{row.title}</span>
                     {#if row.meta}<span class="block truncate text-xs text-muted-foreground">{row.meta}</span>{/if}
                 </span>
+                {#if row.sizeBytes}
+                    <span class="shrink-0 text-xs tabular-nums text-muted-foreground">{formatBytes(row.sizeBytes)}</span>
+                {/if}
                 {#if row.read}
                     <span class="shrink-0 text-muted-foreground" title={storageText('finished')}>
                         <CheckCircle class="size-4" aria-label={storageText('finished')} />
@@ -154,7 +168,13 @@
     {/each}
 </ul>
 
+{#if tooBig}
+    <p class="border-t border-border/40 bg-destructive/10 px-4 py-2 text-xs text-destructive">{i18n.t('downloads.waiting_low_disk')}</p>
+{/if}
 <div class="flex items-center justify-end gap-2 border-t border-border/40 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    {#if totalBytes > 0}
+        <span class="mr-auto text-sm font-medium tabular-nums {tooBig ? 'text-destructive' : ''}">{formatBytes(totalBytes)}</span>
+    {/if}
     {#if chosen.length > 0}
         <Button variant="ghost" class="rounded-sm" onclick={() => { from = to = ""; selected = new Set(); }}>{i18n.t('list.selection.clear')}</Button>
     {/if}

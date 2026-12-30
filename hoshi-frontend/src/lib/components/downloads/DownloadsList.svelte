@@ -5,20 +5,21 @@
     import X from 'phosphor-svelte/lib/XIcon';
     import WifiSlash from 'phosphor-svelte/lib/WifiSlashIcon';
     import HardDrive from 'phosphor-svelte/lib/HardDriveIcon';
+    import PlayCircle from 'phosphor-svelte/lib/PlayCircleIcon';
     import { buildTauriProxyUrl } from '@/api/proxy';
     import type { DownloadItem } from '@/api/downloads/types';
     import ShowMoreToggle from '@/components/common/ShowMoreToggle.svelte';
     import { formatBytes } from '@/app/storage.svelte';
     import { downloads } from '@/stores/downloads.svelte';
     import { i18n } from '@/stores/i18n.svelte.js';
-    import { chapterLabel } from '@/utils/chapterTitle';
     import { displayTitle, shouldBlurNsfw } from '@/utils/episodeRows.svelte';
     import { savedDetailsHref } from '@/utils/savedChapters';
+    import { downloadLabel, downloadStatusText, savedCount } from '@/utils/savedEpisodes';
 
     let { onNavigate }: { onNavigate?: () => void } = $props();
 
     const RECENT = 10;
-    /** Chapters listed per title until it's expanded. */
+    /** Chapters or episodes listed per title until it's expanded. */
     const SHOWN = 3;
 
     const queue = $derived(downloads.queue);
@@ -61,16 +62,11 @@
         timer = setTimeout(() => (cancelling = null), 3000);
     }
 
-    function statusText(item: DownloadItem) {
-        const { filesDone, filesTotal } = downloads.progressOf(item);
-        const progress = filesTotal ? `${filesDone} / ${filesTotal}` : null;
-        switch (item.status) {
-            case 'failed': return i18n.t(item.error ?? 'downloads.failed');
-            case 'downloading': return progress ?? i18n.t('downloads.downloading');
-            case 'paused': return [i18n.t('downloads.paused'), progress].filter(Boolean).join(' · ');
-            default: return i18n.t('downloads.queued');
-        }
-    }
+    const WAITING = {
+        offline: { icon: WifiSlash, text: 'downloads.waiting_offline' },
+        lowDisk: { icon: HardDrive, text: 'downloads.waiting_low_disk' },
+        watching: { icon: PlayCircle, text: 'downloads.waiting_watching' },
+    };
 
     const actionClass = 'rounded-sm p-1.5 text-muted-foreground outline-none transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:bg-muted/60';
     const headingClass = 'text-xs font-semibold text-muted-foreground';
@@ -100,10 +96,10 @@
             </div>
 
             {#if queue.waiting}
-                {@const Icon = queue.waiting === 'offline' ? WifiSlash : HardDrive}
+                {@const { icon: Icon, text } = WAITING[queue.waiting]}
                 <p class="mt-2 flex items-start gap-2 rounded-sm bg-muted/50 px-2.5 py-2 text-xs leading-snug text-muted-foreground">
                     <Icon class="mt-px size-4 shrink-0" />
-                    {i18n.t(queue.waiting === 'offline' ? 'downloads.waiting_offline' : 'downloads.waiting_low_disk')}
+                    {i18n.t(text)}
                 </p>
             {/if}
 
@@ -132,19 +128,20 @@
                     </div>
                     <ul>
                         {#each expanded[group.cid] ? group.items : group.items.slice(0, SHOWN) as item (item.id)}
-                            {@const { filesDone, filesTotal } = downloads.progressOf(item)}
+                            {@const ratio = downloads.ratioOf(item)}
+                            {@const status = downloadStatusText(item)}
                             {@const ids = [item.id]}
                             <li class="flex items-center gap-1 py-1">
                                 <div class="min-w-0 flex-1">
-                                    <p class="truncate text-xs font-medium">{chapterLabel({ number: item.number, title: item.title }).title}</p>
-                                    <p class="truncate text-[11px] {item.status === 'failed' ? 'text-destructive' : 'text-muted-foreground'}" title={statusText(item)}>
-                                        {statusText(item)}
+                                    <p class="truncate text-xs font-medium">{downloadLabel(item).title}</p>
+                                    <p class="truncate text-[11px] {item.status === 'failed' ? 'text-destructive' : 'text-muted-foreground'}" title={status}>
+                                        {status}
                                     </p>
-                                    {#if filesTotal && item.status !== 'failed' && item.status !== 'queued'}
+                                    {#if ratio !== null && item.status !== 'failed' && item.status !== 'queued'}
                                         <div class="mt-1 h-1 overflow-hidden rounded-full bg-primary/15">
                                             <div
                                                     class="h-full rounded-full transition-[width] duration-300 {item.status === 'paused' ? 'bg-muted-foreground/40' : 'bg-primary'}"
-                                                    style="width: {(100 * filesDone) / filesTotal}%"
+                                                    style="width: {100 * ratio}%"
                                             ></div>
                                         </div>
                                     {/if}
@@ -204,7 +201,7 @@
                             <span class="min-w-0">
                                 <span class="line-clamp-2 text-sm font-medium leading-snug">{displayTitle(title.titleI18n, title.title)}</span>
                                 <span class="block truncate text-[11px] text-muted-foreground">
-                                    <bdi>{i18n.t('downloads.chapters_count', { count: title.itemCount })}</bdi> · <bdi>{formatBytes(title.sizeBytes)}</bdi>
+                                    <bdi>{savedCount(title)}</bdi> · <bdi>{formatBytes(title.sizeBytes)}</bdi>
                                 </span>
                             </span>
                         </a>

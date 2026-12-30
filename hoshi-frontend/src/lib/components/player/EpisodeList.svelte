@@ -46,8 +46,10 @@
             if (u.unitNumber >= 1) units.set(u.unitNumber, u);
         }
 
-        return Array.from({ length: pageState.episodeCount }, (_, i) => {
-            const n = i + 1;
+        const numbers = pageState.savedOnly
+            ? pageState.savedNumbers
+            : Array.from({ length: pageState.episodeCount }, (_, i) => i + 1);
+        return numbers.map((n) => {
             const u = units.get(n);
             const generic = u?.title?.trim().toLowerCase() === `episode ${n}`;
             return {
@@ -69,7 +71,9 @@
 
     const chunkSize = $derived(mode === "grid" ? 100 : 50);
     const rangeCount = $derived(Math.ceil(items.length / chunkSize));
-    const currentRange = $derived(Math.floor((pageState.epNumber - 1) / chunkSize));
+    const currentRange = $derived(
+        Math.floor(Math.max(0, items.findIndex((i) => i.number === pageState.epNumber)) / chunkSize),
+    );
 
     let manual = $state<{ range: number; ep: number } | null>(null);
     const activeRange = $derived(
@@ -79,9 +83,8 @@
     const visible = $derived(items.slice(activeRange * chunkSize, (activeRange + 1) * chunkSize));
 
     function rangeLabel(r: number) {
-        const start = r * chunkSize + 1;
-        const end = Math.min((r + 1) * chunkSize, items.length);
-        return `${start}–${end}`;
+        const last = Math.min((r + 1) * chunkSize, items.length) - 1;
+        return `${items[r * chunkSize].number}–${items[last].number}`;
     }
 
     let progress = $state<Map<number, AnimeProgress>>(new Map());

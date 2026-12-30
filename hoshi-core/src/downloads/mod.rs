@@ -1,3 +1,4 @@
+mod episodes;
 mod files;
 mod queue;
 pub mod repository;

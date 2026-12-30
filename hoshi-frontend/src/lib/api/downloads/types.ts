@@ -1,13 +1,13 @@
 export type DownloadStatus = "queued" | "downloading" | "paused" | "failed" | "done";
 
-/** Why nothing is downloading even though something is queued. */
-export type WaitReason = "offline" | "lowDisk";
+/** Why something queued isn't downloading. "watching" only holds episodes. */
+export type WaitReason = "offline" | "lowDisk" | "watching";
 
 export interface DownloadItem {
     id: number;
     cid: string;
     extension: string;
-    /** Id in the extension's chapter list. */
+    /** Id in the extension's chapter list, or the file inside the torrent. */
     itemId: string;
     number: number;
     title: string;
@@ -16,6 +16,8 @@ export interface DownloadItem {
     /** Unknown until the extension answers. */
     filesTotal: number | null;
     sizeBytes: number;
+    /** Episodes only: a chapter's isn't known until it's saved. */
+    totalBytes: number | null;
     /** Translation key, only when failed. */
     error: string | null;
 }
@@ -44,9 +46,26 @@ export interface SavedTitle extends DownloadTitle {
     lastSavedAt: number;
 }
 
-/** Saved chapters the profile has already read. */
+/** Saved chapters and episodes the profile has already read or watched. */
 export interface FinishedDownloads {
     ids: number[];
+    sizeBytes: number;
+}
+
+/** The torrent some episodes are saved from. */
+export interface TorrentToSave {
+    extName: string;
+    contentId: string;
+    title: string;
+    magnet: string;
+    isPack: boolean;
+}
+
+export interface EpisodeToSave {
+    number: number;
+    title: string;
+    fileIndex: number;
+    filePath: string;
     sizeBytes: number;
 }
 
@@ -57,7 +76,11 @@ export interface EnqueueResult {
 }
 
 export type DownloadEvent =
-    | { type: "progress"; id: number; cid: string; filesDone: number; filesTotal: number | null; sizeBytes: number }
+    | {
+        type: "progress"; id: number; cid: string; filesDone: number; filesTotal: number | null; sizeBytes: number;
+        /** Episodes only, in bytes per second. */
+        speed: number | null;
+    }
     /** Something was added, removed, finished, failed or paused. */
     | { type: "changed" }
     | { type: "waiting"; reason: WaitReason | null };

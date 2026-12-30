@@ -1211,7 +1211,7 @@
       "usage": "Dung lượng đã dùng",
       "other_files": "Hệ thống và tệp khác",
       "free": "Còn trống",
-      "saved_desc": "Các chương đã lưu để đọc ngoại tuyến. Chúng ở lại đây cho đến khi bạn xóa.",
+      "saved_desc": "Các chương và tập đã lưu để dùng ngoại tuyến. Chúng ở lại đây cho đến khi bạn xóa.",
       "delete_finished": "Xóa mục đã xong ({{size}})",
       "finished": "Đã xong",
       "other_profiles": "Do hồ sơ khác lưu: {{size}}",
@@ -1822,7 +1822,11 @@
       "empty_chapter": "Nguồn trả về một chương trống.",
       "not_an_image": "Nguồn đã gửi nội dung không phải hình ảnh.",
       "files_missing": "Chương này bị thiếu một số tệp. Hãy tải xuống lại.",
-      "unsupported": "Không thể tải xuống nội dung này."
+      "unsupported": "Không thể tải xuống nội dung này.",
+      "video_missing": "Tệp của tập này bị thiếu. Hãy tải xuống lại.",
+      "no_space": "Không đủ dung lượng trống cho tập này.",
+      "no_peers": "Hiện không có ai chia sẻ torrent này. Hãy thử lại sau hoặc chọn torrent khác.",
+      "torrent_failed": "Torrent đã ngừng hoạt động. Hãy thử lại hoặc chọn torrent khác."
     }
   },
   "history": {
@@ -1853,12 +1857,19 @@
     "source": "Đã tải xuống",
     "source_failed": "Không tải được {{name}}, nên đây là các chương bạn đã lưu.",
     "chapters_count": "Chương: {{count}}",
-    "save_several": "Lưu nhiều chương",
-    "next_count": "{{count}} chương tiếp",
+    "save_several": "Lưu nhiều mục",
+    "next_count": "{{count}} mục tiếp",
     "all_unread": "Tất cả chưa đọc",
     "from": "Từ",
     "to": "Đến",
     "cancel_all": "Hủy tất cả",
+    "save_episode": "Lưu để xem ngoại tuyến",
+    "episodes_count": "Tập: {{count}}",
+    "all_unwatched": "Tất cả chưa xem",
+    "waiting_watching": "Các tập sẽ chờ đến khi bạn đóng trình phát.",
+    "reading_torrent": "Đang đọc torrent…",
+    "change_torrent": "Đổi torrent",
+    "direct_links_hidden": "Không thể lưu các kết quả chỉ có liên kết trực tiếp, nên chúng được ẩn đi.",
     "skipped_one": "Chương {{num}} chưa được lưu nên đã bị bỏ qua.",
     "skipped_many": "Các chương {{from}}–{{to}} chưa được lưu nên đã bị bỏ qua."
   }

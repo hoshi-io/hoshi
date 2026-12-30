@@ -1,5 +1,6 @@
 //! Layout: `<downloads>/<folder>/cover.jpg`, `<downloads>/<folder>/<id>/001.webp` for manga,
-//! `<downloads>/<folder>/<id>/chapter.html` + `1.jpg`… for novels. Files keep their original format.
+//! `<downloads>/<folder>/<id>/chapter.html` + `1.jpg`… for novels, `<downloads>/<folder>/<id>/video.mkv`
+//! for episodes. Files keep their original format.
 
 use std::collections::{BTreeMap, HashSet};
 use std::io;
@@ -13,6 +14,7 @@ use crate::downloads::repository::ItemDir;
 use crate::storage::disk;
 
 pub const NOVEL_FILE: &str = "chapter.html";
+const VIDEO_STEM: &str = "video";
 const PART_SUFFIX: &str = ".part";
 /// Saved files are requested through the image proxy as `saved://<id>/<file>`.
 const URL_SCHEME: &str = "saved://";
@@ -71,6 +73,20 @@ pub fn image_ext(bytes: &[u8], content_type: &str) -> Option<&'static str> {
         _ => return None,
     };
     Some(ext)
+}
+
+/// Where an episode goes, with the extension it has in the torrent.
+pub fn video_dest(dir: &Path, original: &str) -> PathBuf {
+    let ext = Path::new(original).extension().and_then(|e| e.to_str())
+        .filter(|e| e.len() <= 5 && e.bytes().all(|b| b.is_ascii_alphanumeric()))
+        .unwrap_or("mkv");
+    dir.join(format!("{VIDEO_STEM}.{}", ext.to_ascii_lowercase()))
+}
+
+pub fn video(dir: &Path) -> Option<PathBuf> {
+    std::fs::read_dir(dir).ok()?.flatten().map(|e| e.path()).find(|p| {
+        p.file_stem().is_some_and(|s| s == VIDEO_STEM) && p.extension().is_some_and(|e| e != "part")
+    })
 }
 
 /// Images by number. Empty if the folder doesn't exist.

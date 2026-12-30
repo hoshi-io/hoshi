@@ -59,10 +59,10 @@
         </div>
         <div class="relative flex items-center gap-1">
             <div class="flex items-center gap-0.5 mr-1 pr-1.5 border-r border-white/20">
-                <button onclick={() => pageState.goToEpisode(pageState.epNumber - 1)} disabled={!pageState.hasPrev} class="p-2 rounded-lg hover:bg-white/10 transition text-white disabled:opacity-30">
+                <button onclick={() => pageState.goToPrevious()} disabled={!pageState.hasPrev} class="p-2 rounded-lg hover:bg-white/10 transition text-white disabled:opacity-30">
                     <SkipBack class="w-4 h-4 fill-current" weight="fill" />
                 </button>
-                <button onclick={() => pageState.goToEpisode(pageState.epNumber + 1)} disabled={!pageState.hasNext} class="p-2 rounded-lg hover:bg-white/10 transition text-white disabled:opacity-30">
+                <button onclick={() => pageState.goToNext()} disabled={!pageState.hasNext} class="p-2 rounded-lg hover:bg-white/10 transition text-white disabled:opacity-30">
                     <SkipForward class="w-4 h-4 fill-current" weight="fill" />
                 </button>
             </div>

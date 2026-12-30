@@ -6,10 +6,9 @@
     import { formatBytes, t } from "@/app/storage.svelte.js";
     import ConfirmButton from "@/components/common/ConfirmButton.svelte";
     import { downloads } from "@/stores/downloads.svelte";
-    import { i18n } from "@/stores/i18n.svelte.js";
-    import { chapterLabel } from "@/utils/chapterTitle";
     import { displayTitle } from "@/utils/episodeRows.svelte";
     import { extensionName, savedDetailsHref } from "@/utils/savedChapters";
+    import { downloadLabel, savedCount } from "@/utils/savedEpisodes";
 
     let { title, finishedIds }: { title: SavedTitle; finishedIds: Set<number> } = $props();
 
@@ -52,7 +51,7 @@
             <p class="truncate text-sm font-medium">
                 <a href={savedDetailsHref(title.cid)} class="pointer-events-auto relative hover:text-primary hover:underline">{name}</a>
             </p>
-            <p class="truncate text-xs text-muted-foreground">{i18n.t('downloads.chapters_count', { count: title.itemCount })}</p>
+            <p class="truncate text-xs text-muted-foreground">{savedCount(title)}</p>
         </div>
         <span class="pointer-events-none shrink-0 text-sm tabular-nums text-muted-foreground">{formatBytes(title.sizeBytes)}</span>
         <div class="relative">
@@ -63,7 +62,7 @@
     {#if expanded && chapters.length > 0}
         <ul class="max-h-80 overflow-y-auto overscroll-contain border-t border-border/40 bg-muted/10 py-1 pl-11 pr-4">
             {#each chapters as chapter (chapter.id)}
-                {@const { title: main, subtitle } = chapterLabel({ number: chapter.number, title: chapter.title })}
+                {@const { title: main, subtitle } = downloadLabel(chapter)}
                 {@const meta = [subtitle, several ? extensionName(chapter.extension) : null].filter(Boolean).join(" · ")}
                 <li class="flex items-center gap-3 text-xs">
                     <span class="min-w-0 flex-1 truncate">

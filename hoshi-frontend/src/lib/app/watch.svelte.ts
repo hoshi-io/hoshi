@@ -10,14 +10,21 @@ import { progressApi } from "@/api/progress/progress";
 import { listStore } from "@/app/list.svelte.js";
 import { appConfig } from "@/stores/config.svelte.js";
 import { i18n } from "@/stores/i18n.svelte.js";
-import {type Metadata, primaryMetadata} from "@/api/content/types";
+import { primaryMetadata } from "@/api/content/types";
 import type { FullContent } from "@/api/content/types";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { goto } from "$app/navigation";
 
 import type { Extension } from "@/api/extensions/types";
-import { canUnlink, defaultSource, sourceItems } from "@/utils/sources";
+import { canUnlink, defaultSource, sourceItems, type SourceItem } from "@/utils/sources";
+import { isSavedOnly } from "@/utils/savedChapters";
+import { DOWNLOADED, episodeTitles, savedVideoUrl } from "@/utils/savedEpisodes";
+import { torrentQuery } from "@/utils/torrentQuery";
+import { downloadsApi } from "@/api/downloads/downloads";
+import type { DownloadItem } from "@/api/downloads/types";
+import { downloads } from "@/stores/downloads.svelte";
+import { toast } from "svelte-sonner";
 import type { TorrentSearchResult } from "@/api/torrent/types";
 import type { PlayerConfig, SubtitleConfig } from "@/api/config/types.js";
 import { type as getOsType } from "@tauri-apps/plugin-os";
@@ -120,11 +127,31 @@ export class WatchState {
             .map((u) => u.unitNumber);
         return Math.max(this.totalEpisodes, this.epNumber || 0, ...units);
     });
-    hasEpisodeList = $derived(!!this.animeData && this.episodeCount > 1);
+    /** Saved and queued episodes of this title. */
+    private downloadItems = $state.raw<DownloadItem[]>([]);
+    /** Saved episodes, in order. */
+    savedNumbers = $derived(
+        this.downloadItems.filter(d => d.status === "done").map(d => d.number).sort((a, b) => a - b)
+    );
+    /** Opened from "Downloaded": the episodes that aren't saved are left out. */
+    savedOnly = $derived(isSavedOnly(page.url));
+    /** The download of this episode, whatever its state. */
+    download = $derived(this.downloadItems.find(d => d.number === this.epNumber));
+    private savedVideo = $derived(this.download?.status === "done" ? this.download : null);
+
+    hasEpisodeList = $derived(!!this.animeData && (this.savedOnly ? this.savedNumbers.length : this.episodeCount) > 1);
 
     // Not the total alone: it is unknown for many airing shows.
-    hasNext = $derived(this.epNumber < this.episodeCount);
-    hasPrev = $derived(this.epNumber > 1);
+    private nextEpisode = $derived(
+        this.savedOnly ? this.savedNumbers.find(n => n > this.epNumber) ?? null
+            : this.epNumber < this.episodeCount ? this.epNumber + 1 : null
+    );
+    private prevEpisode = $derived(
+        this.savedOnly ? this.savedNumbers.findLast(n => n < this.epNumber) ?? null
+            : this.epNumber > 1 ? this.epNumber - 1 : null
+    );
+    hasNext = $derived(this.nextEpisode !== null);
+    hasPrev = $derived(this.prevEpisode !== null);
 
     extensions = $state<Extension[]>([]);
     selectedExtension = $state<string | null>(null);
@@ -133,13 +160,19 @@ export class WatchState {
     selectedServer      = $state<string | null>(null);
     isDub               = $state(false);
 
-    extensionItems = $derived(sourceItems(this.extensions, this.animeData));
+    private extensionSources = $derived(sourceItems(this.extensions, this.animeData));
+    extensionItems = $derived.by((): SourceItem[] => this.savedVideo
+        ? [{ value: DOWNLOADED, label: i18n.t("downloads.source"), linked: false, nsfw: false }, ...this.extensionSources]
+        : this.extensionSources);
     canUnlinkSelected = $derived(canUnlink(this.animeData, this.selectedExtension));
 
     serverItems     = $derived(this.servers.map(srv => ({ value: srv, label: srv })));
 
     /// True while a torrent extension is the selected source.
     isTorrent       = $derived(extensionsStore.torrent.some(e => e.id === this.selectedExtension));
+
+    /// Playing the file saved on this device.
+    isSaved         = $derived(this.selectedExtension === DOWNLOADED);
 
     isLoadingPlay   = $state(false);
     error           = $state<CoreError | null>(null);
@@ -242,6 +275,11 @@ export class WatchState {
             }
         });
 
+        // Saved, finished or deleted while the player is open. The first list comes with the page.
+        $effect(() => {
+            if (downloads.version > 0) untrack(() => void this.refreshDownloads());
+        });
+
         // Video pipeline + language preference sync — reacts only to
         // `appConfig.data.player` changing, not to playback progress.
         $effect(() => {
@@ -296,8 +334,8 @@ export class WatchState {
             register<boolean>("player://buffering", (p) => { this.isBuffering = p; }),
             register<void>("player://interrupted", () => { if (this.isStreamLoaded) void this.recover(); }),
             // OS media keys / media flyout
-            register<void>("player://next", () => { if (this.hasNext) this.goToEpisode(this.epNumber + 1); }),
-            register<void>("player://previous", () => { if (this.hasPrev) this.goToEpisode(this.epNumber - 1); }),
+            register<void>("player://next", () => this.goToNext()),
+            register<void>("player://previous", () => this.goToPrevious()),
         ]);
     }
 
@@ -305,7 +343,7 @@ export class WatchState {
         console.error("Player error", raw);
         // Broke while playing, or a reload failed: try again before giving up.
         if (this.recovery?.waiting) return;
-        if (this.recovery || (this.isStreamLoaded && this.currentTime > 0 && !this.isTorrent)) {
+        if (this.recovery || (this.isStreamLoaded && this.currentTime > 0 && !this.isTorrent && !this.isSaved)) {
             void this.recover();
             return;
         }
@@ -581,7 +619,8 @@ export class WatchState {
                 timestampSeconds: Math.floor(currentTime),
                 episodeDurationSeconds: duration > 0 ? Math.floor(duration) : undefined,
                 completed: duration > 0 && currentTime / duration >= 0.9,
-                extension: this.selectedExtension ?? undefined,
+                // Watching the saved copy doesn't change which source the show uses.
+                extension: this.isSaved ? undefined : this.selectedExtension ?? undefined,
             }).catch(() => {});
         }
 
@@ -612,6 +651,7 @@ export class WatchState {
     /// next file from the same torrent.
     private async prefetchNextEpisode() {
         const next = this.epNumber + 1;
+        if (this.isSaved || this.savedNumbers.includes(next)) return;
         if (this.isTorrent) {
             if (!this.torrentSessionId) return;
             await torrentApi.prefetchEpisode(this.torrentSessionId, this.cid, next).catch(() => false);
@@ -624,9 +664,7 @@ export class WatchState {
     private handleEof() {
         if (!this.isStreamLoaded || this.eofHandledFor === this.loadToken) return;
         this.eofHandledFor = this.loadToken;
-        if (this.hasNext && appConfig.data?.player.autoplayNextEpisode) {
-            this.goToEpisode(this.epNumber + 1);
-        }
+        if (appConfig.data?.player.autoplayNextEpisode) this.goToNext();
     }
 
     private async applyLangPreferences() {
@@ -716,6 +754,14 @@ export class WatchState {
         }
     }
 
+    goToNext() {
+        if (this.nextEpisode !== null) this.goToEpisode(this.nextEpisode);
+    }
+
+    goToPrevious() {
+        if (this.prevEpisode !== null) this.goToEpisode(this.prevEpisode);
+    }
+
     goToEpisode(episode: number) {
         if (!Number.isFinite(episode) || episode < 1) return;
         if (this.totalEpisodes > 0 && episode > this.episodeCount) return;
@@ -723,7 +769,7 @@ export class WatchState {
 
         const segments = page.url.pathname.split("/");
         segments[segments.length - 1] = String(episode);
-        goto(segments.join("/"));
+        goto(segments.join("/") + (this.savedOnly ? "?source=downloaded" : ""));
     }
 
     /** After a manual match: refresh the content (new extension source) and retry this episode. */
@@ -751,7 +797,10 @@ export class WatchState {
                 await extensionsStore.load();
             }
 
-            if (extensionsStore.anime.length + extensionsStore.torrent.length === 0) {
+            this.downloadItems = await downloadsApi.getTitle(targetCid).catch(() => []);
+            if (stale()) return;
+
+            if (!this.savedVideo && extensionsStore.anime.length + extensionsStore.torrent.length === 0) {
                 this.currentLoadedCid = targetCid;
                 this.extensions = [];
                 this.error = { key: "watch.no_extensions" };
@@ -767,25 +816,18 @@ export class WatchState {
                 this.animeData = lastContent = contentRes;
                 this.updateEpisodeTitle(targetEp);
 
-                const lastExtension = await progressApi.getContentProgress(targetCid)
-                    .then(r => r.lastExtension ?? null)
-                    .catch(() => null);
-                if (stale()) return;
                 this.extensions = [...extensionsStore.anime, ...extensionsStore.torrent];
                 this.currentLoadedCid = targetCid;
-
-                const initialExt = defaultSource(this.extensionItems, contentRes, lastExtension);
-                if (initialExt) {
-                    await this.selectExtension(initialExt);
-                } else {
-                    this.error = { key: "watch.no_matching_sources" };
-                    this.isLoadingPlay = false;
-                }
+                if (this.savedVideo) await this.selectExtension(DOWNLOADED);
+                else await this.selectUsualSource();
+                if (stale()) return;
 
                 this.isLoadingMeta = false;
             } else {
                 this.updateEpisodeTitle(targetEp);
-                await this.loadPlay();
+                if (this.savedVideo) await this.selectExtension(DOWNLOADED);
+                else if (this.isSaved) await this.selectUsualSource();
+                else await this.loadPlay();
             }
 
         } catch (e: any) {
@@ -793,6 +835,35 @@ export class WatchState {
             this.error = e.key ? e : { key: "error.system.unknown", message: e.message };
             this.isLoadingMeta = false;
         }
+    }
+
+    /** The source this show was last watched with, or the best one for it. */
+    private async selectUsualSource() {
+        const { cid, epNumber } = this;
+        const lastExtension = await progressApi.getContentProgress(cid)
+            .then(r => r.lastExtension ?? null)
+            .catch(() => null);
+        if (this.destroyed || cid !== this.cid || epNumber !== this.epNumber) return;
+        const ext = defaultSource(this.extensionSources, this.animeData, lastExtension);
+        if (ext) {
+            await this.selectExtension(ext);
+        } else {
+            this.error = { key: this.extensions.length ? "watch.no_matching_sources" : "watch.no_extensions" };
+            this.isLoadingPlay = false;
+        }
+    }
+
+    private async refreshDownloads() {
+        const cid = this.cid;
+        const items = await downloadsApi.getTitle(cid).catch(() => null);
+        if (items && cid === this.cid) this.downloadItems = items;
+    }
+
+    /** Keeps the episode being streamed: the same torrent finishes downloading it. */
+    async saveEpisode() {
+        if (!this.torrentSessionId || !this.selectedExtension) return;
+        const title = episodeTitles(this.animeData).get(this.epNumber) ?? "";
+        await downloads.saveWatched(this.cid, this.selectedExtension, this.torrentSessionId, this.epNumber, title);
     }
 
     private updateEpisodeTitle(ep: number) {
@@ -816,7 +887,7 @@ export class WatchState {
             this.error = e.key ? e : { key: "error.system.unknown" };
             return;
         }
-        const next = defaultSource(this.extensionItems.filter(i => i.value !== ext), this.animeData, null) ?? ext;
+        const next = defaultSource(this.extensionSources.filter(i => i.value !== ext), this.animeData, null) ?? ext;
         await this.selectExtension(next);
     }
 
@@ -828,7 +899,7 @@ export class WatchState {
         this.selectedServer = null;
         this.isDub = false;
 
-        if (!this.isTorrent) {
+        if (!this.isTorrent && !this.isSaved) {
             try {
                 const s = await extensionsApi.getSettings(ext);
                 // a newer selection (e.g. a torrent extension) took over
@@ -849,13 +920,20 @@ export class WatchState {
     /// Playing through an unlinked extension links it in the core; refetch so
     /// the source list marks it (and offers unlinking) without a reload.
     private async refreshLinksAfterPlay(ext: string) {
-        if (this.isTorrent || !this.isStreamLoaded || this.selectedExtension !== ext) return;
+        if (this.isTorrent || this.isSaved || !this.isStreamLoaded || this.selectedExtension !== ext) return;
         if (this.animeData?.extensionSources?.some(s => s.extensionName === ext)) return;
         const cid = this.cid;
         try {
             const fresh = await contentApi.get_by_cid(cid);
             if (this.cid === cid) this.animeData = fresh;
         } catch {}
+    }
+
+    private async resolveStream(token: number, refresh: boolean): Promise<ResolvedStream | null> {
+        if (this.isTorrent) return this.resolveTorrentStream(token);
+        if (!this.isSaved) return this.resolveAnimeStream(refresh);
+        if (!this.savedVideo) throw { key: "error.download.video_missing" } as CoreError;
+        return { url: savedVideoUrl(this.savedVideo), headers: {}, subtitles: [], chapters: [] };
     }
 
     private async resolveAnimeStream(refresh = false): Promise<ResolvedStream> {
@@ -936,7 +1014,7 @@ export class WatchState {
 
     /// The query used for auto-selection; also what the manual picker pre-fills.
     torrentSearchQuery(): string {
-        return buildTorrentQuery(this.animeData, this.epNumber);
+        return torrentQuery(this.animeData, this.epNumber);
     }
 
     // ---- loading a stream ---------------------------------------------------
@@ -1009,9 +1087,7 @@ export class WatchState {
             const initialTime = resumeAt ?? await this.fetchResumeTime();
             this.initialTime = initialTime;
 
-            const stream = this.isTorrent
-                ? await this.resolveTorrentStream(token)
-                : await this.resolveAnimeStream(recovering);
+            const stream = await this.resolveStream(token, recovering);
 
             if (!stream || token !== this.loadToken) return;
 
@@ -1051,8 +1127,15 @@ export class WatchState {
         } catch (e: any) {
             console.error("loadPlay failed", e);
             if (token !== this.loadToken) return;
-            if (recovering && !this.isTorrent) {
+            if (recovering && !this.isTorrent && !this.isSaved) {
                 void this.recover();
+                return;
+            }
+            // The file was deleted from outside the app.
+            if (this.isSaved && e?.key === "error.download.video_missing") {
+                toast.error(i18n.t(e.key));
+                await this.refreshDownloads();
+                if (token === this.loadToken) await this.selectUsualSource();
                 return;
             }
             this.error = e?.key ? e : { key: "error.system.unknown" };
@@ -1203,16 +1286,4 @@ function parseSubtitleLabel(raw: string): { lang: string | null; variant: Subtit
     else if (modifier.includes("sdh") || modifier.includes("hearing")) variant = "sdh";
 
     return { lang: LANGUAGE_NAME_TO_CODE[namePart.trim().toLowerCase()] ?? null, variant };
-}
-
-function getAnilistMetadata(data: FullContent | null): Metadata | null {
-    if (!data) return null;
-    return data.metadata.find(m => m.sourceName?.toLowerCase() === "anilist") ?? null;
-}
-
-function buildTorrentQuery(data: FullContent | null, epNumber: number, isBatch = false): string {
-    const anilist = getAnilistMetadata(data);
-    const title = anilist?.titleI18n?.romaji || anilist?.title || "";
-    if (!title) return "";
-    return isBatch ? `${title} batch` : `${title} ${epNumber}`;
 }

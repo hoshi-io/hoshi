@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::content::models::ContentType;
 
@@ -30,16 +30,20 @@ pub struct DownloadItem {
     /// Unknown until the extension answers.
     pub files_total: Option<i64>,
     pub size_bytes: i64,
+    /// Episodes only: a chapter's isn't known until it's saved.
+    pub total_bytes: Option<i64>,
     /// Translation key, only when failed.
     pub error: Option<String>,
 }
 
-/// Why nothing is downloading even though something is queued.
+/// Why something queued isn't downloading.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum WaitReason {
     Offline,
     LowDisk,
+    /// Only holds episodes: something is being streamed.
+    Watching,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -75,11 +79,35 @@ pub struct SavedTitle {
     pub last_saved_at: i64,
 }
 
-/// Saved chapters the profile has already read.
+/// Saved chapters and episodes the profile has already read or watched.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FinishedDownloads {
     pub ids: Vec<i64>,
+    pub size_bytes: i64,
+}
+
+/// Where the episodes come from.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TorrentToSave {
+    pub ext_name: String,
+    /// The torrent's id in the extension.
+    pub content_id: String,
+    pub title: String,
+    pub magnet: String,
+    pub is_pack: bool,
+}
+
+/// One file of a torrent, as `TorrentService::list_episodes` returns it.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EpisodeToSave {
+    pub number: u32,
+    #[serde(default)]
+    pub title: String,
+    pub file_index: usize,
+    pub file_path: String,
     pub size_bytes: i64,
 }
 
@@ -94,7 +122,15 @@ pub struct EnqueueResult {
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum DownloadEvent {
-    Progress { id: i64, cid: String, files_done: i64, files_total: Option<i64>, size_bytes: i64 },
+    Progress {
+        id: i64,
+        cid: String,
+        files_done: i64,
+        files_total: Option<i64>,
+        size_bytes: i64,
+        /// Episodes only, in bytes per second.
+        speed: Option<u64>,
+    },
     /// Something was added, removed, finished, failed or paused: read the lists again.
     Changed,
     Waiting { reason: Option<WaitReason> },

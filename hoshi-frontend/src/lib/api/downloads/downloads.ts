@@ -1,10 +1,26 @@
 import { call } from "@/api/client";
-import type { DownloadItem, DownloadQueueState, EnqueueResult, FinishedDownloads, SavedTitle } from "./types";
+import type {
+    DownloadItem, DownloadQueueState, EnqueueResult, EpisodeToSave, FinishedDownloads, SavedTitle, TorrentToSave,
+} from "./types";
 
 export const downloadsApi = {
     enqueue(cid: string, extName: string, itemIds: string[]) {
         return call<EnqueueResult>({
             tauri: { cmd: "enqueue_downloads", args: { cid, ext_name: extName, item_ids: itemIds } },
+        });
+    },
+
+    /** `episodes` come from `torrentApi.listEpisodes`. */
+    enqueueEpisodes(cid: string, torrent: TorrentToSave, episodes: EpisodeToSave[]) {
+        return call<EnqueueResult>({
+            tauri: { cmd: "enqueue_episode_downloads", args: { cid, torrent, episodes } },
+        });
+    },
+
+    /** The episode a torrent session is playing. */
+    enqueueWatched(cid: string, extName: string, sessionId: string, number: number, title: string) {
+        return call<EnqueueResult>({
+            tauri: { cmd: "enqueue_watched_episode", args: { cid, ext_name: extName, session_id: sessionId, number, title } },
         });
     },
 
@@ -22,7 +38,7 @@ export const downloadsApi = {
         });
     },
 
-    /** Chapters of one title: saved, queued and failed. */
+    /** Chapters or episodes of one title: saved, queued and failed. */
     getTitle(cid: string) {
         return call<DownloadItem[]>({
             tauri: { cmd: "get_title_downloads", args: { cid } },
@@ -48,7 +64,7 @@ export const downloadsApi = {
         return call<void>({ tauri: { cmd: "retry_downloads", args: { ids } } });
     },
 
-    /** Cancels queued chapters and deletes saved ones. */
+    /** Cancels what is queued and deletes what is saved. */
     remove(ids: number[]) {
         return call<void>({ tauri: { cmd: "remove_downloads", args: { ids } } });
     },

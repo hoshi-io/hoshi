@@ -1211,7 +1211,7 @@
       "usage": "Ruang terpakai",
       "other_files": "Sistem dan file lain",
       "free": "Kosong",
-      "saved_desc": "Bab yang disimpan untuk dibaca offline. Tetap di sini sampai kamu menghapusnya.",
+      "saved_desc": "Bab dan episode yang disimpan untuk dipakai offline. Tetap di sini sampai kamu menghapusnya.",
       "delete_finished": "Hapus yang selesai ({{size}})",
       "finished": "Selesai",
       "other_profiles": "Disimpan oleh profil lain: {{size}}",
@@ -1822,7 +1822,11 @@
       "empty_chapter": "Sumber mengembalikan bab kosong.",
       "not_an_image": "Sumber mengirim sesuatu yang bukan gambar.",
       "files_missing": "Beberapa berkas bab ini hilang. Unduh lagi.",
-      "unsupported": "Ini tidak dapat diunduh."
+      "unsupported": "Ini tidak dapat diunduh.",
+      "video_missing": "Berkas episode ini hilang. Unduh lagi.",
+      "no_space": "Ruang kosong tidak cukup untuk episode ini.",
+      "no_peers": "Saat ini tidak ada yang membagikan torrent ini. Coba lagi nanti atau pilih yang lain.",
+      "torrent_failed": "Torrent berhenti berfungsi. Coba lagi atau pilih yang lain."
     }
   },
   "history": {
@@ -1859,6 +1863,13 @@
     "from": "Dari",
     "to": "Sampai",
     "cancel_all": "Batalkan semua",
+    "save_episode": "Simpan untuk ditonton offline",
+    "episodes_count": "Episode: {{count}}",
+    "all_unwatched": "Semua yang belum ditonton",
+    "waiting_watching": "Episode menunggu sampai kamu menutup pemutar.",
+    "reading_torrent": "Membaca torrent…",
+    "change_torrent": "Ganti torrent",
+    "direct_links_hidden": "Hasil yang hanya punya tautan langsung tidak bisa disimpan, jadi disembunyikan.",
     "skipped_one": "Bab {{num}} tidak tersimpan, jadi dilewati.",
     "skipped_many": "Bab {{from}}–{{to}} tidak tersimpan, jadi dilewati."
   }

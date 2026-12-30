@@ -49,7 +49,7 @@
         style:transform="translateY({-sheet.reveal / 2}px)"
 >
     <button
-            onclick={() => pageState.goToEpisode(pageState.epNumber - 1)}
+            onclick={() => pageState.goToPrevious()}
             disabled={!pageState.hasPrev}
             class="p-3 rounded-full text-white {middlePtr} disabled:opacity-30 disabled:pointer-events-none transition-transform active:scale-95"
     >
@@ -68,7 +68,7 @@
     </button>
 
     <button
-            onclick={() => pageState.goToEpisode(pageState.epNumber + 1)}
+            onclick={() => pageState.goToNext()}
             disabled={!pageState.hasNext}
             class="p-3 rounded-full text-white {middlePtr} disabled:opacity-30 disabled:pointer-events-none transition-transform active:scale-95"
     >

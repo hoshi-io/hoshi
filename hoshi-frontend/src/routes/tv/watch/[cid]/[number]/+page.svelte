@@ -207,11 +207,11 @@
                 return;
             case 'MediaTrackNext':
                 consume();
-                ps.goToEpisode(ps.epNumber + 1);
+                ps.goToNext();
                 return;
             case 'MediaTrackPrevious':
                 consume();
-                ps.goToEpisode(ps.epNumber - 1);
+                ps.goToPrevious();
                 return;
         }
 

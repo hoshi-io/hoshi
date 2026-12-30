@@ -67,4 +67,4 @@ libmpv2-sys = { version = "4.0.1", features = ["use-bindgen"] }
 souvlaki = { version = "0.9.3", default-features = false, features = ["use_zbus"] }
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = ["Win32_Graphics_Dxgi"] }
+windows = { version = "0.62", features = ["Win32_Graphics_Dxgi", "Win32_Storage_FileSystem"] }

@@ -1211,7 +1211,7 @@
       "usage": "Espace utilisé",
       "other_files": "Système et autres fichiers",
       "free": "Libre",
-      "saved_desc": "Chapitres enregistrés pour lire hors ligne. Ils restent ici jusqu'à ce que vous les supprimiez.",
+      "saved_desc": "Chapitres et épisodes enregistrés pour une utilisation hors ligne. Ils restent ici jusqu'à ce que vous les supprimiez.",
       "delete_finished": "Supprimer les terminés ({{size}})",
       "finished": "Terminé",
       "other_profiles": "Enregistré par d'autres profils : {{size}}",
@@ -1822,7 +1822,11 @@
       "empty_chapter": "La source a renvoyé un chapitre vide.",
       "not_an_image": "La source a envoyé autre chose qu'une image.",
       "files_missing": "Il manque des fichiers de ce chapitre. Téléchargez-le à nouveau.",
-      "unsupported": "Ceci ne peut pas être téléchargé."
+      "unsupported": "Ceci ne peut pas être téléchargé.",
+      "video_missing": "Le fichier de cet épisode est introuvable. Téléchargez-le à nouveau.",
+      "no_space": "Il n'y a pas assez d'espace libre pour cet épisode.",
+      "no_peers": "Personne ne partage ce torrent pour le moment. Réessayez plus tard ou choisissez-en un autre.",
+      "torrent_failed": "Le torrent a cessé de fonctionner. Réessayez ou choisissez-en un autre."
     }
   },
   "history": {
@@ -1859,6 +1863,13 @@
     "from": "De",
     "to": "À",
     "cancel_all": "Tout annuler",
+    "save_episode": "Enregistrer pour regarder hors ligne",
+    "episodes_count": "Épisodes : {{count}}",
+    "all_unwatched": "Tous les non vus",
+    "waiting_watching": "Les épisodes attendent que vous fermiez le lecteur.",
+    "reading_torrent": "Lecture du torrent…",
+    "change_torrent": "Changer de torrent",
+    "direct_links_hidden": "Les résultats qui n'ont qu'un lien direct ne peuvent pas être enregistrés, ils sont donc masqués.",
     "skipped_one": "Le chapitre {{num}} n'est pas enregistré, il a donc été ignoré.",
     "skipped_many": "Les chapitres {{from}}–{{to}} ne sont pas enregistrés, ils ont donc été ignorés."
   }

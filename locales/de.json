@@ -1211,7 +1211,7 @@
       "usage": "Belegter Speicher",
       "other_files": "System und andere Dateien",
       "free": "Frei",
-      "saved_desc": "Für die Offline-Nutzung gespeicherte Kapitel. Sie bleiben hier, bis du sie löschst.",
+      "saved_desc": "Für die Offline-Nutzung gespeicherte Kapitel und Episoden. Sie bleiben hier, bis du sie löschst.",
       "delete_finished": "Abgeschlossene löschen ({{size}})",
       "finished": "Abgeschlossen",
       "other_profiles": "Von anderen Profilen gespeichert: {{size}}",
@@ -1822,7 +1822,11 @@
       "empty_chapter": "Die Quelle hat ein leeres Kapitel geliefert.",
       "not_an_image": "Die Quelle hat etwas gesendet, das kein Bild ist.",
       "files_missing": "Einige Dateien dieses Kapitels fehlen. Lade es erneut herunter.",
-      "unsupported": "Das kann nicht heruntergeladen werden."
+      "unsupported": "Das kann nicht heruntergeladen werden.",
+      "video_missing": "Die Datei dieser Episode fehlt. Lade sie erneut herunter.",
+      "no_space": "Für diese Episode ist nicht genug Speicherplatz frei.",
+      "no_peers": "Diesen Torrent teilt gerade niemand. Versuche es später noch einmal oder wähle einen anderen.",
+      "torrent_failed": "Der Torrent funktioniert nicht mehr. Versuche es erneut oder wähle einen anderen."
     }
   },
   "history": {
@@ -1859,6 +1863,13 @@
     "from": "Von",
     "to": "Bis",
     "cancel_all": "Alle abbrechen",
+    "save_episode": "Zum Offline-Ansehen speichern",
+    "episodes_count": "Episoden: {{count}}",
+    "all_unwatched": "Alle ungesehenen",
+    "waiting_watching": "Episoden warten, bis du den Player schließt.",
+    "reading_torrent": "Torrent wird gelesen…",
+    "change_torrent": "Torrent wechseln",
+    "direct_links_hidden": "Ergebnisse, die nur einen direkten Link haben, lassen sich nicht speichern und sind ausgeblendet.",
     "skipped_one": "Kapitel {{num}} ist nicht gespeichert und wurde übersprungen.",
     "skipped_many": "Die Kapitel {{from}}–{{to}} sind nicht gespeichert und wurden übersprungen."
   }

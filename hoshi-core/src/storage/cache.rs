@@ -7,7 +7,7 @@ use std::time::{Duration, SystemTime};
 
 use tracing::{info, warn};
 
-use crate::storage::disk::{dir_stats, remove_dir};
+use crate::storage::disk::{allocated, dir_stats, remove_dir};
 use crate::storage::types::{CacheClearResult, CacheFile};
 
 const LAST_USED_MARKER: &str = ".last_played";
@@ -23,6 +23,11 @@ pub struct CachedDir {
 /// Touches the entry's marker, so its age counts from now.
 pub async fn mark_used(dir: &Path) {
     let _ = tokio::fs::write(dir.join(LAST_USED_MARKER), b"").await;
+}
+
+/// Whether something was played from it.
+pub fn was_used(dir: &Path) -> bool {
+    dir.join(LAST_USED_MARKER).exists()
 }
 
 /// `is_key` tells the entries apart from anything else in `root`.
@@ -112,7 +117,7 @@ fn dir_files(root: &Path) -> Vec<CacheFile> {
             }
             out.push(CacheFile {
                 path: rel.to_string_lossy().replace('\\', "/"),
-                size: meta.len(),
+                size: allocated(&path, &meta),
             });
         }
     }

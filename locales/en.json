@@ -1238,7 +1238,7 @@
       "usage": "Space used",
       "other_files": "System and other files",
       "free": "Free",
-      "saved_desc": "Chapters saved for offline reading. They stay here until you delete them.",
+      "saved_desc": "Chapters and episodes saved for offline use. They stay here until you delete them.",
       "delete_finished": "Delete finished ({{size}})",
       "finished": "Finished",
       "other_profiles": "Saved by other profiles: {{size}}",
@@ -1849,7 +1849,11 @@
       "empty_chapter": "The source returned an empty chapter.",
       "not_an_image": "The source sent something that isn't an image.",
       "files_missing": "Some files of this chapter are missing. Download it again.",
-      "unsupported": "This can't be downloaded."
+      "unsupported": "This can't be downloaded.",
+      "video_missing": "This episode's file is missing. Download it again.",
+      "no_space": "There isn't enough free space for this episode.",
+      "no_peers": "Nobody is sharing this torrent right now. Try again later or pick another one.",
+      "torrent_failed": "The torrent stopped working. Try again or pick another one."
     }
   },
   "history": {
@@ -1886,6 +1890,13 @@
     "from": "From",
     "to": "To",
     "cancel_all": "Cancel all",
+    "save_episode": "Save to watch offline",
+    "episodes_count": "Episodes: {{count}}",
+    "all_unwatched": "All unwatched",
+    "waiting_watching": "Episodes wait until you close the player.",
+    "reading_torrent": "Reading the torrent…",
+    "change_torrent": "Change torrent",
+    "direct_links_hidden": "Results with only a direct link can't be saved, so they're hidden.",
     "skipped_one": "Chapter {{num}} isn't saved, so it was skipped.",
     "skipped_many": "Chapters {{from}}–{{to}} aren't saved, so they were skipped."
   }

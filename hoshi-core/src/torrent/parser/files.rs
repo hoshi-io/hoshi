@@ -1,9 +1,11 @@
 use std::cmp::Ordering;
+use std::collections::HashSet;
 use std::path::Path;
 
 use crate::torrent::parser::matcher::TargetDescriptor;
 use crate::torrent::parser::parser::{parse_release_title, season_from_title, ParsedRelease};
 
+const MAX_EPISODES: u32 = 5000;
 const VIDEO_EXT: &[&str] = &[
     "mkv", "mp4", "m4v", "avi", "webm", "mov", "wmv", "flv", "ts", "m2ts",
 ];
@@ -14,6 +16,12 @@ pub struct TorrentFile {
     pub index: usize,
     pub path: String,
     pub len: u64,
+}
+
+impl TorrentFile {
+    pub fn new(index: usize, path: &Path, len: u64) -> Self {
+        Self { index, path: path.to_string_lossy().replace('\\', "/"), len }
+    }
 }
 
 fn is_video(path: &str) -> bool {
@@ -120,14 +128,52 @@ pub fn select_file(files: &[TorrentFile], target: Option<&TargetDescriptor>) -> 
         return largest();
     }
 
-    let parsed: Vec<(&TorrentFile, ParsedRelease, Option<u32>)> = videos
+    match_episode(&parse_all(&videos), target)
+}
+
+type ParsedFile<'a> = (&'a TorrentFile, ParsedRelease, Option<u32>);
+
+fn parse_all<'a>(videos: &[&'a TorrentFile]) -> Vec<ParsedFile<'a>> {
+    videos
         .iter()
         .map(|f| {
             let (p, ds) = parse_file(&f.path);
             (*f, p, ds)
         })
-        .collect();
+        .collect()
+}
 
+/// Every episode of the show inside a pack, as (episode, file index). `target` is any episode of it.
+/// A single-video torrent only has `wanted`, or the one its name says.
+pub fn episodes_in(files: &[TorrentFile], target: &TargetDescriptor, wanted: Option<u32>) -> Vec<(u32, usize)> {
+    let videos: Vec<&TorrentFile> = files.iter().filter(|f| is_video(&f.path)).collect();
+    let parsed = parse_all(&videos);
+    let offset = target.absolute_episode.map(|abs| abs.saturating_sub(target.episode));
+    let highest = parsed.iter()
+        .filter_map(|(_, p, _)| p.episode.or(p.episode_range.map(|(_, b)| b)))
+        .fold(videos.len() as f64, f64::max) as u32;
+    let last = target.total_episodes.unwrap_or(highest).min(MAX_EPISODES);
+
+    let find = |episode: u32| {
+        let mut target = target.clone();
+        target.episode = episode;
+        target.absolute_episode = offset.map(|o| o + episode);
+        match_episode(&parsed, &target).map(|index| (episode, index))
+    };
+    if let [only] = videos[..] {
+        let number = wanted
+            .or_else(|| (1..=last).find(|n| find(*n).is_some()))
+            .or_else(|| (target.total_episodes == Some(1)).then_some(1));
+        return number.map(|n| (n, only.index)).into_iter().collect();
+    }
+    let mut found: Vec<(u32, usize)> = (1..=last).filter_map(find).collect();
+    // A double episode is one file: it goes by its first number.
+    let mut seen = HashSet::new();
+    found.retain(|(_, index)| seen.insert(*index));
+    found
+}
+
+fn match_episode(parsed: &[ParsedFile<'_>], target: &TargetDescriptor) -> Option<usize> {
     // Folder seasons are a hint: a pack folder like "Show Season 1-2" must not
     // veto the right file, so retry without them.
     let pick = |use_dirs: bool| {

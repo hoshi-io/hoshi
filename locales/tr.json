@@ -1211,7 +1211,7 @@
       "usage": "Kullanılan alan",
       "other_files": "Sistem ve diğer dosyalar",
       "free": "Boş",
-      "saved_desc": "Çevrimdışı okumak için kaydedilen bölümler. Siz silene kadar burada kalırlar.",
+      "saved_desc": "Çevrimdışı kullanım için kaydedilen manga ve anime bölümleri. Siz silene kadar burada kalırlar.",
       "delete_finished": "Bitenleri sil ({{size}})",
       "finished": "Bitti",
       "other_profiles": "Diğer profillerin kaydettikleri: {{size}}",
@@ -1822,7 +1822,11 @@
       "empty_chapter": "Kaynak boş bir bölüm döndürdü.",
       "not_an_image": "Kaynak, resim olmayan bir şey gönderdi.",
       "files_missing": "Bu bölümün bazı dosyaları eksik. Yeniden indirin.",
-      "unsupported": "Bu indirilemez."
+      "unsupported": "Bu indirilemez.",
+      "video_missing": "Bu bölümün dosyası eksik. Yeniden indirin.",
+      "no_space": "Bu bölüm için yeterli boş alan yok.",
+      "no_peers": "Şu anda bu torrenti paylaşan kimse yok. Daha sonra tekrar deneyin veya başka birini seçin.",
+      "torrent_failed": "Torrent çalışmayı durdurdu. Tekrar deneyin veya başka birini seçin."
     }
   },
   "history": {
@@ -1859,6 +1863,13 @@
     "from": "İlk",
     "to": "Son",
     "cancel_all": "Tümünü iptal et",
+    "save_episode": "Çevrimdışı izlemek için kaydet",
+    "episodes_count": "Bölümler: {{count}}",
+    "all_unwatched": "Tüm izlenmemişler",
+    "waiting_watching": "Bölümler, siz oynatıcıyı kapatana kadar bekler.",
+    "reading_torrent": "Torrent okunuyor…",
+    "change_torrent": "Torrenti değiştir",
+    "direct_links_hidden": "Yalnızca doğrudan bağlantısı olan sonuçlar kaydedilemediği için gizlendi.",
     "skipped_one": "Bölüm {{num}} kaydedilmediği için atlandı.",
     "skipped_many": "{{from}}–{{to}} arası bölümler kaydedilmediği için atlandı."
   }

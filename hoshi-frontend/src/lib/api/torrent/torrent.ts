@@ -2,6 +2,7 @@ import { call } from "@/api/client";
 import type {
     StopTorrentStreamResponse,
     TorrentChoice,
+    TorrentEpisodes,
     TorrentFilters,
     TorrentLiveStats,
     TorrentSearchResult,
@@ -47,6 +48,13 @@ export const torrentApi = {
     getChoice(id: string, cid: string, episode: number): Promise<TorrentChoice | null> {
         return call<TorrentChoice | null>({
             tauri: { cmd: "get_torrent_choice", args: { id, cid, episode } },
+        });
+    },
+
+    /** Episodes of the show inside a torrent, without downloading it. A single-file one is taken as `episode`, if given. */
+    listEpisodes(id: string, contentId: string, cid: string, episode: number | null, magnet?: string | null): Promise<TorrentEpisodes> {
+        return call<TorrentEpisodes>({
+            tauri: { cmd: "list_torrent_episodes", args: { ext_name: id, content_id: contentId, magnet: magnet ?? null, cid, episode } },
         });
     },
 

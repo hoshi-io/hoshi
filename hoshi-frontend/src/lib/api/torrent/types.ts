@@ -5,6 +5,10 @@ export interface TorrentSearchResult {
     /** Direct playable link (debrid) instead of a magnet. */
     url?: string | null;
     seeders?: number | null;
+    leechers?: number | null;
+    size?: string | null;
+    resolution?: string | null;
+    releaseGroup?: string | null;
 }
 
 export interface TorrentChoice {
@@ -14,6 +18,13 @@ export interface TorrentChoice {
     isPack: boolean;
     /** Saved for this exact episode; otherwise a pack saved for another episode of the show. */
     exact: boolean;
+}
+
+/** What can be saved from a torrent. */
+export interface TorrentEpisodes {
+    magnet: string;
+    isPack: boolean;
+    episodes: { number: number; fileIndex: number; filePath: string; sizeBytes: number }[];
 }
 
 export interface TorrentStreamInfo {

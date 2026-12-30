@@ -60,6 +60,8 @@ type Options = {
     progress: () => AnimeProgress[];
     /** Return false to get an empty list (e.g. movies, manga). Default: always on. */
     enabled?: () => boolean;
+    /** Lists only these episodes, and the player stays within them too. */
+    only?: () => ReadonlySet<number> | null;
     /** Episodes per arc chip. Default 12. */
     arcSize?: number;
     /** Route prefix: '' on desktop, '/tv' on TV. */
@@ -71,6 +73,7 @@ export function useEpisodeList(opts: Options) {
     const arcSize = opts.arcSize ?? 12;
     const base = opts.watchBase ?? '';
 
+    const only = $derived(opts.only?.() ?? null);
     const progressMap = $derived(new Map(opts.progress().map((p) => [p.episode, p])));
 
     const episodes = $derived.by((): BaseEpisode[] => {
@@ -89,7 +92,7 @@ export function useEpisodeList(opts: Options) {
         const duration = opts.duration() ?? null;
 
         const numbers = new Set([...Array.from({ length: count }, (_, i) => i + 1), ...units.keys()]);
-        return [...numbers].sort((a, b) => a - b).map((number) => {
+        return [...(only ?? numbers)].sort((a, b) => a - b).map((number) => {
             const u = units.get(number);
             return u
                 ? { number, title: u.title ?? null, thumbnail: wideImage(u.thumbnailUrl), duration }
@@ -98,7 +101,7 @@ export function useEpisodeList(opts: Options) {
     });
 
     const resumeEpisode = $derived.by(() => {
-        const progress = opts.progress();
+        const progress = opts.progress().filter((p) => !only || only.has(p.episode));
         const inProgress = progress
             .filter((p) => !p.completed && p.timestampSeconds && p.timestampSeconds > 0)
             .sort((a, b) => b.lastAccessed - a.lastAccessed)[0];
@@ -132,8 +135,11 @@ export function useEpisodeList(opts: Options) {
     });
 
     function watchHref(ep: number, prog?: AnimeProgress | null): string {
+        const query = new URLSearchParams();
+        if (isInProgress(prog)) query.set('t', String(prog.timestampSeconds));
+        if (only) query.set('source', 'downloaded');
         const url = `${base}/watch/${opts.cid()}/${ep}`;
-        return isInProgress(prog) ? `${url}?t=${prog.timestampSeconds}` : url;
+        return query.size ? `${url}?${query}` : url;
     }
 
     const visible = $derived.by((): EpisodeRow[] => {
