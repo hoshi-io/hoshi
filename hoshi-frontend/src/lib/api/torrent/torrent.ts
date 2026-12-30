@@ -1,5 +1,6 @@
 import { call } from "@/api/client";
 import type {
+    FoundTorrent,
     StopTorrentStreamResponse,
     TorrentChoice,
     TorrentEpisodes,
@@ -10,11 +11,14 @@ import type {
 } from "./types";
 
 export const torrentApi = {
-    /** `cid` + `episode` let the backend attach the content's tracker ids to `filters`. */
-    search(id: string, query: string, filters: TorrentFilters = {}, page = 1, cid?: string, episode?: number): Promise<TorrentSearchResult[]> {
-        return call<{ results: TorrentSearchResult[] }>({
-            tauri: { cmd: "search_torrents", args: { id, query, filters, page, cid: cid ?? null, episode: episode ?? null } },
-        }).then(res => res.results ?? []);
+    /**
+     * For the user to pick from. Without `query`, searches the ways releases are usually named.
+     * `packs`: they want several episodes, so any pack of the season fits.
+     */
+    search(id: string, cid: string, episode: number, query: string | null, packs = false): Promise<FoundTorrent[]> {
+        return call<FoundTorrent[]>({
+            tauri: { cmd: "search_torrents", args: { ext_name: id, query, cid, episode, packs } },
+        });
     },
 
     getMagnet(id: string, contentId: string): Promise<string> {

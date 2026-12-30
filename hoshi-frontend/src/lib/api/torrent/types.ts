@@ -51,6 +51,16 @@ export interface StopTorrentStreamResponse {
     sessionId: string;
 }
 
+/** A search result as the picker shows it. */
+export interface FoundTorrent extends TorrentSearchResult {
+    sizeBytes?: number | null;
+    /** ISO 8601. */
+    date?: string | null;
+    parsed: ParsedRelease;
+    /** It's what was asked for: the episode, or a pack that has it. */
+    fits: boolean;
+}
+
 export type TorrentFilters = Record<string, unknown>;
 
 export interface ParsedRelease {
@@ -58,22 +68,21 @@ export interface ParsedRelease {
     titleRaw: string;
     title: string;
     season: number | null;
+    /** Packs with several. */
+    seasons: [number, number] | null;
+    part: number | null;
     episode: number | null;
     episodeRange: [number, number] | null;
     version: number;
     resolution: string | null;
-    codec: string | null;
+    codec: "hevc" | "avc" | "av1" | null;
+    source: "bd" | "web" | "dvd" | "tv" | null;
     dualAudio: boolean;
+    multiAudio: boolean;
+    dub: boolean;
+    multiSub: boolean;
     isBatch: boolean;
     isExtra: boolean;
-}
-
-export interface RankedTorrent {
-    result: TorrentSearchResult;
-    parsed: ParsedRelease;
-    /** 0..1. >= 0.6 is eligible for auto-select; 0.4-0.6 is "ambiguous". */
-    confidence: number;
-    reason: string;
 }
 
 export interface TorrentTargetSummary {

@@ -1902,5 +1902,22 @@
     "direct_links_hidden": "Results with only a direct link can't be saved, so they're hidden.",
     "skipped_one": "Chapter {{num}} isn't saved, so it was skipped.",
     "skipped_many": "Chapters {{from}}–{{to}} aren't saved, so they were skipped."
+  },
+  "torrent_picker": {
+    "this_episode": "This episode",
+    "this_season": "This season",
+    "packs": "Packs",
+    "pack": "Pack",
+    "any_quality": "Any quality",
+    "any_group": "Any group",
+    "any_language": "Any language",
+    "dual_audio": "Dual audio",
+    "multi_audio": "Multi audio",
+    "dubbed": "Dubbed",
+    "multi_subs": "Multi subs",
+    "most_seeders": "Most seeders",
+    "smallest": "Smallest first",
+    "largest": "Largest first",
+    "more_hidden": "{{count}} more results hidden"
   }
 }

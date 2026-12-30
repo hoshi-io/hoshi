@@ -1875,5 +1875,22 @@
     "direct_links_hidden": "I risultati che hanno solo un link diretto non si possono salvare, quindi sono nascosti.",
     "skipped_one": "Il capitolo {{num}} non è salvato, quindi è stato saltato.",
     "skipped_many": "I capitoli {{from}}–{{to}} non sono salvati, quindi sono stati saltati."
+  },
+  "torrent_picker": {
+    "this_episode": "Questo episodio",
+    "this_season": "Questa stagione",
+    "packs": "Pacchetti",
+    "pack": "Pacchetto",
+    "any_quality": "Qualsiasi qualità",
+    "any_group": "Qualsiasi gruppo",
+    "any_language": "Qualsiasi lingua",
+    "dual_audio": "Doppio audio",
+    "multi_audio": "Multi audio",
+    "dubbed": "Doppiato",
+    "multi_subs": "Multi sottotitoli",
+    "most_seeders": "Più seeder",
+    "smallest": "Prima i più piccoli",
+    "largest": "Prima i più grandi",
+    "more_hidden": "Altri {{count}} risultati nascosti"
   }
 }

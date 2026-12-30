@@ -1875,5 +1875,22 @@
     "direct_links_hidden": "Yalnızca doğrudan bağlantısı olan sonuçlar kaydedilemediği için gizlendi.",
     "skipped_one": "Bölüm {{num}} kaydedilmediği için atlandı.",
     "skipped_many": "{{from}}–{{to}} arası bölümler kaydedilmediği için atlandı."
+  },
+  "torrent_picker": {
+    "this_episode": "Bu bölüm",
+    "this_season": "Bu sezon",
+    "packs": "Paketler",
+    "pack": "Paket",
+    "any_quality": "Tüm kaliteler",
+    "any_group": "Tüm gruplar",
+    "any_language": "Tüm diller",
+    "dual_audio": "Çift ses",
+    "multi_audio": "Çoklu ses",
+    "dubbed": "Dublajlı",
+    "multi_subs": "Çoklu altyazı",
+    "most_seeders": "En çok seeder",
+    "smallest": "Önce en küçük",
+    "largest": "Önce en büyük",
+    "more_hidden": "{{count}} sonuç daha gizli"
   }
 }

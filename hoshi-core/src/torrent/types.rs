@@ -73,6 +73,17 @@ pub struct RankedTorrent {
     pub reason: &'static str,
 }
 
+/// A search result as the picker shows it.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FoundTorrent {
+    #[serde(flatten)]
+    pub result: TorrentSearchResult,
+    pub parsed: ParsedRelease,
+    /// It's what was asked for: the episode, or a pack that has it.
+    pub fits: bool,
+}
+
 /// A torrent that played an episode, enough to start it again without a search.
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
 #[serde(rename_all = "camelCase")]

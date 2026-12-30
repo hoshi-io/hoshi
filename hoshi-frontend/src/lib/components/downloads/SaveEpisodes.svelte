@@ -11,6 +11,7 @@
     import { torrentApi } from "@/api/torrent/torrent";
     import type { TorrentEpisodes, TorrentSearchResult } from "@/api/torrent/types";
     import ResponsiveSelect from "@/components/common/ResponsiveSelect.svelte";
+    import ResponsiveWindow from "@/components/common/ResponsiveWindow.svelte";
     import TorrentSearch from "@/components/torrent/TorrentSearch.svelte";
     import { Spinner } from "@/components/ui/spinner";
     import { downloads } from "@/stores/downloads.svelte";
@@ -19,8 +20,7 @@
     import { episodeTitles } from "@/utils/savedEpisodes";
     import { sourceItems } from "@/utils/sources";
     import { torrentQuery } from "@/utils/torrentQuery";
-    import SaveList from "./SaveList.svelte";
-    import SaveWindow, { type SaveRow } from "./SaveWindow.svelte";
+    import SaveList, { type SaveRow } from "./SaveList.svelte";
 
     let { content, watched, downloadOf }: {
         content: FullContent;
@@ -135,7 +135,7 @@
     </button>
 {/snippet}
 
-<SaveWindow bind:open title={i18n.t(several ? "downloads.save_several" : "downloads.save_episode")} {description}>
+<ResponsiveWindow bind:open title={i18n.t(several ? "downloads.save_several" : "downloads.save_episode")} {description} wide={step === "search"}>
     {#if step === "list"}
         <SaveList
                 {rows}
@@ -152,12 +152,12 @@
             {@render otherTorrent()}
         </div>
     {:else}
-        <div class="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div class="flex min-h-0 flex-1 flex-col">
             {#if error}
-                <p class="rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</p>
+                <p class="mx-4 mb-3 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</p>
             {/if}
             {#if sources.length > 1}
-                <div class="self-start">
+                <div class="mb-3 self-start px-4">
                     <ResponsiveSelect
                             bind:value={source}
                             items={sources}
@@ -170,10 +170,10 @@
                     {cid}
                     {episode}
                     initialQuery={torrentQuery(content, episode, several)}
+                    {several}
                     magnetsOnly
-                    listClass="min-h-0 flex-1"
                     onPick={read}
             />
         </div>
     {/if}
-</SaveWindow>
+</ResponsiveWindow>

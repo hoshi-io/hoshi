@@ -1875,5 +1875,22 @@
     "direct_links_hidden": "Ergebnisse, die nur einen direkten Link haben, lassen sich nicht speichern und sind ausgeblendet.",
     "skipped_one": "Kapitel {{num}} ist nicht gespeichert und wurde übersprungen.",
     "skipped_many": "Die Kapitel {{from}}–{{to}} sind nicht gespeichert und wurden übersprungen."
+  },
+  "torrent_picker": {
+    "this_episode": "Diese Folge",
+    "this_season": "Diese Staffel",
+    "packs": "Pakete",
+    "pack": "Paket",
+    "any_quality": "Jede Qualität",
+    "any_group": "Jede Gruppe",
+    "any_language": "Jede Sprache",
+    "dual_audio": "Dual-Audio",
+    "multi_audio": "Multi-Audio",
+    "dubbed": "Synchronisiert",
+    "multi_subs": "Mehrere Untertitel",
+    "most_seeders": "Meiste Seeder",
+    "smallest": "Kleinste zuerst",
+    "largest": "Größte zuerst",
+    "more_hidden": "{{count}} weitere Ergebnisse ausgeblendet"
   }
 }

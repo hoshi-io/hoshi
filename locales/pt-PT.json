@@ -1875,5 +1875,22 @@
     "direct_links_hidden": "Os resultados que só têm uma ligação direta não podem ser guardados, por isso estão ocultos.",
     "skipped_one": "O capítulo {{num}} não está guardado, por isso foi ignorado.",
     "skipped_many": "Os capítulos {{from}}–{{to}} não estão guardados, por isso foram ignorados."
+  },
+  "torrent_picker": {
+    "this_episode": "Este episódio",
+    "this_season": "Esta temporada",
+    "packs": "Packs",
+    "pack": "Pack",
+    "any_quality": "Qualquer qualidade",
+    "any_group": "Qualquer grupo",
+    "any_language": "Qualquer idioma",
+    "dual_audio": "Áudio duplo",
+    "multi_audio": "Multiáudio",
+    "dubbed": "Dobrado",
+    "multi_subs": "Várias legendas",
+    "most_seeders": "Mais seeders",
+    "smallest": "Mais pequenos primeiro",
+    "largest": "Maiores primeiro",
+    "more_hidden": "Mais {{count}} resultados ocultos"
   }
 }

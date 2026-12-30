@@ -1875,5 +1875,22 @@
     "direct_links_hidden": "Không thể lưu các kết quả chỉ có liên kết trực tiếp, nên chúng được ẩn đi.",
     "skipped_one": "Chương {{num}} chưa được lưu nên đã bị bỏ qua.",
     "skipped_many": "Các chương {{from}}–{{to}} chưa được lưu nên đã bị bỏ qua."
+  },
+  "torrent_picker": {
+    "this_episode": "Tập này",
+    "this_season": "Mùa này",
+    "packs": "Gói",
+    "pack": "Gói",
+    "any_quality": "Mọi chất lượng",
+    "any_group": "Mọi nhóm",
+    "any_language": "Mọi ngôn ngữ",
+    "dual_audio": "Hai âm thanh",
+    "multi_audio": "Nhiều âm thanh",
+    "dubbed": "Lồng tiếng",
+    "multi_subs": "Nhiều phụ đề",
+    "most_seeders": "Nhiều seeder nhất",
+    "smallest": "Nhỏ nhất trước",
+    "largest": "Lớn nhất trước",
+    "more_hidden": "Ẩn {{count}} kết quả khác"
   }
 }

@@ -1875,5 +1875,22 @@
     "direct_links_hidden": "Hindi mase-save ang mga resultang direktang link lang ang mayroon, kaya nakatago ang mga ito.",
     "skipped_one": "Hindi naka-save ang kabanata {{num}}, kaya nilaktawan ito.",
     "skipped_many": "Hindi naka-save ang mga kabanata {{from}}–{{to}}, kaya nilaktawan ang mga ito."
+  },
+  "torrent_picker": {
+    "this_episode": "Episode na ito",
+    "this_season": "Season na ito",
+    "packs": "Mga pack",
+    "pack": "Pack",
+    "any_quality": "Anumang kalidad",
+    "any_group": "Anumang grupo",
+    "any_language": "Anumang wika",
+    "dual_audio": "Dual audio",
+    "multi_audio": "Multi audio",
+    "dubbed": "May dub",
+    "multi_subs": "Maraming subtitle",
+    "most_seeders": "Pinakamaraming seeder",
+    "smallest": "Pinakamaliit muna",
+    "largest": "Pinakamalaki muna",
+    "more_hidden": "{{count}} pang resulta ang nakatago"
   }
 }

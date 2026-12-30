@@ -1875,5 +1875,22 @@
     "direct_links_hidden": "Hasil yang hanya ada pautan terus tidak boleh disimpan, jadi ia disembunyikan.",
     "skipped_one": "Bab {{num}} tidak disimpan, jadi ia dilangkau.",
     "skipped_many": "Bab {{from}}–{{to}} tidak disimpan, jadi ia dilangkau."
+  },
+  "torrent_picker": {
+    "this_episode": "Episod ini",
+    "this_season": "Musim ini",
+    "packs": "Pek",
+    "pack": "Pek",
+    "any_quality": "Semua kualiti",
+    "any_group": "Semua kumpulan",
+    "any_language": "Semua bahasa",
+    "dual_audio": "Dwi audio",
+    "multi_audio": "Pelbagai audio",
+    "dubbed": "Alih suara",
+    "multi_subs": "Pelbagai sari kata",
+    "most_seeders": "Seeder terbanyak",
+    "smallest": "Terkecil dahulu",
+    "largest": "Terbesar dahulu",
+    "more_hidden": "{{count}} lagi hasil disembunyikan"
   }
 }

@@ -1,10 +1,13 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
-    import { invoke } from '@tauri-apps/api/core';
+    import { onMount, tick } from 'svelte';
     import RefreshCw from 'phosphor-svelte/lib/ArrowsClockwiseIcon';
+    import ArrowUp from 'phosphor-svelte/lib/ArrowUpIcon';
+    import { torrentApi } from '@/api/torrent/torrent';
+    import type { FoundTorrent } from '@/api/torrent/types';
     import type { WatchState } from '@/app/watch.svelte.js';
     import { i18n } from '@/stores/i18n.svelte.js';
     import { Spinner } from '@/components/ui/spinner';
+    import { bySeeders, torrentSize, torrentTags } from '@/utils/torrentTags';
 
     let {
         pageState,
@@ -14,18 +17,23 @@
         onpick: () => void;
     } = $props();
 
-    // No text input on TV: the picker always uses the auto-generated query.
+    // No text input on TV: it always runs the usual searches for the episode.
     const query = pageState.torrentSearchQuery();
 
-    let results = $state<any[]>([]);
+    let results = $state.raw<FoundTorrent[]>([]);
+    /** Also other episodes. */
+    let all = $state(false);
     let loading = $state(false);
     let error = $state<string | null>(null);
     let searched = $state(false);
+    let list = $state<HTMLElement>();
     let seq = 0;
 
+    const fitting = $derived(results.filter(t => t.fits));
+    const shown = $derived(all || fitting.length === 0 ? results : fitting);
+
     async function search() {
-        const q = query.trim();
-        if (!q || !pageState.selectedExtension) {
+        if (!pageState.selectedExtension) {
             searched = true;
             return;
         }
@@ -33,16 +41,9 @@
         loading = true;
         error = null;
         try {
-            const res = await invoke<{ results: any[] }>('search_torrents', {
-                id: pageState.selectedExtension,
-                query: q,
-                filters: {},
-                page: 1,
-                cid: pageState.cid,
-                episode: pageState.epNumber
-            });
+            const res = await torrentApi.search(pageState.selectedExtension, pageState.cid, pageState.epNumber, null);
             if (mine !== seq) return;
-            results = [...res.results].sort((a, b) => (b.seeders ?? 0) - (a.seeders ?? 0));
+            results = res.sort(bySeeders);
         } catch (e: any) {
             if (mine !== seq) return;
             error = e?.key ? i18n.t(e.key) : i18n.t('error.system.unknown');
@@ -59,7 +60,14 @@
         void search();
     });
 
-    function pick(t: any) {
+    async function showAll() {
+        all = true;
+        await tick();
+        // The button is gone now, and the remote needs something focused.
+        list?.querySelector<HTMLElement>('[data-sn]')?.focus();
+    }
+
+    function pick(t: FoundTorrent) {
         onpick();
         void pageState.chooseTorrent(t);
     }
@@ -88,26 +96,50 @@
     {:else if searched && results.length === 0}
         <p class="py-8 text-center text-base text-white/60">{i18n.t('watch.torrent_no_results')}</p>
     {:else}
-        <ul class="flex flex-col gap-2">
-            {#each results as t}
+        <ul bind:this={list} class="flex flex-col gap-2">
+            {#each shown as t (t.id)}
+                {@const tags = torrentTags(t)}
                 <li>
                     <button
                             type="button"
                             data-sn
                             onclick={() => pick(t)}
-                            class="w-full rounded-lg bg-white/5 p-4 text-left outline-none focus:bg-white focus:text-black focus:ring-4 focus:ring-primary/60"
+                            class="flex w-full items-center gap-4 rounded-lg bg-white/5 p-4 text-left outline-none focus:bg-white focus:text-black focus:ring-4 focus:ring-primary/60"
                     >
-                        <p class="line-clamp-2 text-base font-semibold leading-snug">{t.title}</p>
-                        <div class="mt-1.5 flex flex-wrap gap-x-4 text-sm opacity-70">
-                            {#if t.releaseGroup}<span>{t.releaseGroup}</span>{/if}
-                            {#if t.resolution}<span>{t.resolution}</span>{/if}
-                            {#if t.size}<span>{t.size}</span>{/if}
-                            <span>S {t.seeders ?? 0}</span>
-                            <span>L {t.leechers ?? 0}</span>
-                        </div>
+                        <span class="w-16 shrink-0 text-center text-base font-bold tabular-nums">{t.parsed.resolution ?? '—'}</span>
+                        <span class="min-w-0 flex-1">
+                            <span class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                                {#if t.parsed.group}<span class="max-w-full truncate text-base font-semibold">{t.parsed.group}</span>{/if}
+                                {#if tags.pack}
+                                    <span class="rounded bg-primary px-2 py-0.5 font-bold text-primary-foreground">{tags.pack}</span>
+                                {:else if tags.episode}
+                                    <span class="font-semibold">{tags.episode}</span>
+                                {/if}
+                                {#each tags.details as tag (tag)}<span class="opacity-70">{tag}</span>{/each}
+                            </span>
+                            <span class="mt-1 line-clamp-2 text-sm leading-snug break-words opacity-70">{t.title}</span>
+                        </span>
+                        <span class="flex shrink-0 flex-col items-end gap-1 text-sm tabular-nums">
+                            {#if torrentSize(t)}<span class="font-semibold">{torrentSize(t)}</span>{/if}
+                            {#if t.seeders != null}
+                                <span class="flex items-center gap-1 opacity-70"><ArrowUp weight="bold" class="size-3.5" />{t.seeders}</span>
+                            {/if}
+                        </span>
                     </button>
                 </li>
             {/each}
+            {#if shown.length < results.length}
+                <li>
+                    <button
+                            type="button"
+                            data-sn
+                            onclick={showAll}
+                            class="w-full rounded-lg bg-white/5 p-4 text-center text-base font-semibold outline-none focus:bg-white focus:text-black focus:ring-4 focus:ring-primary/60"
+                    >
+                        {i18n.t('content.show_all')} · {results.length}
+                    </button>
+                </li>
+            {/if}
         </ul>
     {/if}
 </div>

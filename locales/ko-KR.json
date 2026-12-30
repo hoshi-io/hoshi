@@ -1875,5 +1875,22 @@
     "direct_links_hidden": "직접 링크만 있는 결과는 저장할 수 없어 숨겼습니다.",
     "skipped_one": "{{num}}화는 저장되어 있지 않아 건너뛰었습니다.",
     "skipped_many": "{{from}}~{{to}}화는 저장되어 있지 않아 건너뛰었습니다."
+  },
+  "torrent_picker": {
+    "this_episode": "이 에피소드",
+    "this_season": "이 시즌",
+    "packs": "팩",
+    "pack": "팩",
+    "any_quality": "모든 화질",
+    "any_group": "모든 그룹",
+    "any_language": "모든 언어",
+    "dual_audio": "듀얼 오디오",
+    "multi_audio": "멀티 오디오",
+    "dubbed": "더빙",
+    "multi_subs": "다중 자막",
+    "most_seeders": "시더 많은순",
+    "smallest": "작은 순",
+    "largest": "큰 순",
+    "more_hidden": "결과 {{count}}개 더 숨겨짐"
   }
 }

@@ -1875,5 +1875,22 @@
     "direct_links_hidden": "ผลลัพธ์ที่มีแค่ลิงก์ตรงบันทึกไม่ได้ จึงถูกซ่อนไว้",
     "skipped_one": "ตอนที่ {{num}} ไม่ได้บันทึกไว้ จึงถูกข้ามไป",
     "skipped_many": "ตอนที่ {{from}}–{{to}} ไม่ได้บันทึกไว้ จึงถูกข้ามไป"
+  },
+  "torrent_picker": {
+    "this_episode": "ตอนนี้",
+    "this_season": "ซีซันนี้",
+    "packs": "แพ็ก",
+    "pack": "แพ็ก",
+    "any_quality": "ทุกคุณภาพ",
+    "any_group": "ทุกกลุ่ม",
+    "any_language": "ทุกภาษา",
+    "dual_audio": "สองเสียง",
+    "multi_audio": "หลายเสียง",
+    "dubbed": "พากย์",
+    "multi_subs": "หลายซับ",
+    "most_seeders": "ซีดเดอร์มากสุด",
+    "smallest": "เล็กสุดก่อน",
+    "largest": "ใหญ่สุดก่อน",
+    "more_hidden": "ซ่อนอีก {{count}} รายการ"
   }
 }

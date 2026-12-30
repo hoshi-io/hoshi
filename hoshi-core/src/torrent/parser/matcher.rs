@@ -1,8 +1,10 @@
 use std::collections::HashSet;
-use crate::torrent::parser::parser::{normalize, strip_season_markers, ParsedRelease};
+use crate::torrent::parser::parser::{normalize, part_from_title, strip_season_markers, ParsedRelease};
 
 pub const MIN_LISTED: f32 = 0.4;
 pub const MIN_AUTO: f32 = 0.6;
+/// Leaves out the ones that may be of another season.
+pub const MIN_FIT: f32 = 0.5;
 const TITLE_THRESHOLD: f32 = 0.75;
 const ENTRY_THRESHOLD: f32 = 0.95;
 
@@ -39,6 +41,7 @@ pub struct TargetDescriptor {
     pub total_episodes: Option<u32>,
     /// Movies / OVAs / specials: don't reject "extra"-looking releases.
     pub allow_extras: bool,
+    part: Option<u32>,
     series_keys: Vec<String>, // normalized, season markers stripped
     entry_keys: Vec<String>,  // normalized, markers kept
 }
@@ -66,6 +69,7 @@ impl TargetDescriptor {
             .filter(|k| !k.is_empty())
             .collect();
         let entry_keys = aliases.iter().map(|a| normalize(a)).collect();
+        let part = aliases.iter().find_map(|a| part_from_title(a));
         Self {
             aliases,
             season: season.max(1),
@@ -73,6 +77,7 @@ impl TargetDescriptor {
             absolute_episode: absolute_offset.map(|o| o + episode),
             total_episodes,
             allow_extras,
+            part,
             series_keys,
             entry_keys,
         }
@@ -89,37 +94,71 @@ impl TargetDescriptor {
         }
     }
 
-    pub fn evaluate(&self, p: &ParsedRelease) -> MatchResult {
+    /// How close the title is, and whether a release without a season in it can be this one.
+    fn match_show(&self, p: &ParsedRelease) -> Result<(f32, bool), &'static str> {
         if p.is_extra && !self.allow_extras {
-            return reject("extra content");
+            return Err("extra content");
         }
-
-        let sim = best_similarity(&normalize(&p.title), &self.series_keys);
+        let sim = title_similarity(&p.title, &self.series_keys);
         if sim < TITLE_THRESHOLD {
-            return reject("title mismatch");
+            return Err("title mismatch");
         }
-        let entry_specific =
-            best_similarity(&normalize(&p.title_raw), &self.entry_keys) >= ENTRY_THRESHOLD;
+        // Above 3 it's rather the name of the show: "JoJo Part 5".
+        let other_part = match (p.part, self.part) {
+            (Some(release), Some(wanted)) => release != wanted,
+            (Some(release), None) => release <= 3,
+            (None, _) => false,
+        };
+        if other_part {
+            return Err("another part of the season");
+        }
+        let entry_specific = title_similarity(&p.title_raw, &self.entry_keys) >= ENTRY_THRESHOLD;
+        Ok((sim, self.season == 1 || entry_specific))
+    }
+
+    /// The right show and season, whichever episodes it has.
+    pub fn fits_season(&self, p: &ParsedRelease) -> bool {
+        let Ok((_, unmarked_ok)) = self.match_show(p) else { return false };
+        if let Some((a, b)) = p.seasons {
+            return a <= self.season && self.season <= b;
+        }
+        if let Some(season) = season_of(p) {
+            return season == self.season;
+        }
+        if unmarked_ok {
+            return true;
+        }
+        // Numbered since the first season.
+        let (Some(abs), Some(total)) = (self.absolute_episode, self.total_episodes) else { return false };
+        let first = (abs - self.episode + 1) as f64;
+        let last = first + total as f64 - 1.0;
+        p.episode_range.or(p.episode.map(|e| (e, e))).is_some_and(|(a, b)| a <= last && first <= b)
+    }
+
+    pub fn evaluate(&self, p: &ParsedRelease) -> MatchResult {
+        let (sim, unmarked_ok) = match self.match_show(p) {
+            Ok(found) => found,
+            Err(reason) => return reject(reason),
+        };
 
         let ep = self.episode as f64;
         let abs = self.absolute_episode.map(|a| a as f64);
-        let first_season = self.season == 1;
-        let unmarked_ok = first_season || entry_specific;
+        let season = season_of(p);
 
         let (base, reason): (f32, &'static str) = if let Some((a, b)) = p.episode_range {
-            let season_ok = match p.season {
+            let season_ok = match season {
                 Some(s) => s == self.season,
                 None => unmarked_ok,
             };
             if season_ok && a <= ep && ep <= b {
                 (0.65, "batch contains episode")
-            } else if p.season.is_none() && abs.is_some_and(|x| a <= x && x <= b) {
+            } else if season.is_none() && abs.is_some_and(|x| a <= x && x <= b) {
                 (0.6, "batch contains absolute episode")
             } else {
                 return reject("batch range misses episode");
             }
         } else if let Some(pe) = p.episode {
-            match p.season {
+            match season {
                 Some(s) if s != self.season => return reject("season mismatch"),
                 Some(_) => {
                     if pe == ep {
@@ -141,6 +180,12 @@ impl TargetDescriptor {
                         return reject("episode mismatch");
                     }
                 }
+            }
+        } else if let Some((a, b)) = p.seasons {
+            if a <= self.season && self.season <= b {
+                (0.55, "several seasons")
+            } else {
+                return reject("season mismatch");
             }
         } else if p.is_batch {
             match p.season {
@@ -198,7 +243,8 @@ impl TargetDescriptor {
         }
     }
 
-    pub fn search_queries(&self) -> Vec<String> {
+    /// Up to two titles to search with, without season and symbols.
+    fn search_titles(&self) -> Vec<String> {
         let mut titles: Vec<String> = Vec::new();
         let mut seen = HashSet::new();
         for a in &self.aliases {
@@ -216,6 +262,36 @@ impl TargetDescriptor {
             if titles.len() == 2 {
                 break;
             }
+        }
+        titles
+    }
+
+    /// Searches for the picker, by title in case the first one finds nothing. Packs rarely name an
+    /// episode, so they need their own; `packs` leaves the others out.
+    pub fn picker_queries(&self, packs: bool) -> Vec<Vec<String>> {
+        let season = self.season;
+        self.search_titles().iter()
+            .map(|t| {
+                if self.total_episodes == Some(1) {
+                    return vec![t.clone()];
+                }
+                if packs {
+                    return vec![format!("{t} batch"), format!("{t} complete"), format!("{t} S{season:02}")];
+                }
+                let mut queries = vec![format!("{t} {:02}", self.episode), format!("{t} S{season:02}E{:02}", self.episode)];
+                if let Some(abs) = self.absolute_episode.filter(|abs| *abs != self.episode) {
+                    queries.push(format!("{t} {abs:02}"));
+                }
+                queries.extend([format!("{t} batch"), format!("{t} complete")]);
+                queries
+            })
+            .collect()
+    }
+
+    pub fn search_queries(&self) -> Vec<String> {
+        let titles = self.search_titles();
+        if self.total_episodes == Some(1) {
+            return titles;
         }
 
         let width = |n: u32| (n.to_string().len()).max(2);
@@ -245,8 +321,19 @@ impl TargetDescriptor {
     }
 }
 
-fn best_similarity(a: &str, keys: &[String]) -> f32 {
-    keys.iter().map(|k| similarity(a, k)).fold(0.0, f32::max)
+/// Long shows are numbered straight through whatever season it says: "Season 18 (747-782)".
+fn season_of(p: &ParsedRelease) -> Option<u32> {
+    let first = p.episode_range.map(|(a, _)| a).or(p.episode);
+    p.season.filter(|_| first.is_none_or(|n| n < 100.0))
+}
+
+/// Releases often have two titles: "Sousou no Frieren | Frieren: Beyond Journey's End".
+fn title_similarity(title: &str, keys: &[String]) -> f32 {
+    std::iter::once(title)
+        .chain(title.split(['|', '/']))
+        .map(normalize)
+        .flat_map(|t| keys.iter().map(move |k| similarity(&t, k)))
+        .fold(0.0, f32::max)
 }
 
 fn similarity(a: &str, b: &str) -> f32 {

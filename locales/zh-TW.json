@@ -1875,5 +1875,22 @@
     "direct_links_hidden": "只有直接連結的結果無法儲存，因此已隱藏。",
     "skipped_one": "第 {{num}} 章未儲存，已略過。",
     "skipped_many": "第 {{from}}–{{to}} 章未儲存，已略過。"
+  },
+  "torrent_picker": {
+    "this_episode": "本集",
+    "this_season": "本季",
+    "packs": "合集",
+    "pack": "合集",
+    "any_quality": "任何畫質",
+    "any_group": "任何字幕組",
+    "any_language": "任何語言",
+    "dual_audio": "雙音軌",
+    "multi_audio": "多音軌",
+    "dubbed": "配音",
+    "multi_subs": "多字幕",
+    "most_seeders": "做種最多",
+    "smallest": "由小到大",
+    "largest": "由大到小",
+    "more_hidden": "還有 {{count}} 個結果被隱藏"
   }
 }

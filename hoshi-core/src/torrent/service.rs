@@ -16,10 +16,10 @@ use crate::content::relations::{
     prequel_link, resolve_target, season_position, subtype_counts_as_season,
     ChainNode, PrequelSource, ResolveBudget, UnresolvedRef, CHAIN_RESOLVE_BUDGET,
 };
-use crate::torrent::parser::matcher::{TargetDescriptor, MIN_LISTED, MIN_AUTO};
+use crate::torrent::parser::matcher::{TargetDescriptor, MIN_FIT, MIN_LISTED, MIN_AUTO};
 use crate::torrent::parser::parser::{is_continuation_title, ParsedRelease, season_from_title, parse_release_title, normalize_codec};
 use crate::torrent::parser::files::{episodes_in, is_pack};
-use crate::torrent::types::{RankedTorrent, TorrentEpisode, TorrentEpisodes};
+use crate::torrent::types::{FoundTorrent, RankedTorrent, TorrentEpisode, TorrentEpisodes};
 
 const EARLY_STOP_CONFIDENCE: f32 = 0.85;
 
@@ -63,10 +63,12 @@ impl PrequelSource for DbPrequelSource<'_> {
     async fn node(&self, cid: &str) -> Option<ChainNode> {
         let fc = ContentRepository::get_full_content(&self.state.pool, cid).await.ok().flatten()?;
         let m = fc.primary_metadata()?;
+        let episodes = total_episodes(m);
         Some(ChainNode {
             prequel: prequel_link(&fc.relations),
-            episodes: total_episodes(m),
-            counts_as_season: subtype_counts_as_season(m.subtype.as_deref()),
+            episodes,
+            // A single episode isn't one: One Piece has an online special as its prequel.
+            counts_as_season: subtype_counts_as_season(m.subtype.as_deref()) && episodes != Some(1),
             is_continuation: is_continuation(m),
         })
     }
@@ -206,11 +208,77 @@ impl TorrentService {
         if p.resolution.is_none() {
             p.resolution = r.resolution.clone();
         }
+        if p.episode.is_none() && r.is_batch == Some(true) {
+            p.is_batch = true;
+        }
         if p.episode.is_none() && p.episode_range.is_none() && !p.is_batch {
             p.episode = r.episode_number;
         }
-        if r.is_batch == Some(true) {
-            p.is_batch = true;
+    }
+
+    /// Everything an extension has for an episode, for the user to pick from. Without `query` it
+    /// searches the ways releases are usually named, packs included. `packs`: they want several
+    /// episodes, so any pack of the season fits.
+    pub async fn search_for_picker(
+        state: &Arc<AppState>,
+        ext_id: &str,
+        query: Option<&str>,
+        cid: &str,
+        episode: u32,
+        packs: bool,
+    ) -> CoreResult<Vec<FoundTorrent>> {
+        let manager = &state.extension_manager;
+        let target = Self::build_target(state, cid, episode).await?;
+        let filters = Self::with_content_ids(state, cid, episode, Value::Null).await;
+        let exact = manager.exact_results(ext_id);
+
+        let mut rounds = match (query, &target) {
+            (Some(q), _) => vec![vec![q.to_owned()]],
+            (None, Some(target)) => target.picker_queries(packs),
+            (None, None) => Vec::new(),
+        };
+        if exact {
+            // The query is ignored: one call is enough.
+            rounds.truncate(1);
+            rounds.iter_mut().for_each(|queries| queries.truncate(1));
+        }
+
+        // Apart: some use the hash as the id.
+        let (mut ids, mut hashes) = (HashSet::new(), HashSet::new());
+        let mut found: Vec<FoundTorrent> = Vec::new();
+        let mut last_err = None;
+        for queries in rounds {
+            let searches = queries.iter().map(|q| manager.search_torrents(ext_id, q, filters.clone(), 1));
+            for (q, res) in queries.iter().zip(futures::future::join_all(searches).await) {
+                let results = match res {
+                    Ok(results) => results,
+                    Err(e) => {
+                        warn!(error = ?e, query = %q, "torrent search failed");
+                        last_err = Some(e);
+                        continue;
+                    }
+                };
+                for result in results {
+                    let known_hash = result.info_hash.as_ref().is_some_and(|h| !hashes.insert(h.to_lowercase()));
+                    if !ids.insert(result.id.clone()) || known_hash {
+                        continue;
+                    }
+                    let mut parsed = parse_release_title(&result.title);
+                    Self::fill_from_extension(&mut parsed, &result);
+                    let fits = exact || target.as_ref().is_none_or(|t| {
+                        if packs { t.fits_season(&parsed) } else { t.evaluate(&parsed).confidence >= MIN_FIT }
+                    });
+                    found.push(FoundTorrent { result, parsed, fits });
+                }
+            }
+            if found.iter().any(|t| t.fits) {
+                break;
+            }
+        }
+
+        match last_err {
+            Some(e) if found.is_empty() => Err(e),
+            _ => Ok(found),
         }
     }
 

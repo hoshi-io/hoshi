@@ -1875,5 +1875,22 @@
     "direct_links_hidden": "Les résultats qui n'ont qu'un lien direct ne peuvent pas être enregistrés, ils sont donc masqués.",
     "skipped_one": "Le chapitre {{num}} n'est pas enregistré, il a donc été ignoré.",
     "skipped_many": "Les chapitres {{from}}–{{to}} ne sont pas enregistrés, ils ont donc été ignorés."
+  },
+  "torrent_picker": {
+    "this_episode": "Cet épisode",
+    "this_season": "Cette saison",
+    "packs": "Packs",
+    "pack": "Pack",
+    "any_quality": "Toutes les qualités",
+    "any_group": "Tous les groupes",
+    "any_language": "Toutes les langues",
+    "dual_audio": "Double audio",
+    "multi_audio": "Multi-audio",
+    "dubbed": "Doublé",
+    "multi_subs": "Multi-sous-titres",
+    "most_seeders": "Plus de seeders",
+    "smallest": "Plus petits d'abord",
+    "largest": "Plus gros d'abord",
+    "more_hidden": "{{count}} autres résultats masqués"
   }
 }

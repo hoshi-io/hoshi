@@ -1,3 +1,20 @@
+<script lang="ts" module>
+    import type { DownloadItem } from "@/api/downloads/types";
+
+    /** One chapter or episode. */
+    export interface SaveRow {
+        id: string;
+        number: number;
+        title: string;
+        meta: string | null;
+        read: boolean;
+        /** Its download, if it's saved or on its way. */
+        item: DownloadItem | undefined;
+        /** Only known for episodes. */
+        sizeBytes?: number;
+    }
+</script>
+
 <script lang="ts">
     import { onMount, tick, type Snippet } from "svelte";
     import Check from 'phosphor-svelte/lib/CheckIcon';
@@ -9,7 +26,6 @@
     import { Input } from "@/components/ui/input";
     import { Spinner } from "@/components/ui/spinner";
     import { i18n } from "@/stores/i18n.svelte.js";
-    import type { SaveRow } from "./SaveWindow.svelte";
 
     let { rows, filters, unreadLabel = i18n.t('downloads.all_unread'), initial, freeBytes = null, onSave }: {
         rows: SaveRow[];

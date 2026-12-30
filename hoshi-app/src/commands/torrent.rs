@@ -3,30 +3,23 @@ use serde_json::{json, Value};
 use tauri::State;
 use hoshi_core::AppState;
 use hoshi_core::error::CoreError;
-use hoshi_core::extensions::types::TorrentSearchResult;
 use hoshi_core::torrent::TorrentService;
 use hoshi_core::torrent::repository::TorrentRepository;
-use hoshi_core::torrent::types::{TorrentChoice, TorrentEpisodes, TorrentLiveStats, TorrentStreamInfo};
+use hoshi_core::torrent::types::{FoundTorrent, TorrentChoice, TorrentEpisodes, TorrentLiveStats, TorrentStreamInfo};
 use tracing::warn;
 use crate::{require_auth, TauriSession};
 
-#[tauri::command]
+/// `query`: what the user typed, or nothing for the usual searches.
+#[tauri::command(rename_all = "snake_case")]
 pub async fn search_torrents(
     state: State<'_, Arc<AppState>>,
-    id: String,
-    query: String,
-    filters: Value,
-    page: u32,
-    cid: Option<String>,
-    episode: Option<u32>,
-) -> Result<Value, CoreError> {
-    let manager = &state.extension_manager;
-    let filters = match (cid, episode) {
-        (Some(cid), Some(ep)) => TorrentService::with_content_ids(state.inner(), &cid, ep, filters).await,
-        _ => filters,
-    };
-    let results: Vec<TorrentSearchResult> = manager.search_torrents(&id, &query, filters, page).await?;
-    Ok(json!({ "results": results }))
+    ext_name: String,
+    query: Option<String>,
+    cid: String,
+    episode: u32,
+    packs: bool,
+) -> Result<Vec<FoundTorrent>, CoreError> {
+    TorrentService::search_for_picker(state.inner(), &ext_name, query.as_deref(), &cid, episode, packs).await
 }
 
 #[tauri::command]

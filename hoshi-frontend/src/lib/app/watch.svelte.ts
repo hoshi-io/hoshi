@@ -1012,7 +1012,7 @@ export class WatchState {
         await this.loadPlay();
     }
 
-    /// The query used for auto-selection; also what the manual picker pre-fills.
+    /// What the manual picker's search box starts with.
     torrentSearchQuery(): string {
         return torrentQuery(this.animeData, this.epNumber);
     }

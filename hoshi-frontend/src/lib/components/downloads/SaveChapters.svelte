@@ -2,13 +2,13 @@
     import DownloadSimple from 'phosphor-svelte/lib/DownloadSimpleIcon';
     import type { DownloadItem } from "@/api/downloads/types";
     import ResponsiveSelect from "@/components/common/ResponsiveSelect.svelte";
+    import ResponsiveWindow from "@/components/common/ResponsiveWindow.svelte";
     import { i18n } from "@/stores/i18n.svelte.js";
     import { chapterLabel } from "@/utils/chapterTitle";
     import {
         ALL, chapterFacets, chapterNum, filterChapters, oneVersionEach, preferredLanguage, scanlatorLabel, type ChapterLike,
     } from "@/utils/chapterVariants";
-    import SaveList from "./SaveList.svelte";
-    import SaveWindow, { type SaveRow } from "./SaveWindow.svelte";
+    import SaveList, { type SaveRow } from "./SaveList.svelte";
 
     let { chapters, source, language: pageLanguage, scanlator: pageScanlator, readNumbers, downloadOf, onSave }: {
         /** Every version of every chapter of the source. */
@@ -104,10 +104,10 @@
     {i18n.t('downloads.save_several')}
 </button>
 
-<SaveWindow
+<ResponsiveWindow
         bind:open
         description={source}
         title={i18n.t('downloads.save_several')}
 >
     <SaveList {rows} filters={languages.length > 1 || scanlators.length > 1 ? filters : undefined} onSave={save} />
-</SaveWindow>
+</ResponsiveWindow>

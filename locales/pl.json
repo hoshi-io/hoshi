@@ -1875,5 +1875,22 @@
     "direct_links_hidden": "Wyników, które mają tylko bezpośredni link, nie da się zapisać, więc są ukryte.",
     "skipped_one": "Rozdział {{num}} nie jest zapisany, więc został pominięty.",
     "skipped_many": "Rozdziały {{from}}–{{to}} nie są zapisane, więc zostały pominięte."
+  },
+  "torrent_picker": {
+    "this_episode": "Ten odcinek",
+    "this_season": "Ten sezon",
+    "packs": "Paczki",
+    "pack": "Paczka",
+    "any_quality": "Dowolna jakość",
+    "any_group": "Dowolna grupa",
+    "any_language": "Dowolny język",
+    "dual_audio": "Dual audio",
+    "multi_audio": "Multi audio",
+    "dubbed": "Dubbing",
+    "multi_subs": "Wiele napisów",
+    "most_seeders": "Najwięcej seedów",
+    "smallest": "Najpierw najmniejsze",
+    "largest": "Najpierw największe",
+    "more_hidden": "Ukryte wyniki: {{count}}"
   }
 }

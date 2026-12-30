@@ -1875,5 +1875,22 @@
     "direct_links_hidden": "النتائج التي لها رابط مباشر فقط لا يمكن حفظها، لذا فهي مخفية.",
     "skipped_one": "الفصل {{num}} غير محفوظ، لذا تم تخطيه.",
     "skipped_many": "الفصول من {{from}} إلى {{to}} غير محفوظة، لذا تم تخطيها."
+  },
+  "torrent_picker": {
+    "this_episode": "هذه الحلقة",
+    "this_season": "هذا الموسم",
+    "packs": "الحزم",
+    "pack": "حزمة",
+    "any_quality": "أي جودة",
+    "any_group": "أي مجموعة",
+    "any_language": "أي لغة",
+    "dual_audio": "صوت مزدوج",
+    "multi_audio": "صوت متعدد",
+    "dubbed": "مدبلج",
+    "multi_subs": "ترجمات متعددة",
+    "most_seeders": "الأكثر بذرًا",
+    "smallest": "الأصغر أولًا",
+    "largest": "الأكبر أولًا",
+    "more_hidden": "نتائج أخرى مخفية: {{count}}"
   }
 }

@@ -1875,5 +1875,22 @@
     "direct_links_hidden": "Hasil yang hanya punya tautan langsung tidak bisa disimpan, jadi disembunyikan.",
     "skipped_one": "Bab {{num}} tidak tersimpan, jadi dilewati.",
     "skipped_many": "Bab {{from}}–{{to}} tidak tersimpan, jadi dilewati."
+  },
+  "torrent_picker": {
+    "this_episode": "Episode ini",
+    "this_season": "Musim ini",
+    "packs": "Paket",
+    "pack": "Paket",
+    "any_quality": "Semua kualitas",
+    "any_group": "Semua grup",
+    "any_language": "Semua bahasa",
+    "dual_audio": "Audio ganda",
+    "multi_audio": "Multi audio",
+    "dubbed": "Sulih suara",
+    "multi_subs": "Multi subtitle",
+    "most_seeders": "Seeder terbanyak",
+    "smallest": "Terkecil dulu",
+    "largest": "Terbesar dulu",
+    "more_hidden": "{{count}} hasil lain disembunyikan"
   }
 }
