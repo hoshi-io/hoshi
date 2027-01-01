@@ -33,6 +33,7 @@
 -  **Advanced Readers:** Custom, highly configurable readers for manga and light novels, with the next chapter preloaded in the background.
 -  **Subtitle Customization:** Fully customizable subtitles, powered by libmpv and libass.
 -  **Built-in Torrent Client:** Stream torrents directly in Hoshi with librqbit, with zero configuration required. It picks the best release based on your preferred groups, resolution, codec and audio, and remembers which torrent belongs to each entry.
+-  **Offline Downloads:** Save manga and novel chapters or torrent episodes, one by one or in batches, and open them without internet. On Android they keep downloading in the background. Not available on Android TV.
 -  **Release Schedule:** Stay up to date with a built-in calendar that shows upcoming anime releases and airing episodes at a glance.
 -  **Profiles:** Create multiple profiles, each with its own avatar, library and optional password.
 -  **Discord Rich Presence (desktop only):** Show what you're watching or reading on your Discord profile, with options to hide titles and NSFW content.
