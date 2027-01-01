@@ -1,4 +1,5 @@
-use sqlx::SqlitePool;
+use sqlx::{SqliteConnection, SqlitePool};
+use crate::content::models::ContentType;
 use crate::error::CoreResult;
 use crate::progress::types::{
     AnimeProgress, ChapterProgress,
@@ -13,6 +14,7 @@ impl ProgressRepository {
         user_id: i32,
         body: &UpdateAnimeProgressBody,
     ) -> CoreResult<()> {
+        // Watching a finished episode again doesn't make it unfinished.
         sqlx::query(
             r#"
             INSERT INTO AnimeProgress
@@ -22,7 +24,7 @@ impl ProgressRepository {
             ON CONFLICT(user_id, cid, episode) DO UPDATE SET
                 timestamp_seconds        = excluded.timestamp_seconds,
                 episode_duration_seconds = excluded.episode_duration_seconds,
-                completed                = excluded.completed,
+                completed                = MAX(completed, excluded.completed),
                 extension                = COALESCE(excluded.extension, extension),
                 last_accessed            = unixepoch()
             "#,
@@ -71,59 +73,47 @@ impl ProgressRepository {
         Ok(())
     }
 
-    pub async fn get_latest_anime_per_cid(
-        pool: &SqlitePool,
-        user_id: i32,
-        limit: i64,
-    ) -> CoreResult<Vec<AnimeProgress>> {
+    /// The last episode watched of each title, most recent first.
+    pub async fn latest_anime_per_cid(pool: &SqlitePool, user_id: i32) -> CoreResult<Vec<AnimeProgress>> {
         let rows = sqlx::query_as(
             r#"
-            SELECT ap.*
-            FROM AnimeProgress ap
-            INNER JOIN (
-                SELECT cid, MAX(last_accessed) AS max_accessed
+            SELECT * FROM (
+                SELECT *, ROW_NUMBER() OVER (PARTITION BY cid ORDER BY last_accessed DESC, episode DESC) AS nth
                 FROM AnimeProgress
                 WHERE user_id = ?
-                GROUP BY cid
-            ) latest ON ap.cid = latest.cid AND ap.last_accessed = latest.max_accessed
-            WHERE ap.user_id = ?
-            ORDER BY ap.last_accessed DESC
-            LIMIT ?
+            )
+            WHERE nth = 1
+            ORDER BY last_accessed DESC
             "#,
         )
             .bind(user_id)
-            .bind(user_id)
-            .bind(limit)
             .fetch_all(pool)
             .await?;
 
         Ok(rows)
     }
 
-    pub async fn get_latest_chapter_per_cid(
+    /// The last chapter read of each title of that type, most recent first.
+    pub async fn latest_chapter_per_cid(
         pool: &SqlitePool,
         user_id: i32,
-        limit: i64,
+        content_type: &ContentType,
     ) -> CoreResult<Vec<ChapterProgress>> {
         let rows = sqlx::query_as(
             r#"
-            SELECT cp.id, cp.user_id, cp.cid, CAST(cp.chapter AS REAL) AS chapter,
-                   cp.completed, cp.position, cp.extension, cp.last_accessed
-            FROM ChapterProgress cp
-            INNER JOIN (
-                SELECT cid, MAX(last_accessed) AS max_accessed
-                FROM ChapterProgress
-                WHERE user_id = ?
-                GROUP BY cid
-            ) latest ON cp.cid = latest.cid AND cp.last_accessed = latest.max_accessed
-            WHERE cp.user_id = ?
-            ORDER BY cp.last_accessed DESC, cp.chapter DESC
-            LIMIT ?
+            SELECT id, user_id, cid, CAST(chapter AS REAL) AS chapter, completed, position, extension, last_accessed
+            FROM (
+                SELECT p.*, ROW_NUMBER() OVER (PARTITION BY p.cid ORDER BY p.last_accessed DESC, p.chapter DESC) AS nth
+                FROM ChapterProgress p
+                JOIN content c ON c.cid = p.cid
+                WHERE p.user_id = ? AND c.type = ?
+            )
+            WHERE nth = 1
+            ORDER BY last_accessed DESC
             "#,
         )
             .bind(user_id)
-            .bind(user_id)
-            .bind(limit)
+            .bind(content_type.as_str())
             .fetch_all(pool)
             .await?;
 
@@ -177,5 +167,38 @@ impl ProgressRepository {
             .await?;
 
         Ok(row.map(|(e,)| e))
+    }
+
+    /// Part of merging two titles. An episode or chapter both have stays where it was last left,
+    /// and finished if it was in either.
+    pub async fn merge_conn(conn: &mut SqliteConnection, survivor_cid: &str, loser_cid: &str) -> CoreResult<()> {
+        for (table, unit, position) in [
+            ("AnimeProgress", "episode", &["timestamp_seconds", "episode_duration_seconds"][..]),
+            ("ChapterProgress", "chapter", &["position"][..]),
+        ] {
+            let position: String = position.iter()
+                .map(|c| format!("{c} = CASE WHEN l.last_accessed > s.last_accessed THEN l.{c} ELSE s.{c} END, "))
+                .collect();
+            sqlx::query(&format!(
+                "UPDATE {table} AS s SET {position}
+                     completed = MAX(s.completed, l.completed),
+                     extension = CASE WHEN l.last_accessed > s.last_accessed THEN COALESCE(l.extension, s.extension)
+                                      ELSE COALESCE(s.extension, l.extension) END,
+                     last_accessed = MAX(s.last_accessed, l.last_accessed)
+                 FROM {table} AS l
+                 WHERE s.cid = ? AND l.cid = ? AND l.user_id = s.user_id AND l.{unit} = s.{unit}"
+            ))
+                .bind(survivor_cid)
+                .bind(loser_cid)
+                .execute(&mut *conn)
+                .await?;
+            // The ones only the loser had. The rest go away with its content.
+            sqlx::query(&format!("UPDATE OR IGNORE {table} SET cid = ? WHERE cid = ?"))
+                .bind(survivor_cid)
+                .bind(loser_cid)
+                .execute(&mut *conn)
+                .await?;
+        }
+        Ok(())
     }
 }

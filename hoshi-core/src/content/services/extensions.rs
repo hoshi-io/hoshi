@@ -163,7 +163,7 @@ impl ExtensionService {
             }
         });
         match tokio::time::timeout(SAVED_LIST_WAIT, fetch).await {
-            Ok(Ok(Ok(items))) => Ok(items),
+            Ok(Ok(Ok(items))) if !items.is_empty() => Ok(items),
             _ => {
                 info!(cid = %cid, ext = %ext_name, "Using the saved chapter list");
                 Ok(saved)
@@ -189,6 +189,11 @@ impl ExtensionService {
                 _ => ContentItems::Chapters(manager.find_chapters(ext_name, &ext_id).await?),
             };
 
+            // A site that changed or is failing looks the same as one without chapters: ask again
+            // next time, and don't lose the list kept with the downloads.
+            if items.is_empty() {
+                return Ok((CachedContentItems::from(items), 0));
+            }
             let ttl = match content_type {
                 ContentType::Anime => 10800,
                 _ => 86400,

@@ -242,6 +242,9 @@ export class WatchState {
 
     // progress/list sync driven by player://* events
     private lastSyncTime   = 0;
+    private lastSave: Promise<unknown> = Promise.resolve();
+    /** What is open in mpv. The route may already be at another episode. */
+    private playing: { cid: string; episode: number; extension?: string } | null = null;
     private hasUpdatedList = false;
     private unlistenFns: UnlistenFn[] = [];
 
@@ -612,16 +615,7 @@ export class WatchState {
         const duration = this.currentDuration;
 
         if (Math.abs(currentTime - this.lastSyncTime) >= 10 || (this.lastSyncTime === 0 && currentTime > 2)) {
-            this.lastSyncTime = currentTime;
-            progressApi.updateAnimeProgress({
-                cid: this.cid,
-                episode: this.epNumber,
-                timestampSeconds: Math.floor(currentTime),
-                episodeDurationSeconds: duration > 0 ? Math.floor(duration) : undefined,
-                completed: duration > 0 && currentTime / duration >= 0.9,
-                // Watching the saved copy doesn't change which source the show uses.
-                extension: this.isSaved ? undefined : this.selectedExtension ?? undefined,
-            }).catch(() => {});
+            this.saveProgress();
         }
 
         if (this.nextPrefetchedFor !== this.loadToken && duration > 0 && currentTime / duration >= NEXT_PREFETCH_AT && this.hasNext) {
@@ -629,14 +623,34 @@ export class WatchState {
             void this.prefetchNextEpisode();
         }
 
-        if (!this.hasUpdatedList && duration > 0 && appConfig.data.content.autoUpdateProgress) {
-            if (currentTime / duration >= 0.8) {
-                this.hasUpdatedList = true;
-                listStore
-                    .autoUpdateProgress(this.cid, this.epNumber, this.totalEpisodes)
-                    .catch((e) => console.error("List sync failed", e));
-            }
-        }
+        if (duration > 0 && currentTime / duration >= 0.8) this.updateList();
+    }
+
+    private updateList() {
+        if (this.hasUpdatedList || !appConfig.data?.content.autoUpdateProgress) return;
+        this.hasUpdatedList = true;
+        listStore
+            .autoUpdateProgress(this.cid, this.epNumber, this.totalEpisodes)
+            .catch((e) => console.error("List sync failed", e));
+    }
+
+    /** `ended`: it played to the end, whatever the last tick said. */
+    private saveProgress(ended = false) {
+        const { playing, currentTime, currentDuration: duration } = this;
+        if (!playing) return;
+        this.lastSyncTime = currentTime;
+        this.lastSave = progressApi.updateAnimeProgress({
+            ...playing,
+            timestampSeconds: Math.floor(ended && duration > 0 ? duration : currentTime),
+            episodeDurationSeconds: duration > 0 ? Math.floor(duration) : undefined,
+            completed: duration > 0 && (ended || currentTime / duration >= ENDED_AT),
+        }).catch(() => {});
+    }
+
+    /** Saves are seconds apart: the last one before closing or changing episode. */
+    private saveLastProgress() {
+        if (this.isStreamLoaded && this.currentTime > 2 && this.currentTime !== this.lastSyncTime) this.saveProgress();
+        this.playing = null;
     }
 
     private streamOpts(): { server?: string; category?: string } {
@@ -664,6 +678,9 @@ export class WatchState {
     private handleEof() {
         if (!this.isStreamLoaded || this.eofHandledFor === this.loadToken) return;
         this.eofHandledFor = this.loadToken;
+        // Skipping the ending can get here without a tick in between.
+        this.saveProgress(true);
+        this.updateList();
         if (appConfig.data?.player.autoplayNextEpisode) this.goToNext();
     }
 
@@ -1020,6 +1037,7 @@ export class WatchState {
     // ---- loading a stream ---------------------------------------------------
 
     private resetPlaybackState() {
+        this.saveLastProgress();
         this.isLoadingPlay = true;
         this.isStreamLoaded = false;
         this.error = null;
@@ -1040,10 +1058,14 @@ export class WatchState {
     private async fetchResumeTime(): Promise<number> {
         if (!appConfig.data?.player.resumeFromLastPos) return 0;
         try {
+            await this.lastSave;
             const res = await progressApi.getContentProgress(this.cid);
             const prog = res.animeProgress.find((p: any) => p.episode === this.epNumber);
-            // A finished episode was saved near its end: replaying it starts over.
-            return prog && !prog.completed ? prog.timestampSeconds : 0;
+            if (!prog) return 0;
+            // A finished episode left near its end starts over; one being watched again goes on.
+            const length = prog.episodeDurationSeconds ?? 0;
+            const ended = prog.completed && (length <= 0 || prog.timestampSeconds / length >= ENDED_AT);
+            return ended ? 0 : prog.timestampSeconds;
         } catch {
             return 0;
         }
@@ -1118,6 +1140,12 @@ export class WatchState {
                 return;
             }
 
+            this.playing = {
+                cid: this.cid,
+                episode: this.epNumber,
+                // Watching the saved copy doesn't change which source the show uses.
+                extension: this.isSaved ? undefined : this.selectedExtension ?? undefined,
+            };
             this.isStreamLoaded = true;
             await this.refreshTracks();
             if (this.tracksToRestore) return; // done on the first tick
@@ -1201,6 +1229,7 @@ export class WatchState {
     destroy() {
         if (this.destroyed) return;
         this.destroyed = true;
+        this.saveLastProgress();
         this.loadToken++;
 
         for (const unlisten of this.unlistenFns) unlisten();
@@ -1252,6 +1281,9 @@ export class WatchState {
     }
 
 }
+
+/** From here on an episode counts as watched. */
+const ENDED_AT = 0.9;
 
 /** Where in an episode the next one is prepared (stream resolved / torrent file prefetched). */
 const NEXT_PREFETCH_AT = 0.85;

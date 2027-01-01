@@ -18,6 +18,15 @@ pub struct AnimeProgress {
 }
 impl_from_row!(AnimeProgress { id, user_id, cid, episode, timestamp_seconds, episode_duration_seconds, completed, extension, last_accessed });
 
+impl AnimeProgress {
+    /// Finished and left near its end, so what comes next is another episode. A finished one that's
+    /// being watched again isn't.
+    pub fn ended(&self) -> bool {
+        self.completed
+            && self.episode_duration_seconds.is_none_or(|d| f64::from(self.timestamp_seconds) >= f64::from(d) * 0.9)
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct ChapterProgress {

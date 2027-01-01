@@ -164,6 +164,15 @@ pub enum ContentItems {
     Chapters(Vec<Chapter>),
 }
 
+impl ContentItems {
+    pub fn is_empty(&self) -> bool {
+        match self {
+            Self::Episodes(e) => e.is_empty(),
+            Self::Chapters(c) => c.is_empty(),
+        }
+    }
+}
+
 /// Cache shape for `ContentItems`. The untagged enum can't round-trip: chapter JSON
 /// also parses as `Episodes`, silently dropping chapter-only fields.
 #[derive(Serialize, Deserialize)]

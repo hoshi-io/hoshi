@@ -76,6 +76,8 @@ impl DownloadQueue {
             tokio::time::sleep(CONNECT_RETRY).await;
         }
 
+        // Finding the torrent doesn't count as waiting for data.
+        last_data = Instant::now();
         let mut best = 0;
         let mut reported = None::<Instant>;
         loop {

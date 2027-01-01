@@ -143,7 +143,7 @@ impl DownloadQueue {
         wake().notify_one();
     }
 
-    pub(super) fn emit(event: DownloadEvent) {
+    pub(crate) fn emit(event: DownloadEvent) {
         let _ = events().send(event);
     }
 
@@ -219,6 +219,7 @@ impl DownloadQueue {
                 info!("Another app is downloading, waiting for it to close");
             }
             tokio::time::sleep(LOCK_PROBE).await;
+            Self::note_torrents(state).await;
             // The other app's progress only gets here through the database.
             Self::emit(DownloadEvent::Changed);
         }
@@ -339,6 +340,13 @@ impl DownloadQueue {
         };
         for dir in gone {
             state.torrent.clean_after_saving(&dir).await;
+        }
+    }
+
+    /// Same, counting what another app is saving. Cleaning up after it is that app's job.
+    pub(crate) async fn note_torrents(state: &AppState) {
+        if let Ok(torrents) = DownloadRepository::torrents_in_queue(&state.pool).await {
+            state.torrent.keep(torrents);
         }
     }
 
@@ -464,7 +472,9 @@ impl DownloadQueue {
         files::prepare(dir)?;
         Self::save_cover(state, job).await;
 
-        let content = ContentRepository::get_content_by_cid(&state.pool, &job.cid).await?
+        // It can be merged into another meanwhile.
+        let cid = ContentRepository::current_cid(&state.pool, &job.cid).await?;
+        let content = ContentRepository::get_content_by_cid(&state.pool, &cid).await?
             .ok_or_else(|| CoreError::NotFound("error.content.not_found".into()))?;
         let manager = &state.extension_manager;
 

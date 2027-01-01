@@ -17,6 +17,7 @@ use crate::content::services::enrichment::EnrichmentService;
 use crate::content::services::import::ImportService;
 use crate::content::services::lookups::Lookups;
 use crate::content::services::resolver::ContentResolverService;
+use crate::downloads::{types::DownloadEvent, DownloadQueue};
 use crate::error::{CoreError, CoreResult};
 use crate::state::AppState;
 use crate::tracker::provider::TrackerMedia;
@@ -53,6 +54,9 @@ impl BackfillService {
 
     /// Tells whoever shows the entry to load it again.
     pub(crate) fn announce(cid: &str, merged_into: Option<&str>) {
+        if merged_into.is_some() {
+            DownloadQueue::emit(DownloadEvent::Changed);
+        }
         let _ = updates().send(ContentUpdate { cid: cid.to_string(), merged_into: merged_into.map(Into::into) });
     }
 

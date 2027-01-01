@@ -145,13 +145,15 @@ impl DownloadRepository {
             // The same episode from another torrent, e.g. one that failed: this one takes its place.
             sqlx::query(
                 "DELETE FROM download_owners WHERE user_id = ? AND download_id IN (
-                     SELECT id FROM download_items WHERE cid = ? AND number = ? AND item_id != ?
+                     SELECT id FROM download_items
+                     WHERE cid = ? AND number = ? AND NOT (item_id = ? AND extension = ?)
                  )",
             )
                 .bind(user_id)
                 .bind(cid)
                 .bind(ep.number)
                 .bind(&item_id)
+                .bind(ext)
                 .execute(&mut *tx)
                 .await?;
             queued += sqlx::query(
@@ -457,7 +459,7 @@ impl DownloadRepository {
     ) -> CoreResult<Option<(ItemDir, i64)>> {
         let row: Option<(i64, String, i64)> = sqlx::query_as(
             "SELECT id, folder, COALESCE(files_total, 0) FROM download_items
-             WHERE cid = ?1 AND extension = ?2 AND status = 'done'
+             WHERE cid = ?1 AND extension = ?2 AND status = 'done' AND magnet IS NULL
                AND ABS(number - ?3) < 0.01 AND (?4 IS NULL OR item_id = ?4)
              ORDER BY id LIMIT 1",
         )
@@ -590,6 +592,28 @@ impl DownloadRepository {
 
     /// Part of merging two titles; the loser's rows go away with its content.
     pub async fn merge_conn(conn: &mut SqliteConnection, survivor_cid: &str, loser_cid: &str) -> CoreResult<()> {
+        // Both had it, but only the loser's is saved: that's the one that stays.
+        sqlx::query(
+            "INSERT OR IGNORE INTO download_owners (download_id, user_id, added_at)
+             SELECT l.id, o.user_id, o.added_at
+             FROM download_items l
+             JOIN download_items s ON s.cid = ? AND s.extension = l.extension AND s.item_id = l.item_id
+             JOIN download_owners o ON o.download_id = s.id
+             WHERE l.cid = ? AND l.status = 'done' AND s.status != 'done'",
+        )
+            .bind(survivor_cid)
+            .bind(loser_cid)
+            .execute(&mut *conn)
+            .await?;
+        sqlx::query(
+            "DELETE FROM download_items WHERE cid = ? AND status != 'done' AND (extension, item_id) IN (
+                 SELECT extension, item_id FROM download_items WHERE cid = ? AND status = 'done'
+             )",
+        )
+            .bind(survivor_cid)
+            .bind(loser_cid)
+            .execute(&mut *conn)
+            .await?;
         for table in ["download_items", "download_lists"] {
             sqlx::query(&format!("UPDATE OR IGNORE {table} SET cid = ? WHERE cid = ?"))
                 .bind(survivor_cid)

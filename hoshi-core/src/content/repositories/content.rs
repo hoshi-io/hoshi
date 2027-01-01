@@ -14,6 +14,7 @@ use crate::content::repositories::{placeholders, unique, IN_CHUNK};
 use crate::content::types::SearchResult;
 use crate::content::utils::{best_title_match, normalize_title, year_of, PageTitle, TitleKey, TitleScore};
 use crate::downloads::repository::DownloadRepository;
+use crate::progress::repository::ProgressRepository;
 use crate::error::{CoreError, CoreResult};
 use crate::tracker::repository::TrackerRepository;
 
@@ -677,36 +678,7 @@ impl ContentRepository {
             .execute(&mut *tx)
             .await?;
 
-        sqlx::query(
-            r#"
-    UPDATE AnimeProgress SET cid = ?
-    WHERE cid = ?
-      AND (user_id, episode) NOT IN (
-          SELECT user_id, episode FROM AnimeProgress WHERE cid = ?
-      )
-    "#,
-        )
-            .bind(survivor_cid)
-            .bind(loser_cid)
-            .bind(survivor_cid)
-            .execute(&mut *tx)
-            .await?;
-
-        sqlx::query(
-            r#"
-    UPDATE ChapterProgress SET cid = ?
-    WHERE cid = ?
-      AND (user_id, chapter) NOT IN (
-          SELECT user_id, chapter FROM ChapterProgress WHERE cid = ?
-      )
-    "#,
-        )
-            .bind(survivor_cid)
-            .bind(loser_cid)
-            .bind(survivor_cid)
-            .execute(&mut *tx)
-            .await?;
-
+        ProgressRepository::merge_conn(&mut tx, survivor_cid, loser_cid).await?;
         DownloadRepository::merge_conn(&mut tx, survivor_cid, loser_cid).await?;
 
         // Last: list entries, progress and downloads cascade on delete, so they must move first.

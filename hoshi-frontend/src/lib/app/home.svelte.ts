@@ -104,7 +104,7 @@ class HomeState {
         try {
             const [layout, progRes] = await Promise.all([
                 defaultOnly ? homeApi.getDefaultLayout() : homeApi.getLayout(),
-                progressApi.getContinueWatching(20),
+                progressApi.getContinueWatching(CONTINUE_MAX),
             ]);
             this.setLayout(layout);
             this.continueItems = progRes.items || [];
@@ -155,7 +155,7 @@ class HomeState {
 
     async refreshContinueWatching() {
         try {
-            const progRes = await progressApi.getContinueWatching(20);
+            const progRes = await progressApi.getContinueWatching(CONTINUE_MAX);
             this.continueItems = progRes.items || [];
         } catch (err) {
             console.error('Failed to refresh continue watching items', err);
@@ -163,8 +163,11 @@ class HomeState {
     }
 
     getContinueItems(mode: ContentType | null) {
-        return mode ? this.continueItems.filter(item => item.contentType === mode) : this.continueItems;
+        return mode ? this.continueItems.filter(item => item.contentType === mode) : this.continueItems.slice(0, CONTINUE_MAX);
     }
 }
+
+/** Of each type. */
+const CONTINUE_MAX = 20;
 
 export const homeState = new HomeState();

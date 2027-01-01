@@ -89,7 +89,8 @@ pub fn video(dir: &Path) -> Option<PathBuf> {
     })
 }
 
-/// Images by number. Empty if the folder doesn't exist.
+/// Images by number. Empty if the folder doesn't exist. Leaves out files without anything in them,
+/// which is what a power cut can turn a just saved one into.
 pub fn numbered(dir: &Path) -> BTreeMap<usize, SavedFile> {
     let Ok(rd) = std::fs::read_dir(dir) else { return BTreeMap::new() };
     rd.flatten()
@@ -97,7 +98,7 @@ pub fn numbered(dir: &Path) -> BTreeMap<usize, SavedFile> {
             let name = e.file_name().into_string().ok()?;
             let number = name.split_once('.').filter(|(_, ext)| !ext.contains('.'))?.0.parse().ok()?;
             let size = e.metadata().ok()?.len();
-            Some((number, SavedFile { name, size }))
+            (size > 0).then_some((number, SavedFile { name, size }))
         })
         .collect()
 }
@@ -208,4 +209,20 @@ fn src_url(caps: &regex::Captures<'_>) -> String {
 
 fn is_remote(url: &str) -> bool {
     url.starts_with("http://") || url.starts_with("https://") || url.starts_with("//")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_pages_are_missing() {
+        let dir = std::env::temp_dir().join(format!("hoshi-empty-page-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("001.jpg"), b"image").unwrap();
+        std::fs::write(dir.join("002.jpg"), b"").unwrap();
+        let found: Vec<usize> = numbered(&dir).into_keys().collect();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(found, [1]);
+    }
 }

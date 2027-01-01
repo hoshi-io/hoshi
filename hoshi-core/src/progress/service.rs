@@ -1,11 +1,12 @@
 use std::collections::HashMap;
+use sqlx::SqlitePool;
 use tracing::{debug, instrument};
-use crate::content::models::{ContentUnit, EpisodeData, FullContent};
+use crate::content::models::{ContentType, ContentUnit, EpisodeData, FullContent, Status};
 use crate::content::repositories::content::{ContentRepository, FullContentParts};
 use crate::error::CoreResult;
 use crate::progress::repository::ProgressRepository;
 use crate::progress::types::{
-    ContentProgressResponse, ContinueItem, ContinueWatchingResponse,
+    AnimeProgress, ChapterProgress, ContentProgressResponse, ContinueItem, ContinueWatchingResponse,
     ProgressResponse, UpdateAnimeProgressBody, UpdateChapterProgressBody,
 };
 use crate::state::AppState;
@@ -42,98 +43,121 @@ impl ProgressService {
         Ok(ProgressResponse { success: true })
     }
 
+    /// Up to `limit` of each type, so reading a lot doesn't hide what's being watched.
     #[instrument(skip(state))]
     pub async fn get_continue_watching(
         state: &AppState,
         user_id: i32,
         limit: Option<i64>,
     ) -> CoreResult<ContinueWatchingResponse> {
-        let limit = limit.unwrap_or(20);
-        let pool = state.pool();
+        let limit = limit.unwrap_or(20).max(1) as usize;
+        Ok(ContinueWatchingResponse { items: Self::continue_items(state.pool(), user_id, limit).await? })
+    }
 
-        let anime_rows = ProgressRepository::get_latest_anime_per_cid(pool, user_id, limit).await?;
-        let chapter_rows = ProgressRepository::get_latest_chapter_per_cid(pool, user_id, limit).await?;
-
-        let cids: Vec<&str> = anime_rows.iter().map(|r| r.cid.as_str())
-            .chain(chapter_rows.iter().map(|r| r.cid.as_str()))
-            .collect();
-        let mut contents = ContentRepository::get_full_contents(
-            pool, &cids, FullContentParts { relations: false, units: true },
-        ).await?;
-
-        let mut items: Vec<ContinueItem> = Vec::new();
-
-        for row in anime_rows {
-            let (title, cover_image, title_i18n, nsfw, units, _) = Self::summary(contents.remove(&row.cid));
-
-            let display_episode = if row.completed { row.episode + 1 } else { row.episode };
-            let unit = units.into_iter().find(|u| u.unit_number == display_episode as f64);
-
-            // Finished the last episode: nothing left to continue.
-            if row.completed && unit.is_none() {
-                continue;
-            }
-
-            items.push(ContinueItem {
-                cid: row.cid,
-                content_type: "anime".into(),
-                title,
-                title_i18n,
-                cover_image,
-                nsfw,
-                episode: Some(display_episode),
-                timestamp_seconds: Some(if row.completed { 0 } else { row.timestamp_seconds }),
-                episode_duration_seconds: if row.completed { None } else { row.episode_duration_seconds },
-                chapter: None,
-                unit,
-                extension: row.extension,
-                next_chapter: false,
-                last_accessed: row.last_accessed,
-            });
+    pub async fn continue_items(pool: &SqlitePool, user_id: i32, limit: usize) -> CoreResult<Vec<ContinueItem>> {
+        let anime = ProgressRepository::latest_anime_per_cid(pool, user_id).await?;
+        let mut items = Self::first_cards(pool, anime, limit, |r| &r.cid, Self::anime_card).await?;
+        for content_type in [ContentType::Manga, ContentType::Novel] {
+            let chapters = ProgressRepository::latest_chapter_per_cid(pool, user_id, &content_type).await?;
+            items.extend(Self::first_cards(pool, chapters, limit, |r| &r.cid, Self::chapter_card).await?);
         }
-
-        for row in chapter_rows {
-            if items.iter().any(|i| i.cid == row.cid) {
-                continue;
-            }
-
-            let full = contents.remove(&row.cid);
-            let total = full.as_ref()
-                .and_then(|f| f.primary_metadata())
-                .and_then(|m| match m.eps_or_chapters {
-                    EpisodeData::Count(n) if n > 0 => Some(n as f64),
-                    _ => None,
-                });
-            // Finished the last chapter: nothing left to continue.
-            if row.completed && total.is_some_and(|t| row.chapter >= t) {
-                continue;
-            }
-
-            let (title, cover_image, title_i18n, nsfw, units, content_type) = Self::summary(full);
-            let unit = units.into_iter().find(|u| (u.unit_number - row.chapter).abs() < 1e-6);
-
-            items.push(ContinueItem {
-                cid: row.cid,
-                content_type,
-                title,
-                title_i18n,
-                cover_image,
-                nsfw,
-                episode: None,
-                timestamp_seconds: None,
-                episode_duration_seconds: None,
-                chapter: Some(row.chapter),
-                unit,
-                extension: row.extension,
-                next_chapter: row.completed,
-                last_accessed: row.last_accessed,
-            });
-        }
-
         items.sort_by(|a, b| b.last_accessed.cmp(&a.last_accessed));
-        items.truncate(limit as usize);
+        Ok(items)
+    }
 
-        Ok(ContinueWatchingResponse { items })
+    /// The first `limit` rows that have something to continue: finished titles don't take a place.
+    async fn first_cards<R>(
+        pool: &SqlitePool,
+        rows: Vec<R>,
+        limit: usize,
+        cid: fn(&R) -> &str,
+        card: fn(R, Option<FullContent>) -> Option<ContinueItem>,
+    ) -> CoreResult<Vec<ContinueItem>> {
+        let mut cards = Vec::new();
+        let mut rows = rows.into_iter();
+        while cards.len() < limit {
+            let page: Vec<R> = rows.by_ref().take(limit).collect();
+            if page.is_empty() {
+                break;
+            }
+            let cids: Vec<&str> = page.iter().map(cid).collect();
+            let parts = FullContentParts { relations: false, units: true };
+            let mut contents = ContentRepository::get_full_contents(pool, &cids, parts).await?;
+            cards.extend(page.into_iter().filter_map(|row| {
+                let full = contents.remove(cid(&row));
+                card(row, full)
+            }));
+        }
+        cards.truncate(limit);
+        Ok(cards)
+    }
+
+    fn anime_card(row: AnimeProgress, full: Option<FullContent>) -> Option<ContinueItem> {
+        let ended = row.ended();
+        let episode = if ended { row.episode + 1 } else { row.episode };
+        // Finished the last episode: nothing left to continue.
+        if ended && !full.as_ref().is_some_and(|f| Self::has_episode(f, episode)) {
+            return None;
+        }
+        let (title, cover_image, title_i18n, nsfw, units, _) = Self::summary(full);
+        Some(ContinueItem {
+            cid: row.cid,
+            content_type: "anime".into(),
+            title,
+            title_i18n,
+            cover_image,
+            nsfw,
+            episode: Some(episode),
+            timestamp_seconds: Some(if ended { 0 } else { row.timestamp_seconds }),
+            episode_duration_seconds: if ended { None } else { row.episode_duration_seconds },
+            chapter: None,
+            unit: units.into_iter().find(|u| u.unit_number == episode as f64),
+            extension: row.extension,
+            next_chapter: false,
+            last_accessed: row.last_accessed,
+        })
+    }
+
+    /// Not every title has an episode list; the trackers' count decides for those.
+    fn has_episode(full: &FullContent, episode: i32) -> bool {
+        if !full.content_units.is_empty() {
+            return full.content_units.iter().any(|u| u.unit_number == episode as f64);
+        }
+        match Self::total(full) {
+            Some(total) => episode as f64 <= total,
+            None => full.metadata.iter().any(|m| matches!(m.status, Some(Status::Ongoing))),
+        }
+    }
+
+    fn total(full: &FullContent) -> Option<f64> {
+        full.primary_metadata().and_then(|m| match m.eps_or_chapters {
+            EpisodeData::Count(n) if n > 0 => Some(n as f64),
+            _ => None,
+        })
+    }
+
+    fn chapter_card(row: ChapterProgress, full: Option<FullContent>) -> Option<ContinueItem> {
+        // Finished the last chapter: nothing left to continue.
+        if row.completed && full.as_ref().and_then(Self::total).is_some_and(|t| row.chapter >= t) {
+            return None;
+        }
+        let (title, cover_image, title_i18n, nsfw, units, content_type) = Self::summary(full);
+        Some(ContinueItem {
+            cid: row.cid,
+            content_type,
+            title,
+            title_i18n,
+            cover_image,
+            nsfw,
+            episode: None,
+            timestamp_seconds: None,
+            episode_duration_seconds: None,
+            chapter: Some(row.chapter),
+            unit: units.into_iter().find(|u| (u.unit_number - row.chapter).abs() < 1e-6),
+            extension: row.extension,
+            next_chapter: row.completed,
+            last_accessed: row.last_accessed,
+        })
     }
 
     /// (title, cover, title_i18n, nsfw, units, content_type) with "Unknown" fallbacks.

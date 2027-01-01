@@ -3,6 +3,7 @@ use std::path::Path;
 
 use crate::content::repositories::content::ContentRepository;
 use crate::downloads::repository::DownloadRepository;
+use crate::downloads::DownloadQueue;
 use crate::error::CoreResult;
 use crate::state::AppState;
 use crate::storage::disk;
@@ -62,11 +63,13 @@ impl StorageService {
     }
 
     pub async fn delete_cache_entry(state: &AppState, key: &str) -> CoreResult<CacheDeleteResult> {
+        DownloadQueue::note_torrents(state).await;
         let freed_bytes = state.torrent.delete_cache_entry(key).await?;
         Ok(CacheDeleteResult { freed_bytes })
     }
 
     pub async fn clear_cache(state: &AppState) -> CoreResult<CacheClearResult> {
+        DownloadQueue::note_torrents(state).await;
         state.torrent.clear_cache().await
     }
 
