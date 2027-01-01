@@ -354,7 +354,7 @@ fn normalize_simkl_status(status: &str) -> String {
     match status.to_ascii_lowercase().replace([' ', '-'], "_").as_str() {
         "planned" => "plantowatch",
         "ongoing" => "watching",
-        "completed" => "completed",
+        "completed" | "repeating" => "completed",
         "cancelled" => "dropped",
         "hiatus" => "hold",
         "watching" | "current" => "watching",
@@ -667,9 +667,28 @@ impl TrackerProvider for SimklProvider {
         // Per SIMKL's docs, don't follow /sync/history with /sync/add-to-list: history already sets
         // the watchlist status and a second call can clobber it. Send everything in one call.
         let status = params.status.as_deref().map(normalize_simkl_status);
+        // During a rewatch the episodes of the first watch stay as they are.
+        let progress = params.progress.filter(|_| params.status.as_deref() != Some("REPEATING"));
 
-        let episodes = params.progress.map(|progress| {
-            (1..=progress.max(0))
+        // /sync/history only adds episodes, so a lower progress has to be removed first.
+        if let (Some(now), Some(before)) = (progress.map(|p| p.max(0)), params.previous_progress) {
+            if now < before && status.as_deref() != Some("completed") {
+                let body = SimklHistoryRequest {
+                    anime: vec![SimklHistoryShowEntry {
+                        ids: SimklIdRefIds { simkl: params.media_id.clone() },
+                        status: None,
+                        rating: None,
+                        // Never empty: without episodes the whole title would be removed.
+                        episodes: Some((now + 1..=before).map(|number| SimklEpisodeRef { number }).collect()),
+                    }],
+                };
+                self.post_sync(access_token, "/sync/history/remove", &body).await?;
+            }
+        }
+
+        // At 0 there's only the status to send.
+        let episodes = progress.filter(|p| *p > 0).map(|progress| {
+            (1..=progress)
                 .map(|n| SimklEpisodeRef { number: n })
                 .collect::<Vec<_>>()
         });
@@ -718,7 +737,12 @@ impl TrackerProvider for SimklProvider {
 
     // Only status, progress and rating.
     fn list_fields(&self) -> ListFields {
-        ListFields { dates: false, repeat_count: false, notes: false }
+        ListFields { dates: false, repeat_count: false, notes: false, private: false }
+    }
+
+    // A rewatch is a separate session there (paid accounts only); the title stays completed.
+    fn stored_status<'a>(&self, status: &'a str) -> &'a str {
+        if status == "REPEATING" { "COMPLETED" } else { status }
     }
 
     fn stored_score(&self, score: f64, _score_format: Option<&str>) -> f64 {

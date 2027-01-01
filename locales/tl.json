@@ -345,10 +345,12 @@
         "rate": "Na-rate limit · magpapatuloy maya-maya"
       },
       "reason": {
+        "back_on_list": "Nasa listahan mo na ulit",
         "entry_missing": "Wala na sa listahan mo",
         "no_mapping": "Hindi ma-match sa tracker na ito",
         "no_remote_id": "Walang remote id",
         "not_connected": "Hindi nakakonekta ang tracker",
+        "private": "Private, at hindi ito kayang itago ng tracker na ito",
         "sync_disabled": "Naka-off ang sync para sa tracker na ito",
         "unknown": "Hindi kilalang error",
         "unknown_tracker": "Hindi kilalang tracker"

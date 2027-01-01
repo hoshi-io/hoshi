@@ -11,7 +11,7 @@ use crate::list::repository::ListRepository;
 use crate::list::service::diff_optional;
 use crate::list::types::{FinalFields, ListEntry};
 use crate::state::AppState;
-use crate::tracker::provider::{TrackerProvider, UserListEntry};
+use crate::tracker::provider::{TrackerProvider, UpdateEntryParams, UserListEntry};
 use crate::tracker::repository::TrackerRepository;
 
 const ENRICH_INTERVAL: std::time::Duration = std::time::Duration::from_millis(500);
@@ -141,6 +141,12 @@ impl MergeService {
         }
     }
 
+    /// The tracker keeps a title as completed while it's being watched again here, so its
+    /// progress is the one from the first time.
+    fn hides_rewatch(provider: &dyn TrackerProvider, status: &str) -> bool {
+        status == "REPEATING" && provider.stored_status(status) == "COMPLETED"
+    }
+
     /// Merges field by field, so a change to one never overwrites the others.
     /// `snapshot` is what this tracker had at the last sync.
     fn merge_fields(
@@ -183,14 +189,29 @@ impl MergeService {
         let same_score = local.score.filter(|s| *s > 0.0).map(|s| rounded(provider.stored_score(s, score_format)))
             == remote.score.map(rounded);
 
+        // Same with the status: some have no "repeating".
+        let stored_status = provider.stored_status(&local.status);
+        let same_status = stored_status == remote.status;
+        // Still what the tracker had at the last sync, so only the tracker changed it.
+        let status_untouched = snapshot.and_then(|s| s.get("status")).and_then(Value::as_str)
+            .is_some_and(|s| Self::normalize_tracker_status(s) == stored_status);
+
+        // A 0 may just mean the tracker's count wasn't read (MAL's before 1.4): take it, or the
+        // next push would reset it there.
+        let unknown_repeats = matches!(strategy, MergeStrategy::KeepLocal)
+            && local.repeat_count == 0
+            && changed("repeatCount") != Some(false);
+
         FinalFields {
             status: match side("status") {
-                _ if entry.status.is_none() => local.status.clone(),
+                _ if entry.status.is_none() || same_status => local.status.clone(),
                 Side::Remote => remote.status,
-                Side::Highest if Self::status_priority(&remote.status) >= Self::status_priority(&local.status) => remote.status,
+                Side::Highest if status_untouched
+                    || Self::status_priority(&remote.status) >= Self::status_priority(&local.status) => remote.status,
                 _ => local.status.clone(),
             },
             progress: match side("progress") {
+                _ if same_status && Self::hides_rewatch(provider, &local.status) => local.progress,
                 Side::Local => local.progress,
                 Side::Remote => remote.progress,
                 Side::Highest => remote.progress.max(local.progress),
@@ -206,6 +227,7 @@ impl MergeService {
             repeat_count: match side("repeatCount") {
                 Side::Remote if remote.repeat_count > 0 || kept.repeat_count => remote.repeat_count,
                 Side::Highest => remote.repeat_count.max(local.repeat_count),
+                _ if unknown_repeats => remote.repeat_count,
                 _ => local.repeat_count,
             },
             notes: match side("notes") {
@@ -214,8 +236,12 @@ impl MergeService {
                 Side::Highest => local.notes.clone().filter(|n| !n.trim().is_empty()).or(remote.notes),
                 _ => local.notes.clone(),
             },
-            // Never override a privacy choice already made locally.
-            is_private: local.is_private,
+            // Hidden on either side means hidden, unless it was made public there since the last sync.
+            is_private: match changed("isPrivate") {
+                Some(false) => local.is_private,
+                Some(true) if kept.private && !matches!(side("isPrivate"), Side::Local) => entry.is_private,
+                _ => local.is_private || entry.is_private,
+            },
         }
     }
 
@@ -243,8 +269,10 @@ impl MergeService {
         let kept = provider.list_fields();
         let mut snap = previous.and_then(Value::as_object).cloned().unwrap_or_default();
 
-        snap.insert("status".into(), json!(entry.status));
-        snap.insert("progress".into(), json!(entry.progress));
+        snap.insert("status".into(), json!(provider.stored_status(&entry.status)));
+        if !Self::hides_rewatch(provider, &entry.status) {
+            snap.insert("progress".into(), json!(entry.progress));
+        }
         if let Some(s) = entry.score {
             snap.insert("score".into(), json!(provider.stored_score(s, score_format)));
         }
@@ -261,7 +289,41 @@ impl MergeService {
         if kept.notes && entry.notes.is_some() {
             snap.insert("notes".into(), json!(entry.notes));
         }
+        if kept.private {
+            snap.insert("isPrivate".into(), json!(entry.is_private));
+        }
         Value::Object(snap)
+    }
+
+    /// What to send a tracker last seen as `previous` so it ends up with `entry`.
+    pub fn push_params(
+        entry: &ListEntry,
+        media_id: &str,
+        score_format: Option<&str>,
+        previous: Option<&Value>,
+    ) -> UpdateEntryParams {
+        let had = |key: &str| previous.and_then(|p| p.get(key)).and_then(Value::as_i64);
+        UpdateEntryParams {
+            media_id:     media_id.to_string(),
+            status:       Some(entry.status.clone()),
+            progress:     Some(entry.progress),
+            previous_progress: had("progress").map(|p| p as i32),
+            score:        entry.score,
+            start_date:   entry.start_date.clone(),
+            end_date:     entry.end_date.clone(),
+            // A 0 only goes out to reset a count we know about, never over one we haven't seen.
+            repeat_count: (entry.repeat_count > 0 || had("repeatCount").unwrap_or(0) > 0)
+                .then_some(entry.repeat_count),
+            notes:        entry.notes.clone(),
+            is_private:   Some(entry.is_private),
+            score_format: score_format.map(str::to_string),
+        }
+    }
+
+    /// Private entries aren't added to a tracker that would show them to everyone. The ones
+    /// already there (`previous`) keep syncing.
+    pub fn may_push(provider: &dyn TrackerProvider, entry: &ListEntry, previous: Option<&Value>) -> bool {
+        !entry.is_private || provider.list_fields().private || previous.is_some()
     }
 
     /// Whether pushing `entry` would change anything on a tracker last seen as `snapshot`.
@@ -377,6 +439,7 @@ impl MergeService {
                 || l.end_date != fields.end_date
                 || l.notes != fields.notes
                 || l.repeat_count != fields.repeat_count
+                || l.is_private != fields.is_private
         });
 
         let pool = &state.pool;

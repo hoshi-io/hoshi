@@ -174,6 +174,17 @@ impl TrackerService {
         };
 
         let pool = state.pool();
+        let previous = TrackerRepository::get_user_integrations(pool, user_id)
+            .await?
+            .into_iter()
+            .find(|i| i.tracker_name == body.tracker_name);
+        // Signing in again keeps the connection as it was, with what's waiting to be sent.
+        // Another account starts from zero.
+        let reconnected = previous.as_ref().is_some_and(|p| p.tracker_user_id == token_data.tracker_user_id);
+        if previous.is_some() && !reconnected {
+            TrackerRepository::delete_integration(pool, user_id, &body.tracker_name).await?;
+            TrackerRepository::delete_sources(pool, user_id, &body.tracker_name).await?;
+        }
         TrackerRepository::save_integration(
             pool, user_id, &body.tracker_name,
             &token_data.tracker_user_id, &token_data.access_token,
@@ -183,7 +194,9 @@ impl TrackerService {
             token_data.profile_url.as_deref(),
             token_data.score_format.as_deref()
         ).await?;
-        TrackerRepository::set_sync_enabled(pool, user_id, &body.tracker_name, false).await?;
+        if !reconnected {
+            TrackerRepository::set_sync_enabled(pool, user_id, &body.tracker_name, false).await?;
+        }
 
         info!("Integration saved, returning. Caller is responsible for spawning the import.");
         Ok(SuccessResponse { success: true })
@@ -238,6 +251,13 @@ impl TrackerService {
             let status = res.status();
             let body = res.text().await.unwrap_or_default();
             warn!(tracker = %tracker_name, %status, "Token refresh failed");
+            // Nothing wrong with the login, the tracker just can't answer now.
+            if status.is_server_error() {
+                return Err(CoreError::Unavailable("error.tracker.refresh_failed".into()));
+            }
+            if status == reqwest::StatusCode::TOO_MANY_REQUESTS {
+                return Err(CoreError::RateLimited("error.tracker.rate_limited".into()));
+            }
             // invalid_grant means the refresh token is gone: the user must sign in again.
             if body.contains("invalid_grant") || status == reqwest::StatusCode::UNAUTHORIZED {
                 return Err(CoreError::AuthError("error.tracker.reauth_required".into()));

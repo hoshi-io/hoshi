@@ -345,10 +345,12 @@
         "rate": "Had permintaan · akan bersambung sebentar lagi"
       },
       "reason": {
+        "back_on_list": "Kembali dalam senarai anda",
         "entry_missing": "Tiada lagi dalam senarai anda",
         "no_mapping": "Tidak dapat dipadankan pada penjejak ini",
         "no_remote_id": "ID jauh tiada",
         "not_connected": "Penjejak tidak disambungkan",
+        "private": "Peribadi, dan penjejak ini tidak boleh menyembunyikannya",
         "sync_disabled": "Penyegerakan dimatikan untuk penjejak ini",
         "unknown": "Ralat tidak diketahui",
         "unknown_tracker": "Penjejak tidak diketahui"

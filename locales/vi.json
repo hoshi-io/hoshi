@@ -345,10 +345,12 @@
         "rate": "Giới hạn yêu cầu · sẽ tiếp tục ngay"
       },
       "reason": {
+        "back_on_list": "Đã có lại trong danh sách của bạn",
         "entry_missing": "Không còn trong danh sách của bạn",
         "no_mapping": "Không thể khớp trên tracker này",
         "no_remote_id": "Thiếu id từ xa",
         "not_connected": "Tracker chưa được kết nối",
+        "private": "Riêng tư, và tracker này không thể ẩn",
         "sync_disabled": "Đồng bộ đang tắt cho tracker này",
         "unknown": "Lỗi không xác định",
         "unknown_tracker": "Tracker không xác định"

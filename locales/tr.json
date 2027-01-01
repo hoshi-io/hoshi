@@ -345,10 +345,12 @@
         "rate": "İstek sınırı · birazdan devam edecek"
       },
       "reason": {
+        "back_on_list": "Yeniden listende",
         "entry_missing": "Artık listende değil",
         "no_mapping": "Bu takipçide eşleştirilemedi",
         "no_remote_id": "Uzak kimlik eksik",
         "not_connected": "Takipçi bağlı değil",
+        "private": "Özel, ve bu takipçi bunu gizleyemiyor",
         "sync_disabled": "Bu takipçi için senkronizasyon kapalı",
         "unknown": "Bilinmeyen hata",
         "unknown_tracker": "Bilinmeyen takipçi"

@@ -164,6 +164,7 @@ impl ShikimoriProvider {
             StatusCode::TOO_MANY_REQUESTS => {
                 CoreError::RateLimited("error.tracker.rate_limited".into())
             }
+            s if s.is_server_error() => CoreError::Unavailable("error.tracker.http_error".into()),
             _ => {
                 tracing::warn!(status = status.as_u16(), "Shikimori returned an error status");
                 CoreError::Internal("error.tracker.http_error".into())
@@ -1024,9 +1025,9 @@ impl TrackerProvider for ShikimoriProvider {
         Ok(true)
     }
 
-    // No dates on Shikimori.
+    // No dates or private entries on Shikimori.
     fn list_fields(&self) -> ListFields {
-        ListFields { dates: false, repeat_count: true, notes: true }
+        ListFields { dates: false, repeat_count: true, notes: true, private: false }
     }
 
     fn stored_score(&self, score: f64, _score_format: Option<&str>) -> f64 {

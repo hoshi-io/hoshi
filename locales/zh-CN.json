@@ -345,10 +345,12 @@
         "rate": "请求受限 · 稍后继续"
       },
       "reason": {
+        "back_on_list": "已重新加入你的列表",
         "entry_missing": "已不在你的列表中",
         "no_mapping": "无法在此追踪器上匹配",
         "no_remote_id": "缺少远程 ID",
         "not_connected": "追踪器未连接",
+        "private": "私人条目，而此追踪器无法隐藏",
         "sync_disabled": "此追踪器的同步已关闭",
         "unknown": "未知错误",
         "unknown_tracker": "未知追踪器"

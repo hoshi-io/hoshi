@@ -40,8 +40,8 @@
 
     $effect(() => () => listStore.exitSelection());
 
-    function reconnectTracker(_tracker: string) {
-        goto("/settings");
+    function reconnectTracker(tracker: string) {
+        goto(`/settings?tab=tracking&reconnect=${encodeURIComponent(tracker)}`);
     }
 
     type StatusFilter = typeof listStore.activeStatus;

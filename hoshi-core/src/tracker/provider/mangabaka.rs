@@ -75,6 +75,7 @@ impl MangaBakaProvider {
             StatusCode::BAD_REQUEST => {
                 core_err!(BadRequest, "error.tracker.bad_request", status.as_u16())
             }
+            s if s.is_server_error() => core_err!(Unavailable, "error.tracker.http_error", status.as_u16()),
             _ => core_err!(Internal, "error.tracker.http_error", status.as_u16()),
         })
     }
@@ -181,7 +182,8 @@ impl MangaBakaProvider {
 
     fn state_to_generic(state: &str) -> &'static str {
         match state {
-            "reading" | "rereading" => "reading",
+            "reading" => "reading",
+            "rereading" => "rereading",
             "completed" => "completed",
             "dropped" => "dropped",
             "paused" => "on_hold",
@@ -356,7 +358,11 @@ impl MangaBakaProvider {
             title_i18n,
             synopsis: s.description.clone(),
             cover_image: cover,
-            chapter_count: s.total_chapters.map(|c| c.round() as i32),
+            // While a series is ongoing this is its latest chapter, not a total.
+            chapter_count: s
+                .total_chapters
+                .filter(|_| matches!(s.status.as_deref(), Some("completed" | "cancelled")))
+                .map(|c| c.round() as i32),
             status: s.status.clone(),
             genres,
             tags,

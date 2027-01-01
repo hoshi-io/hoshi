@@ -550,7 +550,12 @@ impl TrackerProvider for MangaUpdatesProvider {
             let list_id = match (&params.status, &existing) {
                 (Some(st), _) => {
                     let kind = Self::list_type_from_generic(st)?;
-                    Self::list_id_for(&self.lists(access_token).await?, kind)?
+                    let lists = self.lists(access_token).await?;
+                    // It may be in a custom list, which has a type too: only move it if that changes.
+                    existing.as_ref()
+                        .and_then(|e| e.list_id)
+                        .filter(|id| lists.iter().any(|l| l.list_id == *id && l.kind.as_deref() == Some(kind)))
+                        .map_or_else(|| Self::list_id_for(&lists, kind), Ok)?
                 }
                 (None, Some(e)) => e.list_id.unwrap_or(0),
                 (None, None) => Self::list_id_for(&self.lists(access_token).await?, "read")?,
@@ -602,7 +607,12 @@ impl TrackerProvider for MangaUpdatesProvider {
 
     // Only status, progress and rating.
     fn list_fields(&self) -> ListFields {
-        ListFields { dates: false, repeat_count: false, notes: false }
+        ListFields { dates: false, repeat_count: false, notes: false, private: false }
+    }
+
+    // Rereading goes to the reading list.
+    fn stored_status<'a>(&self, status: &'a str) -> &'a str {
+        if status == "REPEATING" { "CURRENT" } else { status }
     }
 
     fn stored_score(&self, score: f64, _score_format: Option<&str>) -> f64 {

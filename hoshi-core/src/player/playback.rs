@@ -179,6 +179,11 @@ fn is_remote(mpv: &Mpv) -> bool {
     mpv.get_property::<String>("path").is_ok_and(|p| p.starts_with("http"))
 }
 
+/// keep-open pauses at the end of a file, and since mpv 0.42 the next one stays paused too.
+fn paused_at_end(mpv: &Mpv) -> bool {
+    mpv.get_property("eof-reached").unwrap_or(false)
+}
+
 /// Failed segments are skipped, so a dead connection looks like the end of the video.
 fn ended_early(mpv: &Mpv, position: f64) -> bool {
     let left = mpv.get_property::<f64>("duration").unwrap_or(0.0) - position;
@@ -315,7 +320,11 @@ impl PlaybackHandle {
         self.surface_visible.send_replace(false);
 
         self.run(move || -> libmpv2::Result<()> {
+            let ended = paused_at_end(&mpv);
             mpv.command("stop", &[])?;
+            if ended {
+                mpv.set_property("pause", false)?;
+            }
             mpv.set_property("vid", "no")
         })
             .await
@@ -421,7 +430,11 @@ impl PlaybackHandle {
             .run(move || -> libmpv2::Result<()> {
                 mpv.set_property("vid", "auto")?;
 
+                let ended = paused_at_end(&mpv);
                 mpv.command("loadfile", &[&url, mode_str, "-1", &options_str])?;
+                if ended {
+                    mpv.set_property("pause", false)?;
+                }
                 for sub in &subtitles {
                     let title = sub.title.as_deref().unwrap_or("");
                     let lang = sub.lang.as_deref().unwrap_or("");

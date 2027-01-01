@@ -147,10 +147,11 @@ impl ListRepository {
             .await?;
 
         let score_distribution: Vec<ScoreDistribution> = sqlx::query_as(
+            // By position: a plain `score` would be the column, before rounding.
             "SELECT CAST(ROUND(score) AS INTEGER) AS score, COUNT(*) AS count
              FROM ListEntry
              WHERE user_id = ? AND score IS NOT NULL AND score >= 1 AND score <= 10
-             GROUP BY score ORDER BY score ASC",
+             GROUP BY 1 ORDER BY 1 ASC",
         )
             .bind(user_id)
             .fetch_all(pool)
@@ -359,6 +360,7 @@ impl ListRepository {
 
 
     /// Whether a local change to this entry is waiting for the tracker, or reached it after `since`.
+    /// A delete that failed counts too: the title is still there, but it was removed here.
     pub async fn has_sync_job_since(
         pool: &SqlitePool,
         user_id: i32,
@@ -370,18 +372,43 @@ impl ListRepository {
             "SELECT EXISTS(SELECT 1 FROM TrackerSyncJob
               WHERE user_id = ? AND cid = ? AND tracker_name = ?
                 AND (status IN ('PENDING', 'RUNNING')
-                     OR (status = 'DONE' AND updated_at >= datetime(?, 'unixepoch'))))",
+                     OR (status = 'DONE' AND updated_at >= datetime(?, 'unixepoch'))
+                     OR (status = 'FAILED' AND op = 'DELETE'
+                         AND NOT EXISTS (SELECT 1 FROM ListEntry WHERE user_id = ? AND cid = ?))))",
         )
             .bind(user_id)
             .bind(cid)
             .bind(tracker)
             .bind(since)
+            .bind(user_id)
+            .bind(cid)
             .fetch_one(pool)
             .await?)
     }
 
-    /// Startup recovery: interrupted jobs go back to PENDING
+    /// Failed deletes of titles that are back on the list: running them would remove those.
+    async fn drop_stale_deletes(pool: &SqlitePool) -> CoreResult<()> {
+        sqlx::query(
+            "DELETE FROM TrackerSyncJob AS j
+              WHERE status = 'FAILED' AND op = 'DELETE'
+                AND EXISTS (SELECT 1 FROM ListEntry e WHERE e.user_id = j.user_id AND e.cid = j.cid)",
+        )
+            .execute(pool)
+            .await?;
+        Ok(())
+    }
+
+    /// Startup recovery: interrupted jobs go back to PENDING, and failed deletes get another go
+    /// (until they work, that title is ignored when pulling from the tracker).
     pub async fn recover_sync_jobs(pool: &SqlitePool, retain_days: i64) -> CoreResult<()> {
+        Self::drop_stale_deletes(pool).await?;
+        sqlx::query(
+            "UPDATE OR IGNORE TrackerSyncJob
+                SET status = 'PENDING', attempts = 0, next_run_at = unixepoch(), updated_at = CURRENT_TIMESTAMP
+              WHERE status = 'FAILED' AND op = 'DELETE'",
+        )
+            .execute(pool)
+            .await?;
         sqlx::query("UPDATE OR IGNORE TrackerSyncJob SET status = 'PENDING' WHERE status = 'RUNNING'")
             .execute(pool)
             .await?;
@@ -399,7 +426,8 @@ impl ListRepository {
         Ok(())
     }
 
-    /// Latest op wins. Re-enqueueing resets attempts/backoff and takes the new batch_id.
+    /// Latest op wins. Re-enqueueing resets attempts/backoff and takes the new batch_id, and
+    /// replaces a failed job: retrying that one later would undo this.
     /// Runs on a connection/transaction so a whole set of jobs can be written atomically.
     pub async fn enqueue_sync_job_conn(
         conn: &mut SqliteConnection,
@@ -410,6 +438,15 @@ impl ListRepository {
         remote_id: Option<&str>,
         batch_id: Option<&str>,
     ) -> CoreResult<()> {
+        sqlx::query(
+            "DELETE FROM TrackerSyncJob
+              WHERE user_id = ? AND cid = ? AND tracker_name = ? AND status = 'FAILED'",
+        )
+            .bind(user_id)
+            .bind(cid)
+            .bind(tracker)
+            .execute(&mut *conn)
+            .await?;
         sqlx::query(
             r#"
             INSERT INTO TrackerSyncJob
@@ -493,6 +530,7 @@ impl ListRepository {
         user_id: i32,
         batch_id: Option<&str>,
     ) -> CoreResult<usize> {
+        Self::drop_stale_deletes(pool).await?;
         let n = sqlx::query(
             "UPDATE OR IGNORE TrackerSyncJob
                 SET status = 'PENDING', attempts = 0, next_run_at = unixepoch(),

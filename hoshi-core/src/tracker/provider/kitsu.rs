@@ -782,7 +782,7 @@ impl TrackerProvider for KitsuProvider {
 
     // Dates are only read.
     fn list_fields(&self) -> ListFields {
-        ListFields { dates: false, repeat_count: true, notes: true }
+        ListFields { dates: false, repeat_count: true, notes: true, private: true }
     }
 
     fn stored_score(&self, score: f64, _score_format: Option<&str>) -> f64 {

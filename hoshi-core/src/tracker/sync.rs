@@ -113,8 +113,6 @@ impl StartupSyncService {
         let mut queue: HashMap<&str, Vec<String>> = HashMap::new();
         for (cid, sources) in pulled {
             let Some(entry) = ListRepository::get_entry(&state.pool, user_id, cid).await? else { continue };
-            // Not every tracker has private entries.
-            if entry.is_private { continue; }
             let Some(entry_id) = entry.id else { continue };
             let mappings = TrackerRepository::get_mappings_by_cid(&state.pool, cid).await?;
             // Connecting a tracker shouldn't copy its whole list onto the others.
@@ -130,7 +128,7 @@ impl StartupSyncService {
                 if snapshot.is_none() && only_known {
                     continue;
                 }
-                if MergeService::needs_push(
+                if MergeService::may_push(provider.as_ref(), &entry, snapshot.as_ref()) && MergeService::needs_push(
                     provider.as_ref(), target.score_format.as_deref(), &entry, snapshot.as_ref(),
                 ) {
                     queue.entry(name).or_default().push(cid.clone());

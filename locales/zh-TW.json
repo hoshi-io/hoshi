@@ -345,10 +345,12 @@
         "rate": "請求受限 · 稍後繼續"
       },
       "reason": {
+        "back_on_list": "已重新加入你的清單",
         "entry_missing": "已不在你的清單中",
         "no_mapping": "無法在此追蹤器上配對",
         "no_remote_id": "缺少遠端 ID",
         "not_connected": "追蹤器未連結",
+        "private": "私人項目，而此追蹤器無法隱藏",
         "sync_disabled": "此追蹤器的同步已關閉",
         "unknown": "未知錯誤",
         "unknown_tracker": "未知追蹤器"

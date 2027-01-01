@@ -353,10 +353,12 @@
         "rate": "Rate limited · resuming shortly"
       },
       "reason": {
+        "back_on_list": "Back on your list",
         "entry_missing": "No longer in your list",
         "no_mapping": "Couldn't be matched on this tracker",
         "no_remote_id": "Missing remote id",
         "not_connected": "Tracker isn't connected",
+        "private": "Private, and this tracker can't hide it",
         "sync_disabled": "Sync is turned off for this tracker",
         "unknown": "Unknown error",
         "unknown_tracker": "Unknown tracker"

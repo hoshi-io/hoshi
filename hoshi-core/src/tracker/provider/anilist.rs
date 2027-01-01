@@ -159,6 +159,13 @@ impl AniListProvider {
         if !res.status().is_success() {
             let status = res.status();
             let body = res.text().await.unwrap_or_default();
+            // An expired or revoked token is a 400 here; 403 is the whole API being switched off.
+            if token.is_some() && body.contains("Invalid token") {
+                return Err(CoreError::AuthError("error.tracker.invalid_credentials".into()));
+            }
+            if status == reqwest::StatusCode::FORBIDDEN {
+                return Err(CoreError::Unavailable("error.tracker.http_error".into()));
+            }
             return Err(super::http_status_error("anilist", status, &body));
         }
 

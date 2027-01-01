@@ -345,10 +345,12 @@
         "rate": "リクエスト制限 · まもなく再開"
       },
       "reason": {
+        "back_on_list": "リストに戻っています",
         "entry_missing": "リストにもうありません",
         "no_mapping": "このトラッカーで一致する作品が見つかりません",
         "no_remote_id": "リモートIDがありません",
         "not_connected": "トラッカーが接続されていません",
+        "private": "非公開ですが、このトラッカーでは隠せません",
         "sync_disabled": "このトラッカーの同期はオフです",
         "unknown": "不明なエラー",
         "unknown_tracker": "不明なトラッカー"

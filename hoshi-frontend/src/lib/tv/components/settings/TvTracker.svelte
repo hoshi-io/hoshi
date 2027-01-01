@@ -6,6 +6,7 @@
     import BarChart2 from 'phosphor-svelte/lib/ChartBarIcon';
     import Calendar from 'phosphor-svelte/lib/CalendarBlankIcon';
     import Plus from 'phosphor-svelte/lib/PlusIcon';
+    import RotateCw from 'phosphor-svelte/lib/ArrowClockwiseIcon';
     import Trash2 from 'phosphor-svelte/lib/TrashIcon';
     import User from 'phosphor-svelte/lib/UserIcon';
 
@@ -212,6 +213,17 @@
                                     />
                                 </div>
                             {/if}
+
+                            <button
+                                    type="button"
+                                    data-sn
+                                    onclick={() => connections.openAddDialog(tracker)}
+                                    aria-label={i18n.t('list.sync.reconnect')}
+                                    class="flex h-12 scroll-my-24 items-center rounded-lg border-2 border-border/60 px-4 outline-none
+                                           focus:border-primary focus:ring-4 focus:ring-primary/40"
+                            >
+                                <RotateCw class="size-5" />
+                            </button>
 
                             <button
                                     type="button"

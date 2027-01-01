@@ -16,6 +16,7 @@ use std::collections::{HashMap, HashSet};
 const MAL_API_BASE_URL: &str = "https://api.myanimelist.net/v2";
 /// Tenrai (Jikan v4-compatible mirror): everything public.
 const TENRAI_API_BASE_URL: &str = "https://api.tenrai.org/v1";
+const LIST_PAGE: usize = 1000;
 const MAL_CLIENT_ID: &str = "f3dbcf33c69b584ced3f4ee8c12d9df5";
 
 pub struct MalProvider {
@@ -425,6 +426,33 @@ impl MalProvider {
         }
     }
 
+    /// Every page of the user's anime or manga list.
+    async fn fetch_list(&self, kind: &str, fields: &str, auth_header: &str) -> CoreResult<Vec<MalListNodeWrapper>> {
+        let mut out = Vec::new();
+        for page in 0..100 {
+            // Without `nsfw` MAL leaves those titles out.
+            let url = format!(
+                "{}/users/@me/{}list?fields={}&nsfw=true&limit={}&offset={}",
+                MAL_API_BASE_URL, kind, fields, LIST_PAGE, page * LIST_PAGE,
+            );
+            let res = self.client.get(&url).header("Authorization", auth_header).send().await
+                .map_err(|e| CoreError::Network(e.to_string()))?;
+            if !res.status().is_success() {
+                let status = res.status();
+                let body = res.text().await.unwrap_or_default();
+                return Err(http_status_error("mal", status, &body));
+            }
+            let list: MalListResponse = res.json().await
+                .map_err(|e| CoreError::Parse(e.to_string()))?;
+
+            out.extend(list.data);
+            if list.paging.and_then(|p| p.next).is_none() {
+                break;
+            }
+        }
+        Ok(out)
+    }
+
     fn mal_node_to_entry(
         node: MalListNodeWrapper,
         content_type: ContentType,
@@ -636,36 +664,29 @@ impl TrackerProvider for MalProvider {
         _tracker_user_id: &str,
         score_format: Option<&str>,
     ) -> CoreResult<Vec<UserListEntry>> {
-        let anime_fields = "list_status,node.id,node.title,node.main_picture,\
+        // Rewatch counts and comments only come when asked for by name.
+        let anime_fields = "list_status{num_times_rewatched,comments},node.id,node.title,node.main_picture,\
             node.alternative_titles,node.start_date,node.end_date,node.synopsis,\
             node.mean,node.nsfw,node.genres,node.media_type,node.status,\
             node.num_episodes,node.rating,node.studios,\
             node.related_anime,node.related_manga";
-        let manga_fields = "list_status,node.id,node.title,node.main_picture,\
+        let manga_fields = "list_status{num_times_reread,comments},node.id,node.title,node.main_picture,\
             node.alternative_titles,node.start_date,node.end_date,node.synopsis,\
             node.mean,node.nsfw,node.genres,node.media_type,node.status,\
             node.num_chapters,node.authors{first_name,last_name},\
             node.related_anime,node.related_manga";
 
-        let anime_url = format!("{}/users/@me/animelist?fields={}&limit=1000", MAL_API_BASE_URL, anime_fields);
-        let manga_url = format!("{}/users/@me/mangalist?fields={}&limit=1000", MAL_API_BASE_URL, manga_fields);
-
         let auth_header = format!("Bearer {}", access_token);
 
-        let (anime_res, manga_res) = tokio::try_join!(
-            self.client.get(&anime_url).header("Authorization", &auth_header).send(),
-            self.client.get(&manga_url).header("Authorization", &auth_header).send(),
-        ).map_err(|e| CoreError::Network(e.to_string()))?;
+        let (anime_list, manga_list) = tokio::try_join!(
+            self.fetch_list("anime", anime_fields, &auth_header),
+            self.fetch_list("manga", manga_fields, &auth_header),
+        )?;
 
-        let anime_list: MalListResponse = anime_res.json().await
-            .map_err(|e| CoreError::Parse(e.to_string()))?;
-        let manga_list: MalListResponse = manga_res.json().await
-            .map_err(|e| CoreError::Parse(e.to_string()))?;
-
-        let entries = anime_list.data.into_iter()
+        let entries = anime_list.into_iter()
             .map(|n| Self::mal_node_to_entry(n, ContentType::Anime, score_format))
             .chain(
-                manga_list.data.into_iter()
+                manga_list.into_iter()
                     .map(|n| Self::mal_node_to_entry(n, ContentType::Manga, score_format))
             )
             .collect();
@@ -733,9 +754,9 @@ impl TrackerProvider for MalProvider {
         }
     }
 
-    // Dates aren't pushed; comments and rewatch counts are pushed but not in the pulled list.
+    // Dates aren't pushed, and entries can't be private.
     fn list_fields(&self) -> ListFields {
-        ListFields { dates: false, repeat_count: false, notes: false }
+        ListFields { dates: false, repeat_count: true, notes: true, private: false }
     }
 
     fn stored_score(&self, score: f64, _score_format: Option<&str>) -> f64 {
@@ -757,6 +778,12 @@ pub struct MalUserResponse {
 #[derive(Debug, Deserialize)]
 struct MalListResponse {
     data: Vec<MalListNodeWrapper>,
+    paging: Option<MalPaging>,
+}
+
+#[derive(Debug, Deserialize)]
+struct MalPaging {
+    next: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]

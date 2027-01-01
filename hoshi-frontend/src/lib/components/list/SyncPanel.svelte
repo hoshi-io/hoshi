@@ -86,6 +86,8 @@
             case "not_connected":  return i18n.t("list.sync.reason.not_connected");
             case "sync_disabled":  return i18n.t("list.sync.reason.sync_disabled");
             case "unknown_tracker":return i18n.t("list.sync.reason.unknown_tracker");
+            case "private":        return i18n.t("list.sync.reason.private");
+            case "back_on_list":   return i18n.t("list.sync.reason.back_on_list");
             case "no_remote_id":   return i18n.t("list.sync.reason.no_remote_id");
             default:               return issue.reason ?? i18n.t("list.sync.reason.unknown");
         }

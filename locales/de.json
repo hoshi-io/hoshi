@@ -345,10 +345,12 @@
         "rate": "Ratenlimit · wird gleich fortgesetzt"
       },
       "reason": {
+        "back_on_list": "Wieder in deiner Liste",
         "entry_missing": "Nicht mehr in deiner Liste",
         "no_mapping": "Konnte auf diesem Tracker nicht zugeordnet werden",
         "no_remote_id": "Remote-ID fehlt",
         "not_connected": "Tracker ist nicht verbunden",
+        "private": "Privat, und dieser Tracker kann es nicht verbergen",
         "sync_disabled": "Synchronisierung ist für diesen Tracker deaktiviert",
         "unknown": "Unbekannter Fehler",
         "unknown_tracker": "Unbekannter Tracker"

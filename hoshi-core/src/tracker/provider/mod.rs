@@ -17,7 +17,7 @@ use crate::schedule::types::AiringEpisode;
 
 /// Maps a non-success HTTP status from a tracker API to the matching error
 /// variant. The sync queue classifies jobs by variant (auth / rate limit /
-/// offline / failed), so HTTP errors must never be reported as `Network`.
+/// offline / down / failed), so HTTP errors must never be reported as `Network`.
 pub(crate) fn http_status_error(provider: &str, status: reqwest::StatusCode, body: &str) -> CoreError {
     let body: String = body.chars().take(300).collect();
     tracing::warn!(provider, status = status.as_u16(), body = %body, "tracker API returned an error status");
@@ -26,6 +26,7 @@ pub(crate) fn http_status_error(provider: &str, status: reqwest::StatusCode, bod
         403 => CoreError::AuthError("error.tracker.insufficient_scope".into()),
         404 => CoreError::NotFound("error.tracker.not_found".into()),
         429 => CoreError::RateLimited("error.tracker.rate_limited".into()),
+        500..=599 => CoreError::Unavailable("error.tracker.http_error".into()),
         _ => CoreError::Internal("error.tracker.http_error".into()),
     }
 }
@@ -139,6 +140,8 @@ pub struct UpdateEntryParams {
     pub media_id: String,
     pub status: Option<String>,
     pub progress: Option<i32>,
+    /// What the tracker had at the last sync, for the ones that can't just be given a lower number.
+    pub previous_progress: Option<i32>,
     pub score: Option<f64>,
     pub start_date: Option<String>,
     pub end_date: Option<String>,
@@ -174,6 +177,8 @@ pub struct ListFields {
     pub dates: bool,
     pub repeat_count: bool,
     pub notes: bool,
+    /// Entries can be hidden from other people.
+    pub private: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -259,7 +264,13 @@ pub trait TrackerProvider: Send + Sync {
     fn map_status(&self, status: &str) -> Option<Status>;
 
     fn list_fields(&self) -> ListFields {
-        ListFields { dates: true, repeat_count: true, notes: true }
+        ListFields { dates: true, repeat_count: true, notes: true, private: true }
+    }
+
+    /// The app status this tracker reads back after being sent `status`. Not all of them have
+    /// "repeating"; without this the next pull would look like a change made there.
+    fn stored_status<'a>(&self, status: &'a str) -> &'a str {
+        status
     }
 
     /// A local score as this tracker will store it (many round), so the snapshot saved

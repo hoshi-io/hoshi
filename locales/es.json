@@ -345,10 +345,12 @@
         "rate": "Límite de peticiones · se reanudará en breve"
       },
       "reason": {
+        "back_on_list": "Vuelve a estar en tu lista",
         "entry_missing": "Ya no está en tu lista",
         "no_mapping": "No se pudo emparejar en este tracker",
         "no_remote_id": "Falta el id remoto",
         "not_connected": "El tracker no está conectado",
+        "private": "Es privado y este tracker no puede ocultarlo",
         "sync_disabled": "La sincronización está desactivada para este tracker",
         "unknown": "Error desconocido",
         "unknown_tracker": "Tracker desconocido"

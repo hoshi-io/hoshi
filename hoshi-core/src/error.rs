@@ -33,6 +33,10 @@ pub enum CoreError {
     #[error("Rate limited: {0}")]
     RateLimited(String),
 
+    /// The service answered, but it's down (5xx). Worth trying again later.
+    #[error("Service unavailable: {0}")]
+    Unavailable(String),
+
     #[error("Parse error: {0}")]
     Parse(String),
 
@@ -62,6 +66,7 @@ impl CoreError {
             CoreError::AuthError(_)     => "error.auth.failed",
             CoreError::Network(_)       => "error.system.network",
             CoreError::RateLimited(_)   => "error.system.rate_limited",
+            CoreError::Unavailable(_)   => "error.system.network",
             CoreError::Parse(_)         => "error.system.parse",
             CoreError::Validation(_)    => "error.system.validation",
         }
@@ -71,7 +76,8 @@ impl CoreError {
         match self {
             CoreError::Config(s) | CoreError::NotFound(s) | CoreError::Internal(s)
             | CoreError::BadRequest(s) | CoreError::AuthError(s) | CoreError::Network(s)
-            | CoreError::RateLimited(s) | CoreError::Parse(s) | CoreError::Validation(s) => Some(s),
+            | CoreError::RateLimited(s) | CoreError::Unavailable(s) | CoreError::Parse(s)
+            | CoreError::Validation(s) => Some(s),
             CoreError::Database(_) | CoreError::Io(_) | CoreError::Serialization(_) => None,
         }
     }

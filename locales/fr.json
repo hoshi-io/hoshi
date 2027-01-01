@@ -345,10 +345,12 @@
         "rate": "Limite de requêtes · reprise sous peu"
       },
       "reason": {
+        "back_on_list": "De retour dans votre liste",
         "entry_missing": "N'est plus dans votre liste",
         "no_mapping": "Impossible de l'associer sur ce tracker",
         "no_remote_id": "Identifiant distant manquant",
         "not_connected": "Le tracker n'est pas connecté",
+        "private": "Privé, et ce tracker ne peut pas le masquer",
         "sync_disabled": "La synchronisation est désactivée pour ce tracker",
         "unknown": "Erreur inconnue",
         "unknown_tracker": "Tracker inconnu"

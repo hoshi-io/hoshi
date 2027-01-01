@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::fs::{File, OpenOptions, TryLockError};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -35,6 +36,14 @@ const OFFLINE_PROBE: Duration = Duration::from_secs(15);
 const DISK_PROBE: Duration = Duration::from_secs(60);
 const WATCHING_PROBE: Duration = Duration::from_secs(5);
 const WIFI_PROBE: Duration = Duration::from_secs(30);
+/// Hoshi and Hoshi Yoru share their data: what the other one queues only shows up in the database.
+/// Phones have one app per folder.
+const SHARED_PROBE: Option<Duration> = if cfg!(any(target_os = "android", target_os = "ios")) {
+    None
+} else {
+    Some(Duration::from_secs(15))
+};
+const LOCK_PROBE: Duration = Duration::from_secs(5);
 /// Kept free even when the profile's own limit is lower: the database needs room too.
 const MIN_FREE_FLOOR: u64 = 100 * 1024 * 1024;
 /// Services the app uses anyway; an answer from any of them means there is internet.
@@ -156,6 +165,7 @@ impl DownloadQueue {
     }
 
     async fn run(state: Arc<AppState>) {
+        let _lock = Self::wait_turn(&state).await;
         if let Err(e) = Self::recover(&state).await {
             error!(error = ?e, "Download queue recovery failed");
         }
@@ -163,7 +173,7 @@ impl DownloadQueue {
         let mut running: JoinSet<Outcome> = JoinSet::new();
         let mut jobs: HashMap<Id, DownloadJob> = HashMap::new();
         loop {
-            let recheck = Self::fill(&state, &mut running, &mut jobs).await;
+            let recheck = Self::fill(&state, &mut running, &mut jobs).await.or(SHARED_PROBE);
             Self::set_activity(!jobs.is_empty());
             tokio::select! {
                 _ = wake().notified() => {}
@@ -181,6 +191,36 @@ impl DownloadQueue {
                 }
                 _ = tokio::time::sleep(recheck.unwrap_or_default()), if recheck.is_some() => {}
             }
+        }
+    }
+
+    /// Two apps working through the queue would take each other's downloads, so the second one
+    /// waits until the first closes. None if the folder can't be locked.
+    async fn wait_turn(state: &AppState) -> Option<File> {
+        let path = state.paths.downloads.join(".lock");
+        let file = match OpenOptions::new().create(true).truncate(false).write(true).open(path) {
+            Ok(file) => file,
+            Err(e) => {
+                warn!(error = ?e, "Can't open the download lock");
+                return None;
+            }
+        };
+        let mut waiting = false;
+        loop {
+            match file.try_lock() {
+                Ok(()) => return Some(file),
+                Err(TryLockError::WouldBlock) => {}
+                Err(TryLockError::Error(e)) => {
+                    warn!(error = ?e, "Can't lock the download folder");
+                    return None;
+                }
+            }
+            if !std::mem::replace(&mut waiting, true) {
+                info!("Another app is downloading, waiting for it to close");
+            }
+            tokio::time::sleep(LOCK_PROBE).await;
+            // The other app's progress only gets here through the database.
+            Self::emit(DownloadEvent::Changed);
         }
     }
 

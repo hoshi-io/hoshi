@@ -1,10 +1,13 @@
 <script lang="ts">
     import { onMount } from "svelte";
+    import { goto } from "$app/navigation";
+    import { page } from "$app/state";
     import { fade } from "@/utils/transitions";
     import { i18n } from '@/stores/i18n.svelte.js';
     import { openUrl } from "@tauri-apps/plugin-opener";
     import Trash2 from 'phosphor-svelte/lib/TrashIcon';
     import Plus from 'phosphor-svelte/lib/PlusIcon';
+    import RotateCw from 'phosphor-svelte/lib/ArrowClockwiseIcon';
     import AlertTriangle from 'phosphor-svelte/lib/WarningIcon';
     import ExternalLink from 'phosphor-svelte/lib/ArrowSquareOutIcon';
     import User from 'phosphor-svelte/lib/UserIcon';
@@ -42,7 +45,14 @@
     let removingTracker = $state(false);
 
     onMount(() => {
-        connections.load();
+        // Sent here by the sync panel because a login expired.
+        const reconnect = page.url.searchParams.get("reconnect");
+        // Only once: coming back to this tab mounts it again.
+        if (reconnect) goto("?tab=tracking", { replaceState: true, noScroll: true, keepFocus: true });
+        connections.load().then(() => {
+            const tracker = connections.trackers.find((t) => t.name === reconnect);
+            if (tracker) connections.openAddDialog(tracker);
+        });
         return connections.listenForAuthRedirect();
     });
 
@@ -176,6 +186,10 @@
                                         <ExternalLink class="h-4 w-4" />
                                     </Button>
                                 {/if}
+                                <Button variant="ghost" size="icon" class="text-muted-foreground hover:text-foreground rounded-sm h-10 w-10 border border-border/40 bg-muted/5"
+                                        onclick={() => connections.openAddDialog(tracker)} title={i18n.t('list.sync.reconnect')}>
+                                    <RotateCw class="h-4 w-4" />
+                                </Button>
                                 <Button variant="ghost" size="icon" class="text-muted-foreground hover:text-destructive rounded-sm h-10 w-10 border border-border/40 bg-muted/5"
                                         onclick={() => { trackerToRemove = tracker.name; showRemoveTrackerAlert = true; }}>
                                     <Trash2 class="h-4 w-4" />

@@ -345,10 +345,12 @@
         "rate": "요청 제한 · 곧 다시 시작됩니다"
       },
       "reason": {
+        "back_on_list": "목록에 다시 추가됨",
         "entry_missing": "더 이상 목록에 없음",
         "no_mapping": "이 트래커에서 일치하는 항목을 찾을 수 없음",
         "no_remote_id": "원격 ID 없음",
         "not_connected": "트래커가 연결되지 않음",
+        "private": "비공개 항목이지만 이 트래커에서는 숨길 수 없음",
         "sync_disabled": "이 트래커의 동기화가 꺼져 있음",
         "unknown": "알 수 없는 오류",
         "unknown_tracker": "알 수 없는 트래커"

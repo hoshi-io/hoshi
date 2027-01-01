@@ -345,10 +345,12 @@
         "rate": "Batas permintaan · segera dilanjutkan"
       },
       "reason": {
+        "back_on_list": "Sudah kembali ke daftarmu",
         "entry_missing": "Sudah tidak ada di daftarmu",
         "no_mapping": "Tidak bisa dicocokkan di tracker ini",
         "no_remote_id": "ID remote tidak ada",
         "not_connected": "Tracker tidak terhubung",
+        "private": "Privat, dan tracker ini tidak bisa menyembunyikannya",
         "sync_disabled": "Sinkronisasi dimatikan untuk tracker ini",
         "unknown": "Kesalahan tidak diketahui",
         "unknown_tracker": "Tracker tidak dikenal"

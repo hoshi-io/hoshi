@@ -12,12 +12,13 @@ use crate::list::merge::MergeService;
 use crate::list::repository::ListRepository;
 use crate::list::types::{BatchHandle, BatchIssue, BatchStatus, DeleteTarget, SyncEvent, SyncOp, SyncStatus, TrackerSyncStatus};
 use crate::state::AppState;
-use crate::tracker::provider::UpdateEntryParams;
 use crate::tracker::repository::TrackerRepository;
 use crate::tracker::service::TrackerService;
 use crate::tracker::types::TrackerIntegration;
 
 const MAX_ATTEMPTS: i32 = 5;
+/// While the tracker is down: about a day of tries, an hour apart at most.
+const MAX_ATTEMPTS_UNAVAILABLE: i32 = 30;
 const OFFLINE_PROBE: Duration = Duration::from_secs(15);
 const AUTH_PAUSE: Duration = Duration::from_secs(300);
 const RATE_LIMIT_PAUSE: Duration = Duration::from_secs(60);
@@ -89,6 +90,7 @@ enum Outcome {
     Offline,
     AuthExpired,
     RateLimited,
+    Unavailable(String),
     Failed(String),
 }
 
@@ -522,6 +524,7 @@ impl SyncQueue {
                         Outcome::Offline => "offline",
                         Outcome::AuthExpired => "auth_expired",
                         Outcome::RateLimited => "rate_limited",
+                        Outcome::Unavailable(_) => "unavailable",
                         Outcome::Failed(_) => "failed",
                         _ => "other",
                     },
@@ -532,6 +535,10 @@ impl SyncQueue {
         };
         let pool = &state.pool;
         let now = Utc::now().timestamp();
+        let max_attempts = match &outcome {
+            Outcome::Unavailable(_) => MAX_ATTEMPTS_UNAVAILABLE,
+            _ => MAX_ATTEMPTS,
+        };
 
         let res = match outcome {
             Outcome::Done => {
@@ -563,9 +570,9 @@ impl SyncQueue {
                 Self::pause(&job.tracker, RATE_LIMIT_PAUSE, "rate_limited");
                 Self::release(pool, job.id, now + RATE_LIMIT_PAUSE.as_secs() as i64, false, Some("rate_limited")).await
             }
-            Outcome::Failed(msg) => {
+            Outcome::Unavailable(msg) | Outcome::Failed(msg) => {
                 warn!(tracker = %job.tracker, cid = %job.cid, attempts = job.attempts, error = %msg, "Sync job failed");
-                if job.attempts >= MAX_ATTEMPTS {
+                if job.attempts >= max_attempts {
                     Self::complete(pool, job.id, "FAILED", Some(msg.as_str())).await
                 } else {
                     let backoff = (15i64 << (job.attempts - 1).clamp(0, 8)).min(3600);
@@ -598,6 +605,7 @@ impl SyncQueue {
             CoreError::RateLimited(_) => Outcome::RateLimited,
             CoreError::AuthError(_) => Outcome::AuthExpired,
             CoreError::Network(_) => Outcome::Offline,
+            CoreError::Unavailable(_) => Outcome::Unavailable(e.to_string()),
             other => Outcome::Failed(other.to_string()),
         }
     }
@@ -634,6 +642,10 @@ impl SyncQueue {
                 Some(id) => id,
                 None => return Ok(Outcome::Skipped("no_remote_id")),
             };
+            // Added again after this delete was queued.
+            if ListRepository::get_entry(&state.pool, job.user_id, &job.cid).await?.is_some() {
+                return Ok(Outcome::Skipped("back_on_list"));
+            }
             // Ok(false) = it wasn't on the remote list; the goal state is reached either way.
             if !provider.delete_entry(&access_token, remote_id).await? {
                 info!(tracker = %job.tracker, cid = %job.cid, remote_id, "Remote entry was already gone");
@@ -661,22 +673,16 @@ impl SyncQueue {
             Some(id) => ListRepository::get_entry_source_snapshot(&state.pool, id, &job.tracker).await?,
             None => None,
         };
+        if !MergeService::may_push(provider.as_ref(), &entry, previous.as_ref()) {
+            return Ok(Outcome::Skipped("private"));
+        }
         let snapshot = MergeService::pushed_snapshot(
             provider.as_ref(), integration.score_format.as_deref(), &entry, previous.as_ref(),
         );
 
-        let params = UpdateEntryParams {
-            media_id:     remote_id.clone(),
-            status:       Some(entry.status),
-            progress:     Some(entry.progress),
-            score:        entry.score,
-            start_date:   entry.start_date,
-            end_date:     entry.end_date,
-            repeat_count: Some(entry.repeat_count),
-            notes:        entry.notes,
-            is_private:   Some(entry.is_private),
-            score_format: integration.score_format.clone(),
-        };
+        let params = MergeService::push_params(
+            &entry, &remote_id, integration.score_format.as_deref(), previous.as_ref(),
+        );
 
         provider.update_entry(&access_token, params).await?;
 

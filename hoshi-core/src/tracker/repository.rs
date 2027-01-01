@@ -61,11 +61,20 @@ impl TrackerRepository {
         Ok(())
     }
 
+    /// Also drops what was still waiting to be sent: the next login may be another account.
     pub async fn delete_integration(
         pool: &SqlitePool,
         user_id: i32,
         tracker_name: &str,
     ) -> CoreResult<bool> {
+        sqlx::query(
+            "DELETE FROM TrackerSyncJob
+              WHERE user_id = ? AND tracker_name = ? AND status IN ('PENDING', 'FAILED')",
+        )
+            .bind(user_id)
+            .bind(tracker_name)
+            .execute(pool)
+            .await?;
         let result = sqlx::query(
             "DELETE FROM UserIntegration WHERE user_id = ? AND tracker_name = ?",
         )
@@ -75,6 +84,16 @@ impl TrackerRepository {
             .await?;
 
         Ok(result.rows_affected() > 0)
+    }
+
+    /// Forgets what the tracker had at the last sync.
+    pub async fn delete_sources(pool: &SqlitePool, user_id: i32, tracker_name: &str) -> CoreResult<()> {
+        sqlx::query("DELETE FROM ListEntrySource WHERE user_id = ? AND tracker = ?")
+            .bind(user_id)
+            .bind(tracker_name)
+            .execute(pool)
+            .await?;
+        Ok(())
     }
 
     pub async fn get_user_integrations(
