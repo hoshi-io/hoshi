@@ -136,7 +136,20 @@
       "search_text_placeholder": "Pilihan, biarkan kosong untuk melayari",
       "filters_failed": "Penapis sambungan ini tidak dapat dimuatkan.",
       "no_filters": "Sambungan ini tiada penapis.",
-      "apply": "Guna"
+      "apply": "Guna",
+      "share_tab": "Kongsi tab",
+      "share_tab_desc": "Menyalin kod dengan bahagian dan penapis tab ini. Bahagian tersembunyi tidak disertakan.",
+      "copy_code": "Salin kod",
+      "code_copied": "Kod disalin",
+      "copy_failed": "Kod tidak dapat disalin",
+      "import_tab": "Import tab",
+      "import_desc": "Tampal kod yang dikongsi. Anda akan melihat tab sebelum menambahkannya.",
+      "import_skipped": "Tidak dapat ditambah",
+      "needs_extension": "Memerlukan {{name}}",
+      "needs_adult": "Kandungan dewasa dimatikan",
+      "needs_update": "Tidak disokong oleh versi Hoshi ini",
+      "unknown_section": "Bahagian tidak diketahui",
+      "import_types_off": "Sesetengah bahagian tidak akan muncul di laman utama kerana anda mematikan jenis kandungannya dalam tetapan."
     },
     "presets": {
       "sequels": "Sekuel yang belum anda mulakan",
@@ -1758,7 +1771,9 @@
       "stremio_needs_config": "Addon ini perlu dikonfigurasi dahulu. Konfigurasikannya di laman webnya dan tampal URL yang diberikan."
     },
     "home": {
-      "invalid_layout": "Susun atur laman utama ini tidak sah"
+      "invalid_layout": "Susun atur laman utama ini tidak sah",
+      "invalid_tab_code": "Kod ini tidak sah atau tidak lengkap",
+      "newer_tab_code": "Kod ini dibuat dengan versi Hoshi yang lebih baharu"
     },
     "headless": {
       "not_available": "Pelayar Headless tidak tersedia.",

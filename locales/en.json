@@ -138,7 +138,20 @@
       "search_text_placeholder": "Optional, leave empty to browse",
       "filters_failed": "This extension's filters couldn't be loaded.",
       "no_filters": "This extension has no filters.",
-      "apply": "Apply"
+      "apply": "Apply",
+      "share_tab": "Share tab",
+      "share_tab_desc": "Copies a code with this tab's sections and filters. Hidden sections are left out.",
+      "copy_code": "Copy code",
+      "code_copied": "Code copied",
+      "copy_failed": "The code couldn't be copied",
+      "import_tab": "Import tab",
+      "import_desc": "Paste a code someone shared. You'll see the tab before adding it.",
+      "import_skipped": "Can't be added",
+      "needs_extension": "Needs {{name}}",
+      "needs_adult": "Adult content is turned off",
+      "needs_update": "Not supported by this version of Hoshi",
+      "unknown_section": "Unknown section",
+      "import_types_off": "Some sections won't show on your home because you turned off their content type in Settings."
     },
     "presets": {
       "sequels": "Sequels you haven't started",
@@ -1785,7 +1798,9 @@
       "stremio_needs_config": "This addon needs to be configured first. Configure it on its website and paste the URL it gives you."
     },
     "home": {
-      "invalid_layout": "This home layout is not valid"
+      "invalid_layout": "This home layout is not valid",
+      "invalid_tab_code": "This code isn't valid or is incomplete",
+      "newer_tab_code": "This code was made with a newer version of Hoshi"
     },
     "headless": {
       "not_available": "Headless browser is not available.",

@@ -136,7 +136,20 @@
       "search_text_placeholder": "İsteğe bağlı, göz atmak için boş bırakın",
       "filters_failed": "Bu eklentinin filtreleri yüklenemedi.",
       "no_filters": "Bu eklentinin filtresi yok.",
-      "apply": "Uygula"
+      "apply": "Uygula",
+      "share_tab": "Sekmeyi paylaş",
+      "share_tab_desc": "Bu sekmenin bölümlerini ve filtrelerini içeren bir kod kopyalar. Gizli bölümler dahil edilmez.",
+      "copy_code": "Kodu kopyala",
+      "code_copied": "Kod kopyalandı",
+      "copy_failed": "Kod kopyalanamadı",
+      "import_tab": "Sekme içe aktar",
+      "import_desc": "Paylaşılan bir kodu yapıştırın. Eklemeden önce sekmeyi göreceksiniz.",
+      "import_skipped": "Eklenemiyor",
+      "needs_extension": "{{name}} gerekli",
+      "needs_adult": "Yetişkin içeriği kapalı",
+      "needs_update": "Bu Hoshi sürümü desteklemiyor",
+      "unknown_section": "Bilinmeyen bölüm",
+      "import_types_off": "Bazı bölümler ana sayfanızda görünmeyecek çünkü içerik türlerini ayarlardan kapattınız."
     },
     "presets": {
       "sequels": "Başlamadığın devam serileri",
@@ -1758,7 +1771,9 @@
       "stremio_needs_config": "Bu eklentinin önce yapılandırılması gerekiyor. Sitesinde yapılandırın ve verdiği URL'yi yapıştırın."
     },
     "home": {
-      "invalid_layout": "Bu ana sayfa düzeni geçerli değil"
+      "invalid_layout": "Bu ana sayfa düzeni geçerli değil",
+      "invalid_tab_code": "Bu kod geçersiz veya eksik",
+      "newer_tab_code": "Bu kod daha yeni bir Hoshi sürümüyle oluşturuldu"
     },
     "headless": {
       "not_available": "Arka plan (Headless) tarayıcısı kullanılamıyor.",

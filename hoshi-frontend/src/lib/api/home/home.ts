@@ -1,6 +1,6 @@
 import { call } from "@/api/client";
 import type { ContentType } from "@/api/content/types";
-import type { DiscoverItem, DiscoverQuery, HomeLayout, SequelCard } from "./types";
+import type { DiscoverItem, DiscoverQuery, HomeLayout, HomeTab, SequelCard, TabPreview } from "./types";
 
 export const homeApi = {
     getLayout() {
@@ -17,6 +17,15 @@ export const homeApi = {
 
     resetLayout() {
         return call<HomeLayout>({ tauri: { cmd: "reset_home_layout" } });
+    },
+
+    /** A code with the tab's sections, for others to add. */
+    shareTab(tab: HomeTab) {
+        return call<string>({ tauri: { cmd: "share_home_tab", args: { tab } } });
+    },
+
+    previewTab(text: string) {
+        return call<TabPreview>({ tauri: { cmd: "preview_home_tab", args: { text } } });
     },
 
     discover(query: DiscoverQuery, page = 1) {

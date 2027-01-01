@@ -136,7 +136,20 @@
       "search_text_placeholder": "Tùy chọn, để trống để duyệt",
       "filters_failed": "Không thể tải bộ lọc của tiện ích này.",
       "no_filters": "Tiện ích này không có bộ lọc.",
-      "apply": "Áp dụng"
+      "apply": "Áp dụng",
+      "share_tab": "Chia sẻ tab",
+      "share_tab_desc": "Sao chép mã chứa các mục và bộ lọc của tab này. Các mục đã ẩn không được đưa vào.",
+      "copy_code": "Sao chép mã",
+      "code_copied": "Đã sao chép mã",
+      "copy_failed": "Không thể sao chép mã",
+      "import_tab": "Nhập tab",
+      "import_desc": "Dán mã được chia sẻ. Bạn sẽ thấy tab trước khi thêm.",
+      "import_skipped": "Không thể thêm",
+      "needs_extension": "Cần {{name}}",
+      "needs_adult": "Nội dung người lớn đang tắt",
+      "needs_update": "Phiên bản Hoshi này không hỗ trợ",
+      "unknown_section": "Mục không xác định",
+      "import_types_off": "Một số mục sẽ không hiện trên trang chủ vì bạn đã tắt loại nội dung của chúng trong cài đặt."
     },
     "presets": {
       "sequels": "Phần tiếp theo bạn chưa bắt đầu",
@@ -1758,7 +1771,9 @@
       "stremio_needs_config": "Addon này cần được cấu hình trước. Hãy cấu hình trên trang web của nó và dán URL nhận được."
     },
     "home": {
-      "invalid_layout": "Bố cục trang chủ này không hợp lệ"
+      "invalid_layout": "Bố cục trang chủ này không hợp lệ",
+      "invalid_tab_code": "Mã này không hợp lệ hoặc không đầy đủ",
+      "newer_tab_code": "Mã này được tạo bằng phiên bản Hoshi mới hơn"
     },
     "headless": {
       "not_available": "Trình duyệt ẩn (headless) không khả dụng.",

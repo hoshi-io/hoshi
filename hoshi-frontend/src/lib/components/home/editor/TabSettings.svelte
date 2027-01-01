@@ -1,9 +1,12 @@
 <script lang="ts">
+    import { toast } from 'svelte-sonner';
     import * as Popover from '@/components/ui/popover';
+    import Copy from 'phosphor-svelte/lib/CopyIcon';
     import * as AlertDialog from '@/components/ui/alert-dialog';
     import { Button } from '@/components/ui/button';
     import ResponsiveSelect from '@/components/common/ResponsiveSelect.svelte';
     import SettingRow from '@/components/settings/parts/SettingRow.svelte';
+    import { homeApi } from '@/api/home/home';
     import { homeEditor } from '@/app/homeEditor.svelte.js';
     import { labelText } from '@/app/home.svelte.js';
     import { TAB_ICONS, tabIcon, type TabIcon } from '@/components/home/icons';
@@ -36,6 +39,16 @@
     function commitName() {
         if (name.trim() && name.trim() !== labelText(tab.title)) homeEditor.renameTab(tab.id, name);
         else name = labelText(tab.title);
+    }
+
+    async function share() {
+        try {
+            await navigator.clipboard.writeText(await homeApi.shareTab($state.snapshot(tab) as HomeTab));
+            toast.success(i18n.t('home.edit.code_copied'));
+        } catch (err) {
+            console.error('Failed to share the tab', err);
+            toast.error(i18n.t('home.edit.copy_failed'));
+        }
     }
 
     function remove() {
@@ -94,6 +107,12 @@
                 onValueChange={(v) => homeEditor.setHero(tab.id, v === NO_HERO ? null : v)}
                 class="h-10 rounded-md sm:w-64"
         />
+    </SettingRow>
+
+    <SettingRow label={i18n.t('home.edit.share_tab')} description={i18n.t('home.edit.share_tab_desc')}>
+        <Button variant="outline" size="sm" disabled={!tab.sections.some(s => !s.hidden)} onclick={share}>
+            <Copy class="size-4" />{i18n.t('home.edit.copy_code')}
+        </Button>
     </SettingRow>
 
     <SettingRow label={i18n.t('home.edit.delete_tab')} description={i18n.t('home.edit.delete_tab_desc')}>

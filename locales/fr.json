@@ -136,7 +136,20 @@
       "search_text_placeholder": "Facultatif, laissez vide pour parcourir",
       "filters_failed": "Impossible de charger les filtres de cette extension.",
       "no_filters": "Cette extension n'a pas de filtres.",
-      "apply": "Appliquer"
+      "apply": "Appliquer",
+      "share_tab": "Partager l'onglet",
+      "share_tab_desc": "Copie un code avec les sections et les filtres de cet onglet. Les sections masquées ne sont pas incluses.",
+      "copy_code": "Copier le code",
+      "code_copied": "Code copié",
+      "copy_failed": "Impossible de copier le code",
+      "import_tab": "Importer un onglet",
+      "import_desc": "Collez un code qu'on vous a partagé. Vous verrez l'onglet avant de l'ajouter.",
+      "import_skipped": "Impossible à ajouter",
+      "needs_extension": "Nécessite {{name}}",
+      "needs_adult": "Le contenu pour adultes est désactivé",
+      "needs_update": "Non pris en charge par cette version de Hoshi",
+      "unknown_section": "Section inconnue",
+      "import_types_off": "Certaines sections n'apparaîtront pas sur votre accueil, car vous avez désactivé leur type de contenu dans les paramètres."
     },
     "presets": {
       "sequels": "Suites que vous n'avez pas commencées",
@@ -1758,7 +1771,9 @@
       "stremio_needs_config": "Cet addon doit d'abord être configuré. Configurez-le sur son site et collez l'URL qu'il vous donne."
     },
     "home": {
-      "invalid_layout": "Cette disposition de l'accueil n'est pas valide"
+      "invalid_layout": "Cette disposition de l'accueil n'est pas valide",
+      "invalid_tab_code": "Ce code n'est pas valide ou est incomplet",
+      "newer_tab_code": "Ce code a été créé avec une version plus récente de Hoshi"
     },
     "headless": {
       "not_available": "Le navigateur invisible n'est pas disponible.",

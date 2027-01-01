@@ -14,11 +14,10 @@
     import SegmentedControl from '@/components/settings/parts/SegmentedControl.svelte';
     import { homeEditor } from '@/app/homeEditor.svelte.js';
     import { labelText } from '@/app/home.svelte.js';
-    import { extensions } from '@/stores/extensions.svelte.js';
     import { i18n } from '@/stores/i18n.svelte.js';
     import { cn } from '@/utils/cn';
     import type { HomeSection, HomeTab, SectionLayout } from '@/api/home/types';
-    import { TRACKER_NAMES } from './presets';
+    import { isFiltered, sectionMeta } from './sectionMeta';
     import ExtensionSectionDialog from './ExtensionSectionDialog.svelte';
 
     let { tab, section, index }: { tab: HomeTab; section: HomeSection; index: number } = $props();
@@ -34,29 +33,12 @@
     const extensionQuery = $derived(
         section.source.kind === 'search' && section.source.query.kind === 'extension' ? section.source.query : null
     );
-    const filtered = $derived(
-        !!extensionQuery && (!!extensionQuery.query || Object.keys(extensionQuery.filters ?? {}).length > 0)
-    );
+    const filtered = $derived(isFiltered(section));
     let filtersOpen = $state(false);
 
     const fixedLayout = $derived(section.source.kind === 'builtin' && FIXED_LAYOUT.includes(section.source.builtin.type));
 
-    const meta = $derived.by(() => {
-        const src = section.source;
-        let source: string;
-        if (src.kind === 'builtin') source = i18n.t('home.edit.source_builtin');
-        else if (src.query.kind === 'tracker') source = TRACKER_NAMES[src.query.tracker] ?? src.query.tracker;
-        else {
-            const extId = src.query.extension;
-            source = extensions.installed.find(e => e.id === extId)?.name ?? extId;
-        }
-        const parts = [source];
-        if (section.contentType) parts.push(i18n.t(`home.${section.contentType}`));
-        if (filtered) parts.push(i18n.t('home.edit.filtered'));
-        if (tab.hero === section.id) parts.push(i18n.t('home.edit.hero'));
-        if (section.hidden) parts.push(i18n.t('home.edit.hidden'));
-        return parts.join(' · ');
-    });
+    const meta = $derived(sectionMeta(section, tab.hero));
 
     // The layout switch only fits on a wide row; otherwise it lives in the row's menu.
     let rowWidth = $state(0);

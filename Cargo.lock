@@ -2520,6 +2520,7 @@ dependencies = [
  "librqbit",
  "lru",
  "md-5",
+ "miniz_oxide",
  "regex",
  "reqwest",
  "rquickjs",

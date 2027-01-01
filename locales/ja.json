@@ -136,7 +136,20 @@
       "search_text_placeholder": "任意、空欄のままにすると一覧を表示",
       "filters_failed": "この拡張機能のフィルターを読み込めませんでした。",
       "no_filters": "この拡張機能にはフィルターがありません。",
-      "apply": "適用"
+      "apply": "適用",
+      "share_tab": "タブを共有",
+      "share_tab_desc": "このタブのセクションとフィルターを含むコードをコピーします。非表示のセクションは含まれません。",
+      "copy_code": "コードをコピー",
+      "code_copied": "コードをコピーしました",
+      "copy_failed": "コードをコピーできませんでした",
+      "import_tab": "タブをインポート",
+      "import_desc": "共有されたコードを貼り付けてください。追加する前にタブの内容を確認できます。",
+      "import_skipped": "追加できないもの",
+      "needs_extension": "{{name}}が必要です",
+      "needs_adult": "成人向けコンテンツがオフになっています",
+      "needs_update": "このバージョンのHoshiでは対応していません",
+      "unknown_section": "不明なセクション",
+      "import_types_off": "設定でオフにしたコンテンツタイプのセクションは、ホームに表示されません。"
     },
     "presets": {
       "sequels": "まだ始めていない続編",
@@ -1758,7 +1771,9 @@
       "stremio_needs_config": "このアドオンは先に設定が必要です。公式サイトで設定し、表示されたURLを貼り付けてください。"
     },
     "home": {
-      "invalid_layout": "このホームレイアウトは無効です"
+      "invalid_layout": "このホームレイアウトは無効です",
+      "invalid_tab_code": "このコードは無効か、不完全です",
+      "newer_tab_code": "このコードは新しいバージョンのHoshiで作成されています"
     },
     "headless": {
       "not_available": "ヘッドレスブラウザが利用できません。",

@@ -79,6 +79,14 @@ class HomeEditor {
         return id;
     }
 
+    /** Adds a shared tab, as the core returned it. */
+    importTab(tab: HomeTab): string | null {
+        if (!this.draft || this.draft.tabs.length >= MAX_TABS) return null;
+        this.draft.tabs.push(tab);
+        this.touch();
+        return tab.id;
+    }
+
     removeTab(id: string) {
         if (!this.draft || this.draft.tabs.length <= 1) return;
         this.draft.tabs = this.draft.tabs.filter(t => t.id !== id);

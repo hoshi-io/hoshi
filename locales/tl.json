@@ -136,7 +136,20 @@
       "search_text_placeholder": "Opsyonal, iwanang blangko para mag-browse",
       "filters_failed": "Hindi ma-load ang mga filter ng extension na ito.",
       "no_filters": "Walang filter ang extension na ito.",
-      "apply": "I-apply"
+      "apply": "I-apply",
+      "share_tab": "Ibahagi ang tab",
+      "share_tab_desc": "Kinokopya ang code na may mga seksyon at filter ng tab na ito. Hindi kasama ang mga nakatagong seksyon.",
+      "copy_code": "Kopyahin ang code",
+      "code_copied": "Nakopya ang code",
+      "copy_failed": "Hindi makopya ang code",
+      "import_tab": "Mag-import ng tab",
+      "import_desc": "I-paste ang code na ibinahagi sa iyo. Makikita mo muna ang tab bago ito idagdag.",
+      "import_skipped": "Hindi maidaragdag",
+      "needs_extension": "Kailangan ang {{name}}",
+      "needs_adult": "Naka-off ang pang-adultong content",
+      "needs_update": "Hindi suportado ng bersyong ito ng Hoshi",
+      "unknown_section": "Hindi kilalang seksyon",
+      "import_types_off": "May mga seksyong hindi lalabas sa iyong home dahil in-off mo ang uri ng content nila sa settings."
     },
     "presets": {
       "sequels": "Mga sequel na hindi mo pa nasisimulan",
@@ -1758,7 +1771,9 @@
       "stremio_needs_config": "Kailangan munang i-configure ang addon na ito. I-configure ito sa website nito at i-paste ang URL na ibibigay nito."
     },
     "home": {
-      "invalid_layout": "Hindi valid ang layout ng home na ito"
+      "invalid_layout": "Hindi valid ang layout ng home na ito",
+      "invalid_tab_code": "Hindi valid o kulang ang code na ito",
+      "newer_tab_code": "Ginawa ang code na ito sa mas bagong bersyon ng Hoshi"
     },
     "headless": {
       "not_available": "Hindi available ang headless browser.",

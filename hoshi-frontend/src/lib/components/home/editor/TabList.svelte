@@ -3,6 +3,7 @@
     import { crossfade } from '@/utils/crossfade';
     import { cubicOut } from 'svelte/easing';
     import GripVertical from 'phosphor-svelte/lib/DotsSixVerticalIcon';
+    import Import from 'phosphor-svelte/lib/DownloadSimpleIcon';
     import Plus from 'phosphor-svelte/lib/PlusIcon';
     import { homeEditor, MAX_TABS } from '@/app/homeEditor.svelte.js';
     import { labelText } from '@/app/home.svelte.js';
@@ -10,10 +11,13 @@
     import { i18n } from '@/stores/i18n.svelte.js';
     import { sortable } from '@/utils/sortable';
     import { cn } from '@/utils/cn';
+    import ImportTabDialog from './ImportTabDialog.svelte';
 
     let { activeTabId = $bindable() }: { activeTabId: string | null } = $props();
 
     const [send, receive] = crossfade({ duration: 250, easing: cubicOut });
+
+    let importOpen = $state(false);
 
     const tabs = $derived(homeEditor.draft?.tabs ?? []);
     const currentId = $derived(activeTabId ?? tabs[0]?.id ?? null);
@@ -89,8 +93,22 @@
                 {i18n.t('home.edit.add_tab')}
             </span>
         </button>
+
+        <button
+                type="button"
+                onclick={() => importOpen = true}
+                disabled={tabs.length >= MAX_TABS}
+                class={cn(itemClass, 'text-muted-foreground md:hover:bg-muted/40 disabled:pointer-events-none disabled:opacity-40')}
+        >
+            <span class="flex items-center gap-3.5">
+                <span class={chipClass}><Import class="size-[1.1rem] md:size-4" /></span>
+                {i18n.t('home.edit.import_tab')}
+            </span>
+        </button>
     </div>
 </div>
+
+<ImportTabDialog bind:open={importOpen} onadded={(id) => activeTabId = id} />
 
 <style>
     .nav-item {

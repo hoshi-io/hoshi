@@ -10,12 +10,13 @@ use crate::content::utils::show_adult;
 use crate::error::{CoreError, CoreResult};
 use crate::home::defaults::default_layout;
 use crate::home::repository::HomeRepository;
-use crate::home::types::{HomeLayout, Label, SectionSource, SequelCard};
+use crate::home::share::{self, Available, SharedExtension};
+use crate::home::types::{HomeLayout, HomeTab, Label, SectionSource, SequelCard, TabPreview};
 use crate::state::AppState;
 
 const MAX_TABS: usize = 8;
-const MAX_SECTIONS: usize = 20;
-const MAX_LABEL: usize = 64;
+pub(super) const MAX_SECTIONS: usize = 20;
+pub(super) const MAX_LABEL: usize = 64;
 
 pub struct HomeLayoutService;
 
@@ -89,6 +90,21 @@ impl HomeLayoutService {
         Ok(default_layout())
     }
 
+    /// A text with the tab's sections, for others to add with `preview_tab`.
+    pub fn share_tab(state: &AppState, tab: &HomeTab) -> CoreResult<String> {
+        share::encode(tab, &|id| installed(state, id))
+    }
+
+    /// The tab in a shared text, ready to add to a layout, and what this app can't show of it. Saves nothing.
+    pub async fn preview_tab(state: &AppState, user_id: i32, text: &str) -> CoreResult<TabPreview> {
+        let adult = show_adult(state, user_id).await;
+        share::decode(text, &Available {
+            extension: &|id| installed(state, id),
+            tracker: &|name| state.tracker_registry.get(name).is_some(),
+            adult,
+        })
+    }
+
     pub async fn discover(
         state: &Arc<AppState>,
         user_id: i32,
@@ -109,11 +125,15 @@ impl HomeLayoutService {
     }
 }
 
+fn installed(state: &AppState, id: &str) -> Option<SharedExtension> {
+    state.extension_manager.get(id).map(|e| SharedExtension { name: e.name, nsfw: e.nsfw })
+}
+
 fn invalid() -> CoreError {
     CoreError::BadRequest("error.home.invalid_layout".into())
 }
 
-fn label_ok(label: &Label) -> bool {
+pub(super) fn label_ok(label: &Label) -> bool {
     match label {
         Label::Key { key } => !key.is_empty() && key.len() <= MAX_LABEL,
         Label::Text { text } => !text.trim().is_empty() && text.chars().count() <= MAX_LABEL,

@@ -136,7 +136,20 @@
       "search_text_placeholder": "可选，留空则浏览全部",
       "filters_failed": "无法加载此扩展的筛选条件。",
       "no_filters": "此扩展没有筛选条件。",
-      "apply": "应用"
+      "apply": "应用",
+      "share_tab": "分享标签页",
+      "share_tab_desc": "复制包含此标签页的分区和筛选条件的代码。不包含已隐藏的分区。",
+      "copy_code": "复制代码",
+      "code_copied": "代码已复制",
+      "copy_failed": "无法复制代码",
+      "import_tab": "导入标签页",
+      "import_desc": "粘贴别人分享的代码。添加前可以先预览标签页。",
+      "import_skipped": "无法添加",
+      "needs_extension": "需要 {{name}}",
+      "needs_adult": "成人内容已关闭",
+      "needs_update": "此版本的 Hoshi 不支持",
+      "unknown_section": "未知分区",
+      "import_types_off": "部分分区不会显示在主页上，因为你在设置中关闭了对应的内容类型。"
     },
     "presets": {
       "sequels": "尚未开始的续作",
@@ -1758,7 +1771,9 @@
       "stremio_needs_config": "此插件需要先配置。请在其网站上配置,然后粘贴它提供的链接。"
     },
     "home": {
-      "invalid_layout": "此主页布局无效"
+      "invalid_layout": "此主页布局无效",
+      "invalid_tab_code": "此代码无效或不完整",
+      "newer_tab_code": "此代码由更新版本的 Hoshi 创建"
     },
     "headless": {
       "not_available": "无头浏览器 (Headless) 不可用。",

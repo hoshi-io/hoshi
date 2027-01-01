@@ -136,7 +136,20 @@
       "search_text_placeholder": "Opsional, kosongkan untuk menjelajah",
       "filters_failed": "Filter ekstensi ini tidak dapat dimuat.",
       "no_filters": "Ekstensi ini tidak memiliki filter.",
-      "apply": "Terapkan"
+      "apply": "Terapkan",
+      "share_tab": "Bagikan tab",
+      "share_tab_desc": "Menyalin kode berisi bagian dan filter tab ini. Bagian tersembunyi tidak disertakan.",
+      "copy_code": "Salin kode",
+      "code_copied": "Kode disalin",
+      "copy_failed": "Kode tidak dapat disalin",
+      "import_tab": "Impor tab",
+      "import_desc": "Tempel kode yang dibagikan. Anda akan melihat tab sebelum menambahkannya.",
+      "import_skipped": "Tidak dapat ditambahkan",
+      "needs_extension": "Memerlukan {{name}}",
+      "needs_adult": "Konten dewasa dinonaktifkan",
+      "needs_update": "Tidak didukung oleh versi Hoshi ini",
+      "unknown_section": "Bagian tidak dikenal",
+      "import_types_off": "Beberapa bagian tidak akan muncul di beranda karena Anda menonaktifkan jenis kontennya di pengaturan."
     },
     "presets": {
       "sequels": "Sekuel yang belum Anda mulai",
@@ -1758,7 +1771,9 @@
       "stremio_needs_config": "Addon ini perlu dikonfigurasi dulu. Konfigurasikan di situsnya lalu tempel URL yang diberikan."
     },
     "home": {
-      "invalid_layout": "Tata letak beranda ini tidak valid"
+      "invalid_layout": "Tata letak beranda ini tidak valid",
+      "invalid_tab_code": "Kode ini tidak valid atau tidak lengkap",
+      "newer_tab_code": "Kode ini dibuat dengan versi Hoshi yang lebih baru"
     },
     "headless": {
       "not_available": "Browser headless tidak tersedia.",

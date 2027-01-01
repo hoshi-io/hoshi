@@ -62,6 +62,21 @@ export interface HomeLayout {
     tabs: HomeTab[];
 }
 
+/** A shared tab before adding it. */
+export interface TabPreview {
+    /** Only has the sections that can be added. */
+    tab: HomeTab;
+    skipped: SkippedSection[];
+}
+
+export interface SkippedSection {
+    title: Label | null;
+    reason:
+        | { kind: "missingExtension"; name: string }
+        | { kind: "adult" }
+        | { kind: "unsupported" };
+}
+
 export type DiscoverItem =
     | ({ kind: "content" } & FullContent)
     | { kind: "extension"; extension: string; item: ExtensionSearchResult };

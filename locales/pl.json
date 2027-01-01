@@ -136,7 +136,20 @@
       "search_text_placeholder": "Opcjonalne, zostaw puste, aby przeglądać",
       "filters_failed": "Nie udało się wczytać filtrów tego rozszerzenia.",
       "no_filters": "To rozszerzenie nie ma filtrów.",
-      "apply": "Zastosuj"
+      "apply": "Zastosuj",
+      "share_tab": "Udostępnij kartę",
+      "share_tab_desc": "Kopiuje kod z sekcjami i filtrami tej karty. Ukryte sekcje są pomijane.",
+      "copy_code": "Kopiuj kod",
+      "code_copied": "Kod skopiowany",
+      "copy_failed": "Nie udało się skopiować kodu",
+      "import_tab": "Importuj kartę",
+      "import_desc": "Wklej udostępniony kod. Zobaczysz kartę, zanim ją dodasz.",
+      "import_skipped": "Nie można dodać",
+      "needs_extension": "Wymaga {{name}}",
+      "needs_adult": "Treści dla dorosłych są wyłączone",
+      "needs_update": "Nieobsługiwane w tej wersji Hoshi",
+      "unknown_section": "Nieznana sekcja",
+      "import_types_off": "Niektóre sekcje nie pojawią się na stronie głównej, ponieważ ich typ treści jest wyłączony w ustawieniach."
     },
     "presets": {
       "sequels": "Kontynuacje, których jeszcze nie zacząłeś",
@@ -1758,7 +1771,9 @@
       "stremio_needs_config": "Ten dodatek trzeba najpierw skonfigurować. Skonfiguruj go na jego stronie i wklej podany adres URL."
     },
     "home": {
-      "invalid_layout": "Ten układ strony głównej jest nieprawidłowy"
+      "invalid_layout": "Ten układ strony głównej jest nieprawidłowy",
+      "invalid_tab_code": "Ten kod jest nieprawidłowy lub niekompletny",
+      "newer_tab_code": "Ten kod utworzono w nowszej wersji Hoshi"
     },
     "headless": {
       "not_available": "Przeglądarka headless jest niedostępna.",

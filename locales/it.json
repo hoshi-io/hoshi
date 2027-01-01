@@ -136,7 +136,20 @@
       "search_text_placeholder": "Facoltativo, lascia vuoto per sfogliare",
       "filters_failed": "Impossibile caricare i filtri di questa estensione.",
       "no_filters": "Questa estensione non ha filtri.",
-      "apply": "Applica"
+      "apply": "Applica",
+      "share_tab": "Condividi scheda",
+      "share_tab_desc": "Copia un codice con le sezioni e i filtri di questa scheda. Le sezioni nascoste sono escluse.",
+      "copy_code": "Copia codice",
+      "code_copied": "Codice copiato",
+      "copy_failed": "Impossibile copiare il codice",
+      "import_tab": "Importa scheda",
+      "import_desc": "Incolla un codice condiviso. Vedrai la scheda prima di aggiungerla.",
+      "import_skipped": "Non si possono aggiungere",
+      "needs_extension": "Richiede {{name}}",
+      "needs_adult": "I contenuti per adulti sono disattivati",
+      "needs_update": "Non supportata da questa versione di Hoshi",
+      "unknown_section": "Sezione sconosciuta",
+      "import_types_off": "Alcune sezioni non appariranno nella tua home perché hai disattivato il loro tipo di contenuto nelle impostazioni."
     },
     "presets": {
       "sequels": "Sequel che non hai iniziato",
@@ -1758,7 +1771,9 @@
       "stremio_needs_config": "Questo addon va prima configurato. Configuralo sul suo sito e incolla l'URL che ti fornisce."
     },
     "home": {
-      "invalid_layout": "Questo layout della home non è valido"
+      "invalid_layout": "Questo layout della home non è valido",
+      "invalid_tab_code": "Questo codice non è valido o è incompleto",
+      "newer_tab_code": "Questo codice è stato creato con una versione più recente di Hoshi"
     },
     "headless": {
       "not_available": "Browser headless non disponibile.",

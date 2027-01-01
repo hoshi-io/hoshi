@@ -136,7 +136,20 @@
       "search_text_placeholder": "選填，留空則瀏覽全部",
       "filters_failed": "無法載入此擴充功能的篩選條件。",
       "no_filters": "此擴充功能沒有篩選條件。",
-      "apply": "套用"
+      "apply": "套用",
+      "share_tab": "分享分頁",
+      "share_tab_desc": "複製包含此分頁的區塊和篩選條件的代碼。不包含已隱藏的區塊。",
+      "copy_code": "複製代碼",
+      "code_copied": "代碼已複製",
+      "copy_failed": "無法複製代碼",
+      "import_tab": "匯入分頁",
+      "import_desc": "貼上別人分享的代碼。新增前可以先預覽分頁。",
+      "import_skipped": "無法新增",
+      "needs_extension": "需要 {{name}}",
+      "needs_adult": "成人內容已關閉",
+      "needs_update": "此版本的 Hoshi 不支援",
+      "unknown_section": "未知區塊",
+      "import_types_off": "部分區塊不會顯示在首頁上，因為你在設定中關閉了對應的內容類型。"
     },
     "presets": {
       "sequels": "尚未開始的續作",
@@ -1758,7 +1771,9 @@
       "stremio_needs_config": "此外掛需要先設定。請在其網站上設定,然後貼上它提供的網址。"
     },
     "home": {
-      "invalid_layout": "此首頁版面配置無效"
+      "invalid_layout": "此首頁版面配置無效",
+      "invalid_tab_code": "此代碼無效或不完整",
+      "newer_tab_code": "此代碼由較新版本的 Hoshi 建立"
     },
     "headless": {
       "not_available": "無頭瀏覽器 (Headless) 不可用。",

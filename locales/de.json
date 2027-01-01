@@ -136,7 +136,20 @@
       "search_text_placeholder": "Optional, leer lassen zum Stöbern",
       "filters_failed": "Die Filter dieser Erweiterung konnten nicht geladen werden.",
       "no_filters": "Diese Erweiterung hat keine Filter.",
-      "apply": "Anwenden"
+      "apply": "Anwenden",
+      "share_tab": "Tab teilen",
+      "share_tab_desc": "Kopiert einen Code mit den Bereichen und Filtern dieses Tabs. Ausgeblendete Bereiche sind nicht enthalten.",
+      "copy_code": "Code kopieren",
+      "code_copied": "Code kopiert",
+      "copy_failed": "Der Code konnte nicht kopiert werden",
+      "import_tab": "Tab importieren",
+      "import_desc": "Füge einen geteilten Code ein. Du siehst den Tab, bevor du ihn hinzufügst.",
+      "import_skipped": "Kann nicht hinzugefügt werden",
+      "needs_extension": "Benötigt {{name}}",
+      "needs_adult": "Inhalte für Erwachsene sind deaktiviert",
+      "needs_update": "Wird von dieser Hoshi-Version nicht unterstützt",
+      "unknown_section": "Unbekannter Bereich",
+      "import_types_off": "Einige Bereiche erscheinen nicht auf deiner Startseite, weil du ihren Inhaltstyp in den Einstellungen deaktiviert hast."
     },
     "presets": {
       "sequels": "Fortsetzungen, die du noch nicht begonnen hast",
@@ -1758,7 +1771,9 @@
       "stremio_needs_config": "Dieses Addon muss zuerst konfiguriert werden. Konfiguriere es auf seiner Website und füge die angezeigte URL ein."
     },
     "home": {
-      "invalid_layout": "Dieses Startseiten-Layout ist ungültig"
+      "invalid_layout": "Dieses Startseiten-Layout ist ungültig",
+      "invalid_tab_code": "Dieser Code ist ungültig oder unvollständig",
+      "newer_tab_code": "Dieser Code wurde mit einer neueren Version von Hoshi erstellt"
     },
     "headless": {
       "not_available": "Headless-Browser ist nicht verfügbar.",

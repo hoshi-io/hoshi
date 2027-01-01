@@ -4,7 +4,7 @@ use hoshi_core::content::models::ContentType;
 use hoshi_core::content::types::{DiscoverItem, DiscoverQuery};
 use hoshi_core::error::CoreError;
 use hoshi_core::home::service::HomeLayoutService;
-use hoshi_core::home::types::{HomeLayout, SequelCard};
+use hoshi_core::home::types::{HomeLayout, HomeTab, SequelCard, TabPreview};
 use hoshi_core::state::AppState;
 use crate::{require_auth, TauriSession};
 
@@ -39,6 +39,26 @@ pub async fn reset_home_layout(
 ) -> Result<HomeLayout, CoreError> {
     let user_id = require_auth(&session_state).await?;
     HomeLayoutService::reset_layout(&state, user_id).await
+}
+
+#[tauri::command]
+pub async fn share_home_tab(
+    state: State<'_, Arc<AppState>>,
+    session_state: State<'_, TauriSession>,
+    tab: HomeTab,
+) -> Result<String, CoreError> {
+    require_auth(&session_state).await?;
+    HomeLayoutService::share_tab(&state, &tab)
+}
+
+#[tauri::command]
+pub async fn preview_home_tab(
+    state: State<'_, Arc<AppState>>,
+    session_state: State<'_, TauriSession>,
+    text: String,
+) -> Result<TabPreview, CoreError> {
+    let user_id = require_auth(&session_state).await?;
+    HomeLayoutService::preview_tab(&state, user_id, &text).await
 }
 
 #[tauri::command]

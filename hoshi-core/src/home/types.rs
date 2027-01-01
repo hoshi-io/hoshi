@@ -74,6 +74,32 @@ pub enum BuiltinSection {
     Extensions,
 }
 
+/// A shared tab before adding it.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TabPreview {
+    /// With new ids, and only the sections that can be added.
+    pub tab: HomeTab,
+    pub skipped: Vec<SkippedSection>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SkippedSection {
+    pub title: Option<Label>,
+    pub reason: SkipReason,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum SkipReason {
+    MissingExtension { name: String },
+    /// The profile doesn't show adult content.
+    Adult,
+    /// Made with a newer version.
+    Unsupported,
+}
+
 /// A sequel of something the user finished that isn't in their list yet.
 #[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
 #[serde(rename_all = "camelCase")]
