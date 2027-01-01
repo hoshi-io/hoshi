@@ -347,16 +347,18 @@ async fn import_from_tracker(
         state, user_id, &integration.tracker_name, provider,
     ).await?;
 
-    let pull = Pull {
-        user_id,
-        tracker: &integration.tracker_name,
-        score_format: integration.score_format.as_deref(),
-        fetched_at: chrono::Utc::now().timestamp(),
-    };
+    let fetched_at = chrono::Utc::now().timestamp();
     let remote_entries = provider
         .get_user_list(&access_token, &integration.tracker_user_id, integration.score_format.as_deref())
         .await?;
 
+    let pull = Pull {
+        user_id,
+        tracker: &integration.tracker_name,
+        score_format: integration.score_format.as_deref(),
+        fetched_at,
+        listed: remote_entries.iter().map(|e| e.tracker_media_id.clone()).collect(),
+    };
     let total = remote_entries.len();
     let mut count: i32 = 0;
 

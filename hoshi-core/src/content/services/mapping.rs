@@ -108,19 +108,8 @@ impl MappingService {
     }
 
     fn clean_id(tracker: &str, raw: &str, c_type: &ContentType) -> CoreResult<String> {
-        let id = raw.trim();
-        let invalid = || core_err!(BadRequest, "error.tracker.invalid_id", raw);
-        if id.is_empty() {
-            return Err(invalid());
-        }
-        if !EnrichmentService::PREFIXED_TRACKERS.contains(&tracker) {
-            return Ok(id.to_string());
-        }
-        let number = id.split_once(':').map_or(id, |(_, n)| n);
-        if number.is_empty() || !number.bytes().all(|b| b.is_ascii_digit()) {
-            return Err(invalid());
-        }
-        Ok(format!("{}:{number}", EnrichmentService::id_prefix(c_type)))
+        EnrichmentService::clean_id(tracker, raw, c_type)
+            .ok_or_else(|| core_err!(BadRequest, "error.tracker.invalid_id", raw))
     }
 
     async fn load(state: &AppState, cid: &str) -> CoreResult<FullContent> {

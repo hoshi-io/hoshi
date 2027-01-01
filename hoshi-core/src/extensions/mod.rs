@@ -114,6 +114,10 @@ impl ExtensionManager {
         })
     }
 
+    pub fn has(&self, extension_id: &str) -> bool {
+        self.with_registry(|m| m.contains_key(extension_id))
+    }
+
     pub fn is_nsfw(&self, extension_id: &str) -> bool {
         self.with_registry(|m| m.get(extension_id).map(|ext| ext.nsfw).unwrap_or(false))
     }

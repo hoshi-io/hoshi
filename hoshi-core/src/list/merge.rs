@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::sync::Arc;
 use serde_json::{json, Value};
 use tracing::{debug, info, warn};
@@ -25,6 +26,8 @@ pub struct Pull<'a> {
     pub score_format: Option<&'a str>,
     /// Unix time just before the list was requested.
     pub fetched_at: i64,
+    /// Ids of every title in it.
+    pub listed: HashSet<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -405,11 +408,16 @@ impl MergeService {
             }
         };
 
-        // Two titles of the tracker that are one here: only the one it's linked to is followed.
+        // Two ids of the tracker that are one title here: with both on the list only the one it's
+        // linked to is followed, else the one that's there.
         let linked = TrackerRepository::find_tracker_id_by_cid(&state.pool, &cid, tracker_name).await?;
-        if linked.is_some_and(|id| id != entry.tracker_media_id) {
-            debug!(cid = %cid, tracker = %tracker_name, id = %entry.tracker_media_id, "Merged into another title, skipping entry");
-            return Ok(MergeOutcome::Unchanged);
+        if let Some(linked) = linked.filter(|id| *id != entry.tracker_media_id) {
+            if pull.listed.contains(&linked) {
+                debug!(cid = %cid, tracker = %tracker_name, id = %entry.tracker_media_id, "Merged into another title, skipping entry");
+                return Ok(MergeOutcome::Unchanged);
+            }
+            info!(cid = %cid, tracker = %tracker_name, from = %linked, to = %entry.tracker_media_id, "Following the title's other id");
+            TrackerRepository::follow_id(&state.pool, &cid, tracker_name, &entry.tracker_media_id).await?;
         }
 
         // Edited or deleted here since the list was requested: what we got is older than that.

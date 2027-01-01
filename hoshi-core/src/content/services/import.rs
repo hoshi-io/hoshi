@@ -25,24 +25,19 @@ impl ImportService {
     ) -> CoreResult<HashMap<String, String>> {
         let ids: Vec<&str> = medias.iter().map(|m| m.tracker_id.as_str()).collect();
         let mut cids = TrackerRepository::find_cids_by_tracker_ids(pool, tracker_name, &ids).await?;
+        let known: Vec<&str> = cids.values().map(String::as_str).collect();
+        let saved = TrackerRepository::get_mappings_by_cids(pool, &known).await?;
 
         for media in medias {
-            if cids.contains_key(&media.tracker_id) {
+            let own = EnrichmentService::own_ids(media, tracker_name, &media.tracker_id);
+            // A saved title is done unless the tracker now gives an id it doesn't have.
+            let complete = cids.get(&media.tracker_id).and_then(|cid| saved.get(cid))
+                .is_some_and(|ids| own.keys().all(|t| ids.iter().any(|m| m.tracker_name == *t)));
+            if complete {
                 continue;
             }
-            let known = EnrichmentService::find_known(pool, media, tracker_name, &media.tracker_id).await
-                .unwrap_or_else(|e| {
-                    warn!(tracker = %tracker_name, tracker_id = %media.tracker_id, error = ?e, "Failed to look for an existing entry");
-                    None
-                });
-            if let Some(cid) = known {
-                cids.insert(media.tracker_id.clone(), cid);
-                continue;
-            }
-            match Self::import_media(pool, tracker_name, media).await {
+            match EnrichmentService::place(pool, media, tracker_name, &media.tracker_id, &own).await {
                 Ok(cid) => {
-                    let own = EnrichmentService::own_ids(media, tracker_name, &media.tracker_id);
-                    EnrichmentService::save_ids(pool, &cid, &own).await;
                     cids.insert(media.tracker_id.clone(), cid);
                 }
                 Err(e) => warn!(tracker = %tracker_name, tracker_id = %media.tracker_id, error = ?e, "Failed to import media"),

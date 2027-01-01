@@ -9,6 +9,7 @@ pub mod discover;
 pub mod enrichment;
 pub mod content_units;
 pub(crate) mod chinese_title;
+pub mod duplicates;
 mod lookups;
 mod aniskip;
 pub mod anime_ids;

@@ -1,11 +1,14 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
-use tracing::{debug, error, warn};
+use tokio::sync::Mutex;
+use tracing::{debug, error, info, warn};
 use sqlx::SqlitePool;
-use crate::content::models::{ContentType, FullContent};
+use crate::content::models::{Content, ContentType, FullContent};
 use crate::content::repositories::content::ContentRepository;
 use crate::content::services::anime_ids::AnimeIdIndex;
+use crate::content::services::backfill::BackfillService;
+use crate::content::services::duplicates::DuplicateService;
 use crate::content::services::import::ImportService;
 use crate::core_err;
 use crate::error::{CoreError, CoreResult};
@@ -27,9 +30,105 @@ const MANGA_SEEDS: &[&str] = &["anilist", "mal", "shikimori", "kitsu", "mangaupd
 /// ID databases asked before giving up on a title.
 const MAX_SEEDS: usize = 2;
 
+/// Held while deciding which entry a title is and saving it. Without it, two trackers listing a
+/// new title at the same time both found nothing and both created it.
+static IDENTITY: Mutex<()> = Mutex::const_new(());
+
 pub struct EnrichmentService;
 
 impl EnrichmentService {
+    /// The entry a tracker's title belongs to: the one that has any of its ids, else a new one.
+    /// Every entry that comes from a tracker is created here. `ids` are all the known ones.
+    pub async fn place(
+        pool: &SqlitePool,
+        media: &TrackerMedia,
+        tracker: &str,
+        id: &str,
+        ids: &HashMap<String, String>,
+    ) -> CoreResult<String> {
+        let _identity = IDENTITY.lock().await;
+        let known = match Self::find_known(pool, media, tracker, id).await? {
+            Some(cid) => Some(cid),
+            None => Self::find_owners(pool, ids, &media.content_type).await?.into_iter().next(),
+        };
+        let cid = match known {
+            Some(cid) => cid,
+            None => {
+                let cid = ImportService::import_media(pool, tracker, media).await?;
+                DuplicateService::check_soon();
+                cid
+            }
+        };
+        Self::link(pool, &cid, ids).await
+    }
+
+    /// Gives an entry ids found for it. If other entries have some of them they're the same title,
+    /// so they're joined. Returns the entry that's left.
+    pub async fn adopt(pool: &SqlitePool, cid: &str, ids: &HashMap<String, String>) -> CoreResult<String> {
+        let _identity = IDENTITY.lock().await;
+        let cid = ContentRepository::current_cid(pool, cid).await?;
+        Self::link(pool, &cid, ids).await
+    }
+
+    async fn link(pool: &SqlitePool, cid: &str, ids: &HashMap<String, String>) -> CoreResult<String> {
+        let mut cid = cid.to_string();
+        let Some(content) = ContentRepository::get_content_by_cid(pool, &cid).await? else { return Ok(cid) };
+        let own: HashMap<String, String> = TrackerRepository::get_mappings_by_cid(pool, &cid).await?
+            .into_iter()
+            .map(|m| (m.tracker_name, m.tracker_id))
+            .collect();
+        // ID databases sometimes file an ID under the wrong season: then these ids are another title's.
+        for tracker in ["anilist", "mal"] {
+            let (Some(theirs), Some(ours)) = (ids.get(tracker), own.get(tracker)) else { continue };
+            if theirs != ours && TrackerRepository::find_cid_by_tracker(pool, tracker, theirs).await?.as_ref() != Some(&cid) {
+                debug!(cid = %cid, tracker, ours, theirs, "These ids are of another title");
+                return Ok(cid);
+            }
+        }
+
+        Self::save_ids(pool, &cid, ids).await;
+        let mut all = ids.clone();
+        all.extend(own);
+        // Both: a catalogue can have moved the title to another id.
+        let mut owners = Self::find_owners(pool, &all, &content.content_type).await?;
+        owners.extend(Self::find_owners(pool, ids, &content.content_type).await?);
+        for other in owners {
+            let other = ContentRepository::current_cid(pool, &other).await?;
+            let same_type = ContentRepository::get_content_by_cid(pool, &other).await?
+                .is_some_and(|o| o.content_type == content.content_type);
+            if other == cid || !same_type {
+                continue;
+            }
+            let (kept, gone) = Self::which_to_keep(pool, cid, other).await?;
+            info!(cid = %gone, into = %kept, "Two entries of the same title, merging");
+            ContentRepository::merge(pool, &kept, &gone).await?;
+            BackfillService::announce(&gone, Some(&kept));
+            Self::save_ids(pool, &kept, &all).await;
+            cid = kept;
+        }
+        Ok(cid)
+    }
+
+    /// Whether one of its ids is exactly one title.
+    pub fn identifies(tracker: &str) -> bool {
+        MATCH_ORDER.contains(&tracker)
+    }
+
+    /// The one someone uses, else the oldest.
+    async fn which_to_keep(pool: &SqlitePool, a: String, b: String) -> CoreResult<(String, String)> {
+        let used = (ContentRepository::has_user_data(pool, &a).await?, ContentRepository::has_user_data(pool, &b).await?);
+        let keep_a = match used {
+            (true, false) => true,
+            (false, true) => false,
+            _ => {
+                let created = |c: Option<Content>| c.map(|c| c.created_at);
+                created(ContentRepository::get_content_by_cid(pool, &a).await?)
+                    <= created(ContentRepository::get_content_by_cid(pool, &b).await?)
+            }
+        };
+        Ok(if keep_a { (a, b) } else { (b, a) })
+    }
+
     /// The entry for a tracker's title: the existing one if any of its ids is already known, else a new one.
     /// `wait` limits how long the ID databases can hold it up; what they know is added later when
     /// the title is opened.
@@ -43,7 +142,14 @@ impl EnrichmentService {
     ) -> CoreResult<FullContent> {
         let pool = &state.pool;
         let own = Self::own_ids(media, tracker, id);
-        if let Some(cid) = Self::find_known(pool, media, tracker, id).await? {
+        let known = {
+            let _identity = IDENTITY.lock().await;
+            match Self::find_known(pool, media, tracker, id).await? {
+                Some(cid) => Some(Self::link(pool, &cid, &own).await?),
+                None => None,
+            }
+        };
+        if let Some(cid) = known {
             return Self::load(pool, &cid).await;
         }
 
@@ -59,16 +165,7 @@ impl EnrichmentService {
             HashMap::new()
         });
         let cross_ids = Self::prefer_own_ids(cross_ids, own, tracker, id);
-
-        if let Some(cid) = Self::find_owner(pool, &cross_ids, c_type).await? {
-            debug!(cid = %cid, tracker = %tracker, id = %id, "Cross IDs belong to an existing entry, linking");
-            Self::save_ids(pool, &cid, &cross_ids).await;
-            return Self::load(pool, &cid).await;
-        }
-
-        let cid = ImportService::import_media(pool, tracker, media).await?;
-        debug!(cid = %cid, count = cross_ids.len(), mappings = ?cross_ids, "Persisting mappings");
-        Self::save_ids(pool, &cid, &cross_ids).await;
+        let cid = Self::place(pool, media, tracker, id, &cross_ids).await?;
         Self::load(pool, &cid).await
     }
 
@@ -78,7 +175,7 @@ impl EnrichmentService {
     }
 
     /// The entry of a tracker's title, going only by what the tracker itself says and what's saved.
-    pub async fn find_known(
+    async fn find_known(
         pool: &SqlitePool,
         media: &TrackerMedia,
         tracker: &str,
@@ -92,11 +189,11 @@ impl EnrichmentService {
         let mut ids = own.clone();
         if media.content_type == ContentType::Anime {
             if let Some(row) = AnimeIdIndex::loaded().and_then(|index| index.lookup(tracker, id)) {
-                let row = Self::normalize_prefixed_ids(row, "anime");
+                let row = Self::clean_ids(row, &ContentType::Anime);
                 ids = Self::prefer_own_ids(row, own.clone(), tracker, id);
             }
         }
-        let Some(cid) = Self::find_owner(pool, &ids, &media.content_type).await? else { return Ok(None) };
+        let Some(cid) = Self::find_owners(pool, &ids, &media.content_type).await?.into_iter().next() else { return Ok(None) };
 
         debug!(cid = %cid, tracker = %tracker, id = %id, "Found existing entry via cross-ID, linking");
         // The tracker's own record names this entry, so its ID beats one an ID database gave it.
@@ -119,26 +216,14 @@ impl EnrichmentService {
 
     /// What the tracker's own record says about a title, its own id included.
     pub fn own_ids(media: &TrackerMedia, tracker: &str, id: &str) -> HashMap<String, String> {
-        let mut own: HashMap<String, String> = Self::normalize_prefixed_ids(
-            media.cross_ids.clone(), Self::id_prefix(&media.content_type),
-        )
-            .into_iter()
-            .filter(|(k, v)| (k == "simkl" || MATCH_ORDER.contains(&k.as_str())) && !v.is_empty())
-            .collect();
-        own.insert(tracker.to_string(), id.to_string());
-        own
+        let mut ids = media.cross_ids.clone();
+        ids.retain(|k, _| k == "simkl" || MATCH_ORDER.contains(&k.as_str()));
+        ids.insert(tracker.to_string(), id.to_string());
+        Self::clean_ids(ids, &media.content_type)
     }
 
-    /// The first entry that has one of these ids and doesn't contradict the others.
-    pub async fn find_owner(
-        pool: &SqlitePool,
-        ids: &HashMap<String, String>,
-        c_type: &ContentType,
-    ) -> CoreResult<Option<String>> {
-        Ok(Self::find_owners(pool, ids, c_type).await?.into_iter().next())
-    }
-
-    pub async fn find_owners(
+    /// The entries that have one of these ids and don't contradict the others.
+    async fn find_owners(
         pool: &SqlitePool,
         ids: &HashMap<String, String>,
         c_type: &ContentType,
@@ -205,7 +290,8 @@ impl EnrichmentService {
             "anilist" => format!("anilist/{id}"),
             "kitsu" => format!("kitsu/{id}"),
             "animeplanet" | "anime-planet" => format!("anime-planet/{id}"),
-            "mangaupdates" | "manga-updates" => format!("manga-updates/{id}"),
+            // Always 7 characters there.
+            "mangaupdates" | "manga-updates" => format!("manga-updates/{id:0>7}"),
             "mal" | "myanimelist" | "my-anime-list" | "shikimori" => format!("my-anime-list/{id}"),
             _ => return Err(CoreError::Internal("error.enrichment.unsupported_tracker".into())),
         };
@@ -214,10 +300,13 @@ impl EnrichmentService {
 
     async fn fetch_cross_ids_json(state: &Arc<AppState>, url: &str) -> CoreResult<serde_json::Value> {
         let resp = state.http_client.get(url).send().await
-            .map_err(|e| core_err!(Network, "error.system.network", e))?
-            .error_for_status()
             .map_err(|e| core_err!(Network, "error.system.network", e))?;
-        resp.json().await
+        if resp.status() == reqwest::StatusCode::NOT_FOUND {
+            return Ok(serde_json::Value::Null);
+        }
+        resp.error_for_status()
+            .map_err(|e| core_err!(Network, "error.system.network", e))?
+            .json().await
             .map_err(|e| core_err!(Parse, "error.system.parse", e))
     }
 
@@ -235,7 +324,7 @@ impl EnrichmentService {
                 Err(_) => HashMap::new(),
             },
         };
-        Ok(Self::normalize_prefixed_ids(ids, Self::id_prefix(c_type)))
+        Ok(Self::clean_ids(ids, c_type))
     }
 
     async fn lookup_anime_ids(state: &Arc<AppState>, tracker: &str, id: &str) -> CoreResult<HashMap<String, String>> {
@@ -270,8 +359,10 @@ impl EnrichmentService {
             let (Some(id), Some(provider)) = (id_on(tracker), state.tracker_registry.get(tracker)) else { continue };
             match provider.get_by_id(id).await {
                 Ok(Some(media)) => {
-                    let ids = Self::own_ids(&media, tracker, id);
-                    if ids.len() > 1 {
+                    // MangaBaka joins its own copies: the record can have another id by now.
+                    let current = if media.tracker_id.is_empty() { id } else { &media.tracker_id };
+                    let ids = Self::own_ids(&media, tracker, current);
+                    if ids.len() > 1 || current != id {
                         return Ok(ids);
                     }
                 }
@@ -329,6 +420,10 @@ impl EnrichmentService {
                 tokio::time::sleep(std::time::Duration::from_secs(10 * (attempt + 1))).await;
                 continue;
             }
+            // It doesn't have the title, which is an answer too.
+            if resp.status() == reqwest::StatusCode::NOT_FOUND {
+                return Ok(serde_json::Value::Null);
+            }
 
             return resp
                 .error_for_status()
@@ -340,22 +435,50 @@ impl EnrichmentService {
     }
 
     /// These number anime and manga separately, so their ids carry the kind: "anime:123".
-    pub const PREFIXED_TRACKERS: &'static [&'static str] = &["mal", "kitsu", "shikimori"];
+    const PREFIXED_TRACKERS: &'static [&'static str] = &["mal", "kitsu", "shikimori"];
 
-    pub fn normalize_prefixed_ids(cross_ids: HashMap<String, String>, prefix: &str) -> HashMap<String, String> {
-        cross_ids.into_iter()
-            .map(|(k, v)| {
-                if Self::PREFIXED_TRACKERS.contains(&k.as_str()) && !v.contains(':') {
-                    let prefixed = format!("{prefix}:{v}");
-                    (k, prefixed)
-                } else {
-                    (k, v)
-                }
-            })
-            .collect()
+    /// A tracker's id as the app saves it. Each source writes them its own way, and one written
+    /// differently is another title for the app. `None` if it's not a usable id.
+    pub fn clean_id(tracker: &str, id: &str, c_type: &ContentType) -> Option<String> {
+        let id = id.trim();
+        let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+        match tracker {
+            t if Self::PREFIXED_TRACKERS.contains(&t) => {
+                let number = id.split_once(':').map_or(id, |(_, n)| n).trim_start_matches('0');
+                digits(number).then(|| format!("{}:{number}", Self::id_prefix(c_type)))
+            }
+            // Base 36. Kitsu still has the numbers from before 2022, which aren't the same ids.
+            "mangaupdates" => {
+                let id = id.to_ascii_lowercase();
+                let old = id.len() < 7 && digits(&id);
+                let id = id.trim_start_matches('0');
+                (!old && !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric())).then(|| id.to_string())
+            }
+            "anilist" | "mangabaka" | "anidb" | "simkl" => {
+                let number = id.trim_start_matches('0');
+                digits(number).then(|| number.to_string())
+            }
+            _ => (!id.is_empty()).then(|| id.to_string()),
+        }
     }
 
-    pub fn id_prefix(c_type: &ContentType) -> &'static str {
+    /// Ids as the app saves them. Shikimori numbers its titles like MAL, so one gives the other.
+    pub fn clean_ids(ids: HashMap<String, String>, c_type: &ContentType) -> HashMap<String, String> {
+        let mut out: HashMap<String, String> = ids.into_iter()
+            .filter_map(|(tracker, id)| {
+                let id = Self::clean_id(&tracker, &id, c_type)?;
+                Some((tracker, id))
+            })
+            .collect();
+        for (from, to) in [("mal", "shikimori"), ("shikimori", "mal")] {
+            if let (Some(id), false) = (out.get(from).cloned(), out.contains_key(to)) {
+                out.insert(to.to_string(), id);
+            }
+        }
+        out
+    }
+
+    fn id_prefix(c_type: &ContentType) -> &'static str {
         match c_type {
             ContentType::Anime => "anime",
             ContentType::Manga | ContentType::Novel => "manga",

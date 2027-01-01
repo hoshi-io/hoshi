@@ -256,6 +256,48 @@ impl TrackerRepository {
         Ok(())
     }
 
+    /// Changes which of a title's ids on a tracker is the entry's. The one it had still leads to it.
+    pub async fn follow_id(pool: &SqlitePool, cid: &str, tracker_name: &str, tracker_id: &str) -> CoreResult<()> {
+        let Some(old) = Self::find_tracker_id_by_cid(pool, cid, tracker_name).await? else { return Ok(()) };
+        if old == tracker_id {
+            return Ok(());
+        }
+        let mut tx = pool.begin().await?;
+        sqlx::query("UPDATE tracker_mappings SET tracker_id = ?, tracker_url = NULL, updated_at = ? WHERE cid = ? AND tracker_name = ?")
+            .bind(tracker_id)
+            .bind(Utc::now().timestamp())
+            .bind(cid)
+            .bind(tracker_name)
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("DELETE FROM merged_tracker_ids WHERE tracker_name = ? AND tracker_id = ?")
+            .bind(tracker_name)
+            .bind(tracker_id)
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("INSERT OR REPLACE INTO merged_tracker_ids (tracker_name, tracker_id, cid) VALUES (?, ?, ?)")
+            .bind(tracker_name)
+            .bind(&old)
+            .bind(cid)
+            .execute(&mut *tx)
+            .await?;
+        Self::forget_sources_conn(&mut tx, cid, tracker_name).await?;
+        tx.commit().await?;
+        Ok(())
+    }
+
+    /// What the tracker last had for the entry, when it was for another id.
+    async fn forget_sources_conn(conn: &mut SqliteConnection, cid: &str, tracker_name: &str) -> CoreResult<()> {
+        sqlx::query(
+            "DELETE FROM ListEntrySource WHERE tracker = ? AND entry_id IN (SELECT id FROM ListEntry WHERE cid = ?)",
+        )
+            .bind(tracker_name)
+            .bind(cid)
+            .execute(&mut *conn)
+            .await?;
+        Ok(())
+    }
+
     /// The user says this is the entry's id, so whatever it had before was wrong.
     /// Fails if another entry already holds the ID.
     pub async fn choose_mapping(pool: &SqlitePool, cid: &str, tracker_name: &str, tracker_id: &str) -> CoreResult<()> {
@@ -311,14 +353,7 @@ impl TrackerRepository {
             .execute(&mut *conn)
             .await?
             .rows_affected();
-        // What the tracker last had was for the removed id.
-        sqlx::query(
-            "DELETE FROM ListEntrySource WHERE tracker = ? AND entry_id IN (SELECT id FROM ListEntry WHERE cid = ?)",
-        )
-            .bind(tracker_name)
-            .bind(cid)
-            .execute(&mut *conn)
-            .await?;
+        Self::forget_sources_conn(conn, cid, tracker_name).await?;
         Ok(removed > 0)
     }
 

@@ -226,6 +226,11 @@ impl TitleKey {
         Self { words, numbers, last_season, year, raw }
     }
 
+    /// The same for titles that only differ in how they're written.
+    pub fn name(&self) -> String {
+        format!("{} {:?} {}", self.words, self.numbers, self.last_season)
+    }
+
     fn same_part(&self, other: &Self) -> bool {
         self.numbers == other.numbers && self.last_season == other.last_season
     }

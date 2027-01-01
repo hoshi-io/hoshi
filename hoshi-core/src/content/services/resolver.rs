@@ -13,6 +13,7 @@ use crate::content::repositories::extension::ExtensionRepository;
 use crate::content::services::backfill::BackfillService;
 use crate::content::services::enrichment::EnrichmentService;
 use crate::content::services::extensions::ExtensionService;
+use crate::content::types::parse_content_type;
 use crate::content::utils::{generate_cid, split_year_suffix, year_of, PageTitle, TitleKey, TitleScore, TITLE_MATCH};
 use crate::error::{CoreError, CoreResult};
 use crate::extensions::types::ExtensionMetadata;
@@ -116,7 +117,7 @@ impl ContentResolverService {
         let existing = ExtensionRepository::get_extension_id_and_type(&state.pool, cid, ext_name).await?;
 
         if let Some((type_str, id)) = existing {
-            let ct = Self::parse_content_type(&type_str);
+            let ct = parse_content_type(&type_str);
 
             let has_meta = ExtensionRepository::has_metadata(&state.pool, cid, ext_name).await?;
             if !has_meta {
@@ -376,6 +377,30 @@ impl ContentResolverService {
         CacheRepository::delete(&state.pool, &key).await?;
         let PageMatch::Entry(other) = found else { return Ok(None) };
         info!(cid = %cid, into = %other, "Entry without trackers matched, merging");
+        ContentRepository::merge(&state.pool, &other, cid).await?;
+        Ok(Some(other))
+    }
+
+    /// For an entry made from a page no tracker had: the saved title it is, if one with the same
+    /// name and year came later. Returns the entry it was merged into.
+    pub(crate) async fn join_saved(state: &Arc<AppState>, full: &FullContent) -> CoreResult<Option<String>> {
+        let cid = full.content.cid.as_str();
+        let ([page], Some(meta)) = (&full.extension_sources[..], full.metadata.first()) else { return Ok(None) };
+        let ext = &page.extension_name;
+        let Some(year) = year_of(meta.release_date.as_deref()) else { return Ok(None) };
+        if !state.extension_manager.has(ext) || state.extension_manager.skip_default_processing(ext) {
+            return Ok(None);
+        }
+        let title = PageTitle::new(&meta.title, Some(year.into()));
+        let found = ContentRepository::find_by_title(&state.pool, &title, &full.content.content_type, Some(cid), |_| 1.0).await?;
+        let Some(other) = found else { return Ok(None) };
+        let same = ContentRepository::get_full_content(&state.pool, &other).await?.is_some_and(|o| {
+            !o.tracker_mappings.is_empty() && o.metadata.iter().any(|m| year_of(m.release_date.as_deref()) == Some(year))
+        });
+        if !same {
+            return Ok(None);
+        }
+        info!(cid = %cid, into = %other, "Entry without trackers is a saved title, merging");
         ContentRepository::merge(&state.pool, &other, cid).await?;
         Ok(Some(other))
     }
@@ -641,8 +666,4 @@ impl ContentResolverService {
             })
     }
 
-    fn parse_content_type(s: &str) -> ContentType {
-        serde_json::from_str::<ContentType>(&format!("\"{}\"", s))
-            .unwrap_or(ContentType::Anime)
-    }
 }

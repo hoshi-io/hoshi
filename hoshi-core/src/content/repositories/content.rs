@@ -265,7 +265,7 @@ impl ContentRepository {
         Ok(best.filter(|_| !tied).map(|(_, cid)| cid))
     }
 
-    fn title_keys(title: String, alt_titles: &str, title_i18n: &str) -> Vec<TitleKey> {
+    pub(crate) fn title_keys(title: String, alt_titles: &str, title_i18n: &str) -> Vec<TitleKey> {
         let alt: Vec<String> = serde_json::from_str(alt_titles).unwrap_or_default();
         let i18n: HashMap<String, String> = serde_json::from_str(title_i18n).unwrap_or_default();
         std::iter::once(title).chain(alt).chain(i18n.into_values())

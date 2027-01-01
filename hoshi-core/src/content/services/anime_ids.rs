@@ -128,6 +128,11 @@ impl AnimeIdIndex {
     }
 
     pub fn lookup(&self, tracker: &str, id: &str) -> Option<HashMap<String, String>> {
+        self.ids(self.row(tracker, id)?)
+    }
+
+    /// The title an id is of.
+    pub fn row(&self, tracker: &str, id: &str) -> Option<usize> {
         let tracker = match tracker.to_lowercase().as_str() {
             "mal" | "myanimelist" | "shikimori" => "mal",
             "anilist" => "anilist",
@@ -142,8 +147,12 @@ impl AnimeIdIndex {
             id
         };
 
-        let row = *self.by_key.get(&format!("{tracker}:{id}"))?;
-        let (start, end) = self.lines[row];
+        self.by_key.get(&format!("{tracker}:{id}")).copied()
+    }
+
+    /// Every id of a title.
+    pub fn ids(&self, row: usize) -> Option<HashMap<String, String>> {
+        let &(start, end) = self.lines.get(row)?;
         let fields: Vec<&str> = self.text[start..end].split('\t').collect();
 
         let mut out = HashMap::new();

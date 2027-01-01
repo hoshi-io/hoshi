@@ -6,7 +6,7 @@ use serde::Serialize;
 use serde_json::Value;
 use tokio::sync::{broadcast, Mutex};
 use tokio::task::JoinHandle;
-use tracing::{debug, info, warn};
+use tracing::{debug, warn};
 
 use crate::config::repository::ConfigRepository;
 use crate::content::models::{ContentType, FullContent, Status};
@@ -20,6 +20,7 @@ use crate::content::services::resolver::ContentResolverService;
 use crate::error::{CoreError, CoreResult};
 use crate::state::AppState;
 use crate::tracker::provider::TrackerMedia;
+use crate::tracker::repository::TrackerRepository;
 
 /// Opening the same title again this soon doesn't check it again.
 const RECHECK_AFTER: Duration = Duration::from_secs(60);
@@ -29,7 +30,7 @@ static CHECKED: LazyLock<DashMap<String, Arc<Mutex<Option<Instant>>>>> = LazyLoc
 
 fn updates() -> &'static broadcast::Sender<ContentUpdate> {
     static C: OnceLock<broadcast::Sender<ContentUpdate>> = OnceLock::new();
-    C.get_or_init(|| broadcast::channel(32).0)
+    C.get_or_init(|| broadcast::channel(256).0)
 }
 
 /// An opened entry got new data: whoever shows it should load it again.
@@ -48,6 +49,11 @@ pub struct BackfillService;
 impl BackfillService {
     pub fn subscribe() -> broadcast::Receiver<ContentUpdate> {
         updates().subscribe()
+    }
+
+    /// Tells whoever shows the entry to load it again.
+    pub(crate) fn announce(cid: &str, merged_into: Option<&str>) {
+        let _ = updates().send(ContentUpdate { cid: cid.to_string(), merged_into: merged_into.map(Into::into) });
     }
 
     pub fn spawn(state: &Arc<AppState>, cid: &str) -> JoinHandle<()> {
@@ -75,7 +81,7 @@ impl BackfillService {
         let mut full = ContentResolverService::load_full_content(state, cid).await?;
         let before = Self::visible(&full);
 
-        let merged = match Self::merge_duplicate(state, &full).await {
+        let merged = match Self::complete_ids(state, &full).await {
             Ok(merged) => merged,
             Err(e) => {
                 warn!(cid = %cid, error = ?e, "Cross-ID backfill failed");
@@ -96,7 +102,7 @@ impl BackfillService {
 
         let full = ContentResolverService::load_full_content(state, &full.content.cid).await?;
         if merged.is_some() || chinese_titles || Self::visible(&full) != before {
-            let _ = updates().send(ContentUpdate { cid: cid.to_string(), merged_into: merged });
+            Self::announce(&full.content.cid, None);
         }
         Ok(())
     }
@@ -201,22 +207,36 @@ impl BackfillService {
         ChineseTitleService::is_loaded()
     }
 
-    /// Adds the ids the entry is missing. If they show it's a copy of another entry, it's merged
-    /// into that one, whose cid is returned.
-    async fn merge_duplicate(state: &Arc<AppState>, full: &FullContent) -> CoreResult<Option<String>> {
-        let pool = &state.pool;
-        let content = &full.content;
+    /// Whether there's something to find out about which title an entry is.
+    pub(crate) async fn can_complete(state: &AppState, full: &FullContent) -> bool {
         if full.tracker_mappings.is_empty() {
-            return ContentResolverService::retry_match(state, full).await;
+            return true;
         }
-
-        let expected = match content.content_type {
+        let expected = match full.content.content_type {
             ContentType::Anime => &["anilist", "mal", "kitsu", "simkl"][..],
             ContentType::Manga | ContentType::Novel => &["anilist", "mal"][..],
         };
         let known = |tracker: &str| full.tracker_mappings.iter().any(|m| m.tracker_name == tracker);
-        if expected.iter().all(|t| known(t)) || !Lookups::is_due(pool, "ids", &content.cid).await {
+        !expected.iter().all(|t| known(t)) && Lookups::is_due(&state.pool, "ids", &full.content.cid).await
+    }
+
+    /// Adds the ids the entry is missing. If they show it's a copy of another entry they're
+    /// joined, and the cid of the other is returned if that's the one left.
+    pub(crate) async fn complete_ids(state: &Arc<AppState>, full: &FullContent) -> CoreResult<Option<String>> {
+        let pool = &state.pool;
+        let content = &full.content;
+        if !Self::can_complete(state, full).await {
             return Ok(None);
+        }
+        if full.tracker_mappings.is_empty() {
+            let other = match ContentResolverService::retry_match(state, full).await? {
+                Some(other) => Some(other),
+                None => ContentResolverService::join_saved(state, full).await?,
+            };
+            if let Some(other) = &other {
+                Self::announce(&content.cid, Some(other));
+            }
+            return Ok(other);
         }
 
         let found = match EnrichmentService::find_ids(state, &content.content_type, &full.tracker_mappings).await {
@@ -229,35 +249,17 @@ impl BackfillService {
         // A new title can take a while to get into the ID databases.
         let status = full.metadata.iter().find_map(|m| m.status.as_ref());
         Lookups::done(pool, "ids", &content.cid, Self::refresh_every(status)).await;
-
-        // ID databases sometimes file an ID under the wrong season: if this row contradicts
-        // what the entry already has, it describes another entry.
-        let contradicts = full.tracker_mappings.iter().any(|m| {
-            matches!(m.tracker_name.as_str(), "anilist" | "mal")
-                && found.get(&m.tracker_name).is_some_and(|id| id != &m.tracker_id)
-        });
-        if found.is_empty() || contradicts {
-            debug!(cid = %content.cid, ?found, contradicts, "No cross IDs for this entry");
+        if found.is_empty() {
             return Ok(None);
         }
 
-        let mut ids = found;
-        ids.extend(full.tracker_mappings.iter().map(|m| (m.tracker_name.clone(), m.tracker_id.clone())));
-        let other = EnrichmentService::find_owners(pool, &ids, &content.content_type).await?
-            .into_iter()
-            .find(|owner| owner != &content.cid);
-        if let Some(other) = other {
-            let same_type = ContentRepository::get_content_by_cid(pool, &other).await?
-                .is_some_and(|o| o.content_type == content.content_type);
-            if same_type {
-                info!(cid = %content.cid, into = %other, "Duplicate content found by cross-ID, merging");
-                ContentRepository::merge(pool, &other, &content.cid).await?;
-                EnrichmentService::save_ids(pool, &other, &ids).await;
-                return Ok(Some(other));
+        let left = EnrichmentService::adopt(pool, &content.cid, &found).await?;
+        // MangaBaka joins its own copies: the id it has for the title now is the one to use.
+        if let Some(id) = found.get("mangabaka") {
+            if TrackerRepository::find_cid_by_tracker(pool, "mangabaka", id).await?.as_ref() == Some(&left) {
+                TrackerRepository::follow_id(pool, &left, "mangabaka", id).await?;
             }
         }
-
-        EnrichmentService::save_ids(pool, &content.cid, &ids).await;
-        Ok(None)
+        Ok((left != content.cid).then_some(left))
     }
 }

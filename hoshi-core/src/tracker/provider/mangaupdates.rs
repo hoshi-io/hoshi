@@ -669,16 +669,21 @@ struct MuSearchHit {
     record: MuSeries,
 }
 
+/// Some titles have `null` where the others have a list, which used to fail the whole search.
+fn or_empty<'de, D: serde::Deserializer<'de>, T: Default + Deserialize<'de>>(d: D) -> Result<T, D::Error> {
+    Ok(Option::deserialize(d)?.unwrap_or_default())
+}
+
 #[derive(Debug, Deserialize)]
 struct MuSeries {
     // The list endpoints' embedded series doesn't always match the spec; never fail on it.
     #[serde(default, alias = "id")]
     series_id: i64,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_empty")]
     title: String,
     #[serde(default)]
     url: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_empty")]
     associated: Vec<MuAssociated>,
     #[serde(default)]
     description: Option<String>,
@@ -690,9 +695,9 @@ struct MuSeries {
     year: Option<String>,
     #[serde(default)]
     bayesian_rating: Option<f64>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_empty")]
     genres: Vec<MuGenre>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_empty")]
     categories: Vec<MuCategory>,
     #[serde(default)]
     latest_chapter: Option<i64>,
@@ -700,9 +705,9 @@ struct MuSeries {
     status: Option<String>,
     #[serde(default)]
     completed: Option<bool>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_empty")]
     related_series: Vec<MuRelated>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_empty")]
     authors: Vec<MuAuthor>,
 }
 

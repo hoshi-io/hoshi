@@ -35,8 +35,9 @@ export class ContentDetailState {
 
     /** Bumped per load so a slower, older response can't overwrite a newer page. */
     private loadToken = 0;
-    /** Updates that came before the entry they're about finished loading. */
+    /** Updates that came while the entry was loading. */
     private early: ContentUpdate[] = [];
+    private refreshing = false;
 
     constructor() {
         $effect(() => {
@@ -58,7 +59,7 @@ export class ContentDetailState {
     }
 
     private onUpdated(update: ContentUpdate) {
-        if (this.isLoading) {
+        if (this.isLoading || this.refreshing) {
             this.early.push(update);
         } else if (update.cid === this.fullContent?.content.cid) {
             if (update.mergedInto) historyStore.remove(update.cid);
@@ -69,12 +70,22 @@ export class ContentDetailState {
     /** Loads the entry again without hiding it. */
     async refresh(cid = this.cid) {
         const token = this.loadToken;
+        this.refreshing = true;
         try {
             const res = await contentApi.get_by_cid(cid);
             if (token === this.loadToken) this.handleResponse(res);
         } catch (e) {
             console.warn("Couldn't refresh the entry:", e);
         }
+        if (token === this.loadToken) this.onLoaded();
+    }
+
+    private onLoaded() {
+        this.refreshing = false;
+        const updates = this.early.splice(0);
+        // One reload is enough for several of the same entry.
+        updates.filter((u, i) => updates.findIndex(o => o.cid === u.cid && o.mergedInto === u.mergedInto) === i)
+            .forEach((update) => this.onUpdated(update));
     }
 
     async loadContentByCid(cid: string) {
@@ -99,7 +110,7 @@ export class ContentDetailState {
             if (token !== this.loadToken) return;
             this.handleResponse(res);
             this.isLoading = false;
-            this.early.splice(0).forEach((update) => this.onUpdated(update));
+            this.onLoaded();
         } catch (e) {
             if (token === this.loadToken) this.handleError(e);
         } finally {

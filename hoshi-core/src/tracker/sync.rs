@@ -168,12 +168,7 @@ impl StartupSyncService {
 
         let score_format = Self::refresh_score_format(state, &provider, &integration).await;
 
-        let pull = Pull {
-            user_id: integration.user_id,
-            tracker: &integration.tracker_name,
-            score_format: score_format.as_deref(),
-            fetched_at: chrono::Utc::now().timestamp(),
-        };
+        let fetched_at = chrono::Utc::now().timestamp();
         let entries = match provider.get_user_list(
             &integration.access_token,
             &integration.tracker_user_id,
@@ -186,6 +181,13 @@ impl StartupSyncService {
             }
         };
 
+        let pull = Pull {
+            user_id: integration.user_id,
+            tracker: &integration.tracker_name,
+            score_format: score_format.as_deref(),
+            fetched_at,
+            listed: entries.iter().map(|e| e.tracker_media_id.clone()).collect(),
+        };
         let total = entries.len() as i64;
         let first_sync = integration.last_synced_at.is_none();
         let mut changed = 0usize;
