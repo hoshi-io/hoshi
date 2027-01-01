@@ -1731,6 +1731,7 @@
       "item_number_not_found": "Không tìm thấy số thứ tự của mục.",
       "link_failed": "Không thể liên kết nội dung.",
       "mapping_not_found": "Không tìm thấy bản đồ liên kết (mapping).",
+      "mapping_taken": "Một tựa khác đã dùng ID này. Nếu là cùng một tựa, hãy gộp chúng lại.",
       "last_source": "Mục này chỉ tải từ tiện ích này nên không thể gỡ liên kết.",
       "extension_metadata_failed": "Tiện ích không thể tải thông tin của tựa này.",
       "extension_no_match": "Mục của tiện ích không khớp với tựa này.",

@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use chrono::Utc;
-use sqlx::SqlitePool;
+use sqlx::{SqliteConnection, SqlitePool};
 
 use crate::content::repositories::{placeholders, IN_CHUNK};
 
@@ -193,25 +193,42 @@ impl TrackerRepository {
         Ok(())
     }
 
-    pub async fn add_mapping(pool: &SqlitePool, mapping: &TrackerMapping) -> CoreResult<()> {
+    /// Saves an id found automatically. Does nothing (false) if the entry already has one for this
+    /// tracker, another entry owns the id, or the user removed it from this one.
+    pub async fn add_mapping(pool: &SqlitePool, cid: &str, tracker_name: &str, tracker_id: &str) -> CoreResult<bool> {
         let now = Utc::now().timestamp();
-
-        sqlx::query(
+        let result = sqlx::query(
             r#"
             INSERT OR IGNORE INTO tracker_mappings
                 (cid, tracker_name, tracker_id, tracker_url, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?)
+            SELECT ?1, ?2, ?3, NULL, ?4, ?4
+            WHERE NOT EXISTS (SELECT 1 FROM removed_tracker_ids WHERE cid = ?1 AND tracker_name = ?2 AND tracker_id = ?3)
+              AND NOT EXISTS (SELECT 1 FROM merged_tracker_ids WHERE cid <> ?1 AND tracker_name = ?2 AND tracker_id = ?3)
             "#,
         )
-            .bind(&mapping.cid)
-            .bind(&mapping.tracker_name)
-            .bind(&mapping.tracker_id)
-            .bind(&mapping.tracker_url)
-            .bind(mapping.created_at)
+            .bind(cid)
+            .bind(tracker_name)
+            .bind(tracker_id)
             .bind(now)
             .execute(pool)
             .await?;
+        Ok(result.rows_affected() > 0)
+    }
 
+    /// Another id of a title that already has one on this tracker. Not if it's any entry's own id.
+    pub async fn add_other_id(pool: &SqlitePool, cid: &str, tracker_name: &str, tracker_id: &str) -> CoreResult<()> {
+        if Self::find_cid_by_tracker(pool, tracker_name, tracker_id).await?.is_some()
+            || Self::was_removed(pool, cid, tracker_name, tracker_id).await?
+            || Self::find_tracker_id_by_cid(pool, cid, tracker_name).await?.is_none()
+        {
+            return Ok(());
+        }
+        sqlx::query("INSERT OR IGNORE INTO merged_tracker_ids (tracker_name, tracker_id, cid) VALUES (?, ?, ?)")
+            .bind(tracker_name)
+            .bind(tracker_id)
+            .bind(cid)
+            .execute(pool)
+            .await?;
         Ok(())
     }
 
@@ -239,20 +256,82 @@ impl TrackerRepository {
         Ok(())
     }
 
-    pub async fn delete_mapping(
-        pool: &SqlitePool,
-        cid: &str,
-        tracker_name: &str,
-    ) -> CoreResult<usize> {
-        let result = sqlx::query(
-            "DELETE FROM tracker_mappings WHERE cid = ? AND tracker_name = ?",
+    /// The user says this is the entry's id, so whatever it had before was wrong.
+    /// Fails if another entry already holds the ID.
+    pub async fn choose_mapping(pool: &SqlitePool, cid: &str, tracker_name: &str, tracker_id: &str) -> CoreResult<()> {
+        let now = Utc::now().timestamp();
+        let mut tx = pool.begin().await?;
+        Self::remove_mapping_conn(&mut tx, cid, tracker_name).await?;
+        sqlx::query("DELETE FROM removed_tracker_ids WHERE cid = ? AND tracker_name = ? AND tracker_id = ?")
+            .bind(cid)
+            .bind(tracker_name)
+            .bind(tracker_id)
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("DELETE FROM merged_tracker_ids WHERE tracker_name = ? AND tracker_id = ?")
+            .bind(tracker_name)
+            .bind(tracker_id)
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query(
+            "INSERT INTO tracker_mappings (cid, tracker_name, tracker_id, tracker_url, created_at, updated_at)
+             VALUES (?, ?, ?, NULL, ?, ?)",
         )
             .bind(cid)
             .bind(tracker_name)
-            .execute(pool)
+            .bind(tracker_id)
+            .bind(now)
+            .bind(now)
+            .execute(&mut *tx)
             .await?;
+        tx.commit().await?;
+        Ok(())
+    }
 
-        Ok(result.rows_affected() as usize)
+    pub async fn remove_mapping(pool: &SqlitePool, cid: &str, tracker_name: &str) -> CoreResult<bool> {
+        let mut tx = pool.begin().await?;
+        let removed = Self::remove_mapping_conn(&mut tx, cid, tracker_name).await?;
+        tx.commit().await?;
+        Ok(removed)
+    }
+
+    /// Removes a wrong id and remembers it, or the next lookup would add it back.
+    async fn remove_mapping_conn(conn: &mut SqliteConnection, cid: &str, tracker_name: &str) -> CoreResult<bool> {
+        sqlx::query(
+            "INSERT OR IGNORE INTO removed_tracker_ids (cid, tracker_name, tracker_id)
+             SELECT cid, tracker_name, tracker_id FROM tracker_mappings WHERE cid = ? AND tracker_name = ?",
+        )
+            .bind(cid)
+            .bind(tracker_name)
+            .execute(&mut *conn)
+            .await?;
+        let removed = sqlx::query("DELETE FROM tracker_mappings WHERE cid = ? AND tracker_name = ?")
+            .bind(cid)
+            .bind(tracker_name)
+            .execute(&mut *conn)
+            .await?
+            .rows_affected();
+        // What the tracker last had was for the removed id.
+        sqlx::query(
+            "DELETE FROM ListEntrySource WHERE tracker = ? AND entry_id IN (SELECT id FROM ListEntry WHERE cid = ?)",
+        )
+            .bind(tracker_name)
+            .bind(cid)
+            .execute(&mut *conn)
+            .await?;
+        Ok(removed > 0)
+    }
+
+    pub async fn was_removed(pool: &SqlitePool, cid: &str, tracker_name: &str, tracker_id: &str) -> CoreResult<bool> {
+        let row: Option<(i64,)> = sqlx::query_as(
+            "SELECT 1 FROM removed_tracker_ids WHERE cid = ? AND tracker_name = ? AND tracker_id = ?",
+        )
+            .bind(cid)
+            .bind(tracker_name)
+            .bind(tracker_id)
+            .fetch_optional(pool)
+            .await?;
+        Ok(row.is_some())
     }
 
     pub async fn get_mappings_by_cid(
@@ -316,15 +395,18 @@ impl TrackerRepository {
     ) -> CoreResult<HashMap<String, String>> {
         let mut map = HashMap::new();
         for chunk in tracker_ids.chunks(IN_CHUNK) {
-            let sql = format!(
-                "SELECT tracker_id, cid FROM tracker_mappings WHERE tracker_name = ? AND tracker_id IN ({})",
-                placeholders(chunk.len()),
-            );
-            let mut q = sqlx::query_as::<_, (String, String)>(&sql).bind(tracker_name);
-            for id in chunk {
-                q = q.bind(*id);
+            // Merged ids first: the entry that has the id itself wins.
+            for table in ["merged_tracker_ids", "tracker_mappings"] {
+                let sql = format!(
+                    "SELECT tracker_id, cid FROM {table} WHERE tracker_name = ? AND tracker_id IN ({})",
+                    placeholders(chunk.len()),
+                );
+                let mut q = sqlx::query_as::<_, (String, String)>(&sql).bind(tracker_name);
+                for id in chunk {
+                    q = q.bind(*id);
+                }
+                map.extend(q.fetch_all(pool).await?);
             }
-            map.extend(q.fetch_all(pool).await?);
         }
         Ok(map)
     }
@@ -356,8 +438,12 @@ impl TrackerRepository {
     ) -> CoreResult<Option<String>> {
         let is_anime = matches!(content_type, crate::content::models::ContentType::Anime);
         let row: Option<(String,)> = sqlx::query_as(
-            "SELECT tm.cid FROM tracker_mappings tm JOIN content c ON c.cid = tm.cid \
-             WHERE tm.tracker_name = ? AND tm.tracker_id = ? AND (c.type = 'anime') = ?",
+            "SELECT tm.cid FROM (
+                 SELECT cid FROM tracker_mappings WHERE tracker_name = ?1 AND tracker_id = ?2
+                 UNION ALL
+                 SELECT cid FROM merged_tracker_ids WHERE tracker_name = ?1 AND tracker_id = ?2
+             ) tm JOIN content c ON c.cid = tm.cid
+             WHERE (c.type = 'anime') = ?3 LIMIT 1",
         )
             .bind(tracker_name)
             .bind(tracker_id)
@@ -374,7 +460,10 @@ impl TrackerRepository {
         tracker_id: &str,
     ) -> CoreResult<Option<String>> {
         let row: Option<(String,)> = sqlx::query_as(
-            "SELECT cid FROM tracker_mappings WHERE tracker_name = ? AND tracker_id = ?",
+            "SELECT cid FROM tracker_mappings WHERE tracker_name = ?1 AND tracker_id = ?2
+             UNION ALL
+             SELECT cid FROM merged_tracker_ids WHERE tracker_name = ?1 AND tracker_id = ?2
+             LIMIT 1",
         )
             .bind(tracker_name)
             .bind(tracker_id)

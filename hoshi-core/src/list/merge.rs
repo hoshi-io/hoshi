@@ -1,6 +1,6 @@
 use std::sync::Arc;
 use serde_json::{json, Value};
-use tracing::{info, warn};
+use tracing::{debug, info, warn};
 use crate::config::types::MergeStrategy;
 use crate::config::repository::ConfigRepository;
 use crate::content::models::ContentType;
@@ -404,6 +404,13 @@ impl MergeService {
                 full.content.cid
             }
         };
+
+        // Two titles of the tracker that are one here: only the one it's linked to is followed.
+        let linked = TrackerRepository::find_tracker_id_by_cid(&state.pool, &cid, tracker_name).await?;
+        if linked.is_some_and(|id| id != entry.tracker_media_id) {
+            debug!(cid = %cid, tracker = %tracker_name, id = %entry.tracker_media_id, "Merged into another title, skipping entry");
+            return Ok(MergeOutcome::Unchanged);
+        }
 
         // Edited or deleted here since the list was requested: what we got is older than that.
         if ListRepository::has_sync_job_since(&state.pool, user_id, &cid, tracker_name, pull.fetched_at).await? {

@@ -1,6 +1,7 @@
 use chrono::Utc;
 use sqlx::SqlitePool;
 
+use crate::content::repositories::content::ContentRepository;
 use crate::error::CoreResult;
 use crate::torrent::handle::magnet_key;
 use crate::torrent::types::TorrentChoice;
@@ -10,6 +11,7 @@ pub struct TorrentRepository;
 impl TorrentRepository {
     /// This episode's own choice, else the most recent pack used for the show on this source.
     pub async fn find(pool: &SqlitePool, user_id: i32, cid: &str, ext: &str, episode: u32) -> CoreResult<Option<TorrentChoice>> {
+        let cid = ContentRepository::current_cid(pool, cid).await?;
         let row = sqlx::query_as::<_, TorrentChoice>(
             "SELECT torrent_id, title, magnet, is_pack, episode = ? AS exact
              FROM torrent_choices
@@ -40,6 +42,7 @@ impl TorrentRepository {
         magnet: &str,
         is_pack: bool,
     ) -> CoreResult<()> {
+        let cid = ContentRepository::current_cid(pool, cid).await?;
         sqlx::query(
             "INSERT INTO torrent_choices (user_id, cid, extension_id, episode, torrent_id, title, magnet, info_hash, is_pack, updated_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)

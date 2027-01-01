@@ -1731,6 +1731,7 @@
       "item_number_not_found": "Nie znaleziono numeru elementu.",
       "link_failed": "Nie udało się powiązać zawartości.",
       "mapping_not_found": "Nie znaleziono powiązania.",
+      "mapping_taken": "Inny tytuł ma już ten identyfikator. Jeśli to ten sam, scal wpisy.",
       "last_source": "Ten wpis ładuje się tylko z tego rozszerzenia, więc nie można usunąć powiązania.",
       "extension_metadata_failed": "Rozszerzenie nie mogło wczytać szczegółów tego tytułu.",
       "extension_no_match": "Wpis rozszerzenia nie pasuje do tego tytułu.",

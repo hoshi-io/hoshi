@@ -13,7 +13,7 @@ use crate::content::services::aniskip::AniSkipService;
 use crate::content::services::resolver::ContentResolverService;
 use crate::downloads::DownloadService;
 use crate::error::{CoreError, CoreResult};
-use crate::extensions::types::{CachedContentItems, ContentItems, PlayContentResult};
+use crate::extensions::types::{CachedContentItems, ContentItems, ExtensionMetadata, PlayContentResult};
 use crate::state::AppState;
 
 /// How long a title with saved chapters waits for a fresh chapter list before using the saved one.
@@ -44,11 +44,25 @@ impl ExtensionService {
                 warn!(ext = %ext_name, error = ?e, "Failed to save extension page URL");
             }
         }
+        Self::store_extension_metadata(&state.pool, cid, ext_name, ext_id, &ext_meta).await;
+    }
 
+    /// Only for the page the entry loads from, not other pages of the same title.
+    pub async fn store_extension_metadata(
+        pool: &SqlitePool,
+        cid: &str,
+        ext_name: &str,
+        ext_id: &str,
+        ext_meta: &ExtensionMetadata,
+    ) {
+        match ExtensionRepository::get_extension_id_and_type(pool, cid, ext_name).await {
+            Ok(Some((_, main))) if main == ext_id => {}
+            _ => return,
+        }
         let now = chrono::Utc::now().timestamp();
-        let meta = ContentResolverService::ext_meta_to_metadata(cid, ext_name, ext_id, &ext_meta, now);
+        let meta = ContentResolverService::ext_meta_to_metadata(cid, ext_name, ext_id, ext_meta, now);
 
-        match ContentRepository::upsert_metadata(&state.pool, &meta).await {
+        match ContentRepository::upsert_metadata(pool, &meta).await {
             Ok(_) => info!(cid = %cid, source = %ext_name, "Extension metadata saved"),
             Err(e) => error!(cid = %cid, source = %ext_name, error = ?e, "Failed to upsert extension metadata"),
         }
@@ -134,6 +148,7 @@ impl ExtensionService {
         cid: &str,
         ext_name: &str,
     ) -> CoreResult<ContentItems> {
+        let cid = &ContentRepository::current_cid(&state.pool, cid).await?;
         // Titles with saved chapters must open without internet, once the cached list expired too.
         let Some(saved) = DownloadService::chapter_list(state, cid, ext_name).await else {
             return Self::fetch_content_items(state, cid, ext_name).await;
@@ -162,6 +177,7 @@ impl ExtensionService {
         cid: &str,
         ext_name: &str,
     ) -> CoreResult<ContentItems> {
+        let cid = &ContentRepository::current_cid(&state.pool, cid).await?;
         let cache_key = Self::items_cache_key(cid, ext_name);
 
         let cached: CachedContentItems = Self::cached_or(&state.pool, &cache_key, ext_name, "content_items", || async {
@@ -194,12 +210,15 @@ impl ExtensionService {
         server: Option<String>,
         category: Option<String>,
     ) -> CoreResult<PlayContentResult> {
+        let cid = &ContentRepository::current_cid(&state.pool, cid).await?;
         if let Some(saved) = DownloadService::open(state, cid, ext_name, number, item_id.as_deref()).await {
             debug!(cid = %cid, ext = %ext_name, number, "Opening the saved copy");
             return Ok(saved);
         }
 
         let items_list = Self::get_content_items(state, cid, ext_name).await?;
+        // It can have been merged into another meanwhile.
+        let cid = &ContentRepository::current_cid(&state.pool, cid).await?;
 
         let (content_type, _ext_id) = {
             let (type_str, id) = ExtensionRepository::get_extension_id_and_type(&state.pool, cid, ext_name)

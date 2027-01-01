@@ -1758,6 +1758,7 @@
       "item_number_not_found": "Item number not found.",
       "link_failed": "Failed to link content.",
       "mapping_not_found": "Mapping not found.",
+      "mapping_taken": "Another title already has this ID. If they're the same one, merge them.",
       "last_source": "This entry only loads from this extension, so its link can't be removed.",
       "extension_metadata_failed": "The extension couldn't load this title's details.",
       "extension_no_match": "The extension's entry doesn't match this title.",

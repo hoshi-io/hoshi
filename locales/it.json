@@ -1731,6 +1731,7 @@
       "item_number_not_found": "Numero dell'elemento non trovato.",
       "link_failed": "Impossibile collegare il contenuto.",
       "mapping_not_found": "Collegamento non trovato.",
+      "mapping_taken": "Un altro titolo ha già questo ID. Se sono lo stesso, uniscili.",
       "last_source": "Questa voce si carica solo da questa estensione, quindi il collegamento non può essere rimosso.",
       "extension_metadata_failed": "L'estensione non è riuscita a caricare i dettagli di questo titolo.",
       "extension_no_match": "La voce dell'estensione non corrisponde a questo titolo.",

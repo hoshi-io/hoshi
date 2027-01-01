@@ -45,6 +45,7 @@ impl ListService {
         user_id: i32,
         cid: String,
     ) -> CoreResult<SingleEntryResponse> {
+        let cid = ContentRepository::current_cid(&state.pool, &cid).await?;
         let entry = ListRepository::get_entry(&state.pool, user_id, &cid).await?;
 
         if let Some(e) = entry {
@@ -164,8 +165,9 @@ impl ListService {
     pub async fn upsert_entry(
         state: Arc<AppState>,
         user_id: i32,
-        body: UpsertEntryBody,
+        mut body: UpsertEntryBody,
     ) -> CoreResult<UpsertEntryResponse> {
+        body.cid = ContentRepository::current_cid(&state.pool, &body.cid).await?;
         let total_units = Self::resolve_total_units(&state.pool, &body.cid).await?;
 
         let outcome = {
@@ -267,6 +269,7 @@ impl ListService {
         user_id: i32,
         cid: String,
     ) -> CoreResult<SuccessResponse> {
+        let cid = ContentRepository::current_cid(&state.pool, &cid).await?;
         let targets = SyncQueue::capture_delete_targets(&state.pool, user_id, std::slice::from_ref(&cid))
             .await
             .unwrap_or_else(|e| {
@@ -422,6 +425,7 @@ impl ListService {
         user_id: i32,
         cid: String,
     ) -> CoreResult<EntryHistoryResponse> {
+        let cid = ContentRepository::current_cid(&state.pool, &cid).await?;
         let entry = ListRepository::get_entry(&state.pool, user_id, &cid)
             .await?
             .ok_or_else(|| CoreError::NotFound("error.list.entry_not_found".into()))?;

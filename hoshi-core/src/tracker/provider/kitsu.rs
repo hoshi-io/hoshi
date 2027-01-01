@@ -420,8 +420,11 @@ impl KitsuProvider {
                     attrs.get("externalSite").and_then(|v| v.as_str()),
                     attrs.get("externalId").and_then(|v| v.as_str()),
                 ) {
-                    let site_key = site.split('/').next().unwrap_or(site).to_string();
-                    ids.insert(site_key, ext_id.to_string());
+                    let site_key = match site.split('/').next().unwrap_or(site) {
+                        "myanimelist" => "mal",
+                        other => other,
+                    };
+                    ids.insert(site_key.to_string(), ext_id.to_string());
                 }
             }
         }

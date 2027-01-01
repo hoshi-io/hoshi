@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use chrono::Utc;
 use sqlx::{Row, SqliteConnection, SqlitePool};
@@ -12,7 +12,7 @@ use crate::content::repositories::relations::RelationRepository;
 use crate::content::repositories::unit::UnitRepository;
 use crate::content::repositories::{placeholders, unique, IN_CHUNK};
 use crate::content::types::SearchResult;
-use crate::content::utils::{best_title_match, normalize_title};
+use crate::content::utils::{best_title_match, normalize_title, year_of, PageTitle, TitleKey, TitleScore};
 use crate::downloads::repository::DownloadRepository;
 use crate::error::{CoreError, CoreResult};
 use crate::tracker::repository::TrackerRepository;
@@ -218,81 +218,117 @@ impl ContentRepository {
         Ok(all.into_iter().next())
     }
 
-    pub async fn find_closest_match(
+    /// The entry an extension's page is about, going by title and year. `None` also when several
+    /// entries fit equally well (remakes, seasons under one name): the trackers have to decide.
+    /// `min_score` tells how close the title must be, given whether the entry is adult.
+    pub async fn find_by_title(
         pool: &SqlitePool,
-        title: &str,
-        content_type: Option<ContentType>,
-        release_year: Option<i64>,
-    ) -> CoreResult<Option<Metadata>> {
-        let content_type = match content_type {
-            Some(t) => t,
-            None => return Ok(None),
-        };
+        page: &PageTitle,
+        content_type: &ContentType,
+        exclude: Option<&str>,
+        min_score: impl Fn(bool) -> f64,
+    ) -> CoreResult<Option<String>> {
+        let rows: Vec<(String, bool, String, String, String, Option<String>)> = sqlx::query_as(
+            "SELECT m.cid, c.nsfw, m.title, m.alt_titles, m.title_i18n, m.release_date \
+             FROM metadata m JOIN content c ON c.cid = m.cid WHERE c.type = ?",
+        )
+            .bind(content_type.as_str())
+            .fetch_all(pool)
+            .await?;
 
-        type MatchRow = (String, String, String, String);
-
-        let rows: Vec<MatchRow> = if let Some(year) = release_year {
-            sqlx::query_as(
-                "SELECT m.cid, m.title, m.alt_titles, m.title_i18n \
-                 FROM metadata m \
-                 JOIN content c ON c.cid = m.cid \
-                 WHERE c.type = ? AND (\
-                     m.release_date IS NULL \
-                     OR CAST(substr(m.release_date, 1, 4) AS INTEGER) BETWEEN ? AND ?\
-                 ) \
-                 GROUP BY m.cid",
-            )
-                .bind(content_type.as_str())
-                .bind(year - 1)
-                .bind(year + 1)
-                .fetch_all(pool)
-                .await?
-        } else {
-            sqlx::query_as(
-                "SELECT m.cid, m.title, m.alt_titles, m.title_i18n \
-                 FROM metadata m \
-                 JOIN content c ON c.cid = m.cid \
-                 WHERE c.type = ? \
-                 GROUP BY m.cid",
-            )
-                .bind(content_type.as_str())
-                .fetch_all(pool)
-                .await?
-        };
-
-        let target_normalized = normalize_title(title);
-        let mut best_match: Option<String> = None;
-        let mut highest_score = 0.0_f64;
-        const THRESHOLD: f64 = 0.85;
-
-        for (cid, db_title, db_alt_titles_json, db_title_i18n_json) in rows {
-            let mut candidate_titles: Vec<String> = vec![db_title];
-
-            if let Ok(alt_titles) = serde_json::from_str::<Vec<String>>(&db_alt_titles_json) {
-                candidate_titles.extend(alt_titles);
+        let mut best: Option<(TitleScore, String)> = None;
+        let mut tied = false;
+        for (cid, nsfw, title, alt_titles, title_i18n, release_date) in rows {
+            if exclude == Some(cid.as_str()) {
+                continue;
             }
-            if let Ok(i18n) = serde_json::from_str::<std::collections::HashMap<String, String>>(&db_title_i18n_json) {
-                candidate_titles.extend(i18n.into_values());
+            let keys = Self::title_keys(title, &alt_titles, &title_i18n);
+            let Some(score) = page.score(&keys, year_of(release_date.as_deref())) else { continue };
+            if score.score < min_score(nsfw) {
+                continue;
             }
-
-            let (max_local_score, _) = best_title_match(
-                &target_normalized,
-                candidate_titles.iter().map(String::as_str),
-            );
-
-            if max_local_score >= THRESHOLD && max_local_score > highest_score {
-                highest_score = max_local_score;
-                best_match = Some(cid);
+            match &best {
+                Some((s, c)) if *c == cid => {
+                    if score > *s {
+                        best = Some((score, cid));
+                        tied = false;
+                    }
+                }
+                Some((s, _)) if score == *s => tied = true,
+                Some((s, _)) if score < *s => {}
+                _ => {
+                    best = Some((score, cid));
+                    tied = false;
+                }
             }
         }
-
-        if let Some(cid) = best_match {
-            return Self::get_by_cid(pool, &cid).await;
-        }
-
-        Ok(None)
+        Ok(best.filter(|_| !tied).map(|(_, cid)| cid))
     }
-    
+
+    fn title_keys(title: String, alt_titles: &str, title_i18n: &str) -> Vec<TitleKey> {
+        let alt: Vec<String> = serde_json::from_str(alt_titles).unwrap_or_default();
+        let i18n: HashMap<String, String> = serde_json::from_str(title_i18n).unwrap_or_default();
+        std::iter::once(title).chain(alt).chain(i18n.into_values())
+            .filter(|t| !t.trim().is_empty())
+            .map(|t| TitleKey::new(&t))
+            .collect()
+    }
+
+    /// Whether someone has it on their list, watched or read it, or downloaded it.
+    pub async fn has_user_data(pool: &SqlitePool, cid: &str) -> CoreResult<bool> {
+        let (found,): (bool,) = sqlx::query_as(
+            "SELECT EXISTS (SELECT 1 FROM ListEntry WHERE cid = ?1)
+                 OR EXISTS (SELECT 1 FROM AnimeProgress WHERE cid = ?1)
+                 OR EXISTS (SELECT 1 FROM ChapterProgress WHERE cid = ?1)
+                 OR EXISTS (SELECT 1 FROM download_items WHERE cid = ?1)",
+        )
+            .bind(cid)
+            .fetch_one(pool)
+            .await?;
+        Ok(found)
+    }
+
+    /// Forgets what a tracker said about an entry. Its metadata stays if there's no other to show.
+    pub async fn delete_source_data(pool: &SqlitePool, cid: &str, tracker: &str) -> CoreResult<()> {
+        sqlx::query(
+            "DELETE FROM metadata WHERE cid = ?1 AND source_name = ?2
+                AND EXISTS (SELECT 1 FROM metadata WHERE cid = ?1 AND source_name <> ?2)",
+        )
+            .bind(cid)
+            .bind(tracker)
+            .execute(pool)
+            .await?;
+        sqlx::query("DELETE FROM content_relations WHERE source_cid = ? AND source_name = ?")
+            .bind(cid)
+            .bind(tracker)
+            .execute(pool)
+            .await?;
+        // The episode list always comes from Simkl.
+        if tracker == "simkl" {
+            sqlx::query("DELETE FROM content_units WHERE cid = ?").bind(cid).execute(pool).await?;
+        }
+        Ok(())
+    }
+
+    /// `cid`, or the entry it was merged into.
+    pub async fn current_cid(pool: &SqlitePool, cid: &str) -> CoreResult<String> {
+        Ok(Self::redirects(pool, &[cid]).await?.remove(cid).unwrap_or_else(|| cid.to_string()))
+    }
+
+    async fn redirects(pool: &SqlitePool, cids: &[&str]) -> CoreResult<HashMap<String, String>> {
+        let mut out = HashMap::new();
+        for chunk in cids.chunks(IN_CHUNK) {
+            let sql = format!("SELECT old_cid, cid FROM content_redirects WHERE old_cid IN ({})", placeholders(chunk.len()));
+            let mut q = sqlx::query_as::<_, (String, String)>(&sql);
+            for cid in chunk {
+                q = q.bind(*cid);
+            }
+            out.extend(q.fetch_all(pool).await?);
+        }
+        Ok(out)
+    }
+
+    /// Keyed by the cid that was asked for, also when it was merged into another entry.
     pub async fn get_full_contents(
         pool: &SqlitePool,
         cids: &[&str],
@@ -316,7 +352,16 @@ impl ContentRepository {
             },
         )?;
 
-        Ok(contents
+        let gone: Vec<&str> = cids.iter().copied().filter(|c| !contents.contains_key(*c)).collect();
+        let merged = if gone.is_empty() { HashMap::new() } else { Self::redirects(pool, &gone).await? };
+        let mut out = HashMap::with_capacity(cids.len());
+        if !merged.is_empty() {
+            let targets: Vec<&str> = merged.values().map(String::as_str).collect();
+            let survivors = Box::pin(Self::get_full_contents(pool, &targets, parts)).await?;
+            out.extend(merged.iter().filter_map(|(old, cid)| Some((old.clone(), survivors.get(cid)?.clone()))));
+        }
+
+        out.extend(contents
             .into_iter()
             .map(|(cid, content)| {
                 let full = FullContent {
@@ -328,16 +373,20 @@ impl ContentRepository {
                     content,
                 };
                 (cid, full)
-            })
-            .collect())
+            }));
+        Ok(out)
     }
 
+    /// Follows merges, so `content.cid` can be another than `cid`.
     pub async fn get_full_content(pool: &SqlitePool, cid: &str) -> CoreResult<Option<FullContent>> {
-
         let content = match Self::get_content_by_cid(pool, cid).await? {
             Some(c) => c,
-            None => return Ok(None),
+            None => match Self::get_content_by_cid(pool, &Self::current_cid(pool, cid).await?).await? {
+                Some(c) => c,
+                None => return Ok(None),
+            },
         };
+        let cid = content.cid.as_str();
 
         let (metadata, tracker_mappings, extension_sources, relations, content_units) = tokio::try_join!(
             Self::get_all_metadata(pool, cid),
@@ -459,9 +508,7 @@ impl ContentRepository {
             .execute(&mut *conn)
             .await?;
 
-        sqlx::query(
-            "UPDATE OR IGNORE TrackerSyncJob SET cid = ? WHERE cid = ? AND status = 'PENDING' AND op = 'UPSERT'",
-        )
+        sqlx::query("UPDATE OR IGNORE TrackerSyncJob SET cid = ? WHERE cid = ? AND status IN ('PENDING', 'FAILED')")
             .bind(survivor_cid)
             .bind(loser_cid)
             .execute(&mut *conn)
@@ -474,6 +521,9 @@ impl ContentRepository {
         survivor_cid: &str,
         loser_cid: &str,
     ) -> CoreResult<()> {
+        let survivor_cid = Self::current_cid(pool, survivor_cid).await?;
+        let loser_cid = Self::current_cid(pool, loser_cid).await?;
+        let (survivor_cid, loser_cid) = (survivor_cid.as_str(), loser_cid.as_str());
         if survivor_cid == loser_cid {
             return Ok(());
         }
@@ -526,7 +576,44 @@ impl ContentRepository {
             .execute(&mut *tx)
             .await?;
 
-        sqlx::query("UPDATE extension_sources SET cid = ? WHERE cid = ?")
+        // The ids that couldn't move keep leading here.
+        sqlx::query(
+            "INSERT OR REPLACE INTO merged_tracker_ids (tracker_name, tracker_id, cid)
+             SELECT tracker_name, tracker_id, ? FROM tracker_mappings WHERE cid = ?",
+        )
+            .bind(survivor_cid)
+            .bind(loser_cid)
+            .execute(&mut *tx)
+            .await?;
+        for table in ["merged_tracker_ids", "removed_tracker_ids", "content_redirects", "torrent_choices"] {
+            sqlx::query(&format!("UPDATE OR IGNORE {table} SET cid = ? WHERE cid = ?"))
+                .bind(survivor_cid)
+                .bind(loser_cid)
+                .execute(&mut *tx)
+                .await?;
+        }
+        sqlx::query("INSERT OR REPLACE INTO content_redirects (old_cid, cid) VALUES (?, ?)")
+            .bind(loser_cid)
+            .bind(survivor_cid)
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query(
+            "DELETE FROM removed_tracker_ids WHERE cid = ?1 AND (tracker_name, tracker_id) IN (
+                 SELECT tracker_name, tracker_id FROM tracker_mappings WHERE cid = ?1
+                 UNION ALL SELECT tracker_name, tracker_id FROM merged_tracker_ids WHERE cid = ?1)",
+        )
+            .bind(survivor_cid)
+            .execute(&mut *tx)
+            .await?;
+
+        // The survivor keeps loading from its own page of an extension both had.
+        sqlx::query(
+            "UPDATE OR IGNORE extension_sources SET
+                 secondary = MAX(secondary, EXISTS (SELECT 1 FROM extension_sources s
+                     WHERE s.cid = ?1 AND s.extension_name = extension_sources.extension_name AND s.secondary = 0)),
+                 cid = ?1
+             WHERE cid = ?2",
+        )
             .bind(survivor_cid)
             .bind(loser_cid)
             .execute(&mut *tx)
@@ -566,6 +653,10 @@ impl ContentRepository {
         sqlx::query("UPDATE content_relations SET target_cid = ? WHERE target_cid = ?")
             .bind(survivor_cid)
             .bind(loser_cid)
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("DELETE FROM content_relations WHERE source_cid = ?1 AND target_cid = ?1")
+            .bind(survivor_cid)
             .execute(&mut *tx)
             .await?;
 
@@ -648,7 +739,7 @@ impl ContentRepository {
             FROM metadata m
             JOIN content c ON c.cid = m.cid
             WHERE c.type = ?
-            GROUP BY m.cid
+            ORDER BY CASE m.source_name WHEN 'anilist' THEN 0 ELSE 1 END
             "#,
         )
             .bind(content_type.as_str())
@@ -684,7 +775,9 @@ impl ContentRepository {
             }
         }
 
+        // One row per source: keep each entry's best.
         scored.sort_by(|a, b| b.0.total_cmp(&a.0));
-        Ok(scored.into_iter().map(|(_, r)| r).take(25).collect())
+        let mut seen = HashSet::new();
+        Ok(scored.into_iter().map(|(_, r)| r).filter(|r| seen.insert(r.cid.clone())).take(25).collect())
     }
 }

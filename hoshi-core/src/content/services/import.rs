@@ -7,17 +7,17 @@ use crate::content::models::{ContentType, EpisodeData, Metadata, Relation, Relat
 use crate::content::repositories::content::ContentRepository;
 use crate::content::repositories::relations::RelationRepository;
 use crate::content::services::chinese_title::ChineseTitleService;
+use crate::content::services::enrichment::EnrichmentService;
 use crate::content::utils::generate_cid;
 use crate::tracker::repository::TrackerRepository;
 use crate::tracker::provider::TrackerMedia;
 use crate::error::CoreResult;
-use crate::tracker::types::TrackerMapping;
 
 pub struct ImportService;
 
 impl ImportService {
     
-    /// tracker_id -> cid for every media; only media never seen before get imported.
+    /// tracker_id -> cid for every media; only titles not seen before, on any tracker, get imported.
     pub async fn ensure_imported(
         pool: &SqlitePool,
         tracker_name: &str,
@@ -30,8 +30,21 @@ impl ImportService {
             if cids.contains_key(&media.tracker_id) {
                 continue;
             }
+            let known = EnrichmentService::find_known(pool, media, tracker_name, &media.tracker_id).await
+                .unwrap_or_else(|e| {
+                    warn!(tracker = %tracker_name, tracker_id = %media.tracker_id, error = ?e, "Failed to look for an existing entry");
+                    None
+                });
+            if let Some(cid) = known {
+                cids.insert(media.tracker_id.clone(), cid);
+                continue;
+            }
             match Self::import_media(pool, tracker_name, media).await {
-                Ok(cid) => { cids.insert(media.tracker_id.clone(), cid); }
+                Ok(cid) => {
+                    let own = EnrichmentService::own_ids(media, tracker_name, &media.tracker_id);
+                    EnrichmentService::save_ids(pool, &cid, &own).await;
+                    cids.insert(media.tracker_id.clone(), cid);
+                }
                 Err(e) => warn!(tracker = %tracker_name, tracker_id = %media.tracker_id, error = ?e, "Failed to import media"),
             }
         }
@@ -66,15 +79,7 @@ impl ImportService {
             }
             ContentRepository::create_with_type(pool, &media.content_type, media.nsfw, meta).await?;
 
-            let now = chrono::Utc::now().timestamp();
-            TrackerRepository::add_mapping(pool, &TrackerMapping {
-                cid: new_cid.clone(),
-                tracker_name: tracker_name.to_string(),
-                tracker_id: media.tracker_id.clone(),
-                tracker_url: None,
-                created_at: now,
-                updated_at: now,
-            }).await?;
+            TrackerRepository::add_mapping(pool, &new_cid, tracker_name, &media.tracker_id).await?;
 
             let owner = TrackerRepository::find_cid_by_tracker(
                 pool, tracker_name, &media.tracker_id
@@ -101,6 +106,7 @@ impl ImportService {
         Ok(cid)
     }
 
+    /// `prune`: these are the preferred tracker's relations, so they replace all the saved ones.
     pub async fn sync_relations(
         pool: &SqlitePool,
         cid: &str,
@@ -108,18 +114,14 @@ impl ImportService {
         media: &TrackerMedia,
         prune: bool,
     ) {
-        let existing = if prune {
-            if media.relations.is_empty() {
-                return;
-            }
-            let Ok(existing) = RelationRepository::get_by_source(pool, cid).await else { return };
-            if existing.iter().any(|r| r.source_name != tracker_name) {
-                return;
-            }
-            existing
-        } else {
-            Vec::new()
-        };
+        if media.relations.is_empty() {
+            return;
+        }
+        let Ok(existing) = RelationRepository::get_by_source(pool, cid).await else { return };
+        // Two trackers' relations together would show everything twice.
+        if !prune && existing.iter().any(|r| r.source_name != tracker_name) {
+            return;
+        }
 
         let mut kept: Vec<(&str, &'static str)> = Vec::with_capacity(media.relations.len());
         for rel in &media.relations {
@@ -147,8 +149,12 @@ impl ImportService {
             }
         }
 
+        if !prune {
+            return;
+        }
         let stale: Vec<i64> = existing.iter()
-            .filter(|r| !kept.contains(&(r.target_tracker_id.as_str(), r.relation_type.as_str())))
+            .filter(|r| r.target_tracker_name != tracker_name
+                || !kept.contains(&(r.target_tracker_id.as_str(), r.relation_type.as_str())))
             .filter_map(|r| r.id)
             .collect();
         if !stale.is_empty() {

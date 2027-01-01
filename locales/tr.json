@@ -1731,6 +1731,7 @@
       "item_number_not_found": "Öğe numarası bulunamadı.",
       "link_failed": "İçerik bağlama başarısız oldu.",
       "mapping_not_found": "Eşleştirme bulunamadı.",
+      "mapping_taken": "Bu kimliği başka bir yapım zaten kullanıyor. Aynı yapımsa kayıtları birleştirin.",
       "last_source": "Bu giriş yalnızca bu uzantıdan yüklenir, bu yüzden bağlantısı kaldırılamaz.",
       "extension_metadata_failed": "Eklenti bu başlığın ayrıntılarını yükleyemedi.",
       "extension_no_match": "Eklentinin girdisi bu başlıkla eşleşmiyor.",

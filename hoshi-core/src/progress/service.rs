@@ -17,8 +17,10 @@ impl ProgressService {
     pub async fn update_anime_progress(
         state: &AppState,
         user_id: i32,
-        body: UpdateAnimeProgressBody,
+        mut body: UpdateAnimeProgressBody,
     ) -> CoreResult<ProgressResponse> {
+        // It can be merged into another while it plays.
+        body.cid = ContentRepository::current_cid(state.pool(), &body.cid).await?;
         ProgressRepository::upsert_anime(state.pool(), user_id, &body).await?;
 
         debug!(cid = %body.cid, episode = body.episode, "Anime progress saved successfully");
@@ -30,8 +32,9 @@ impl ProgressService {
     pub async fn update_chapter_progress(
         state: &AppState,
         user_id: i32,
-        body: UpdateChapterProgressBody,
+        mut body: UpdateChapterProgressBody,
     ) -> CoreResult<ProgressResponse> {
+        body.cid = ContentRepository::current_cid(state.pool(), &body.cid).await?;
         ProgressRepository::upsert_chapter(state.pool(), user_id, &body).await?;
 
         debug!(cid = %body.cid, chapter = body.chapter, "Chapter progress saved successfully");
@@ -159,6 +162,7 @@ impl ProgressService {
         user_id: i32,
         cid: String,
     ) -> CoreResult<ContentProgressResponse> {
+        let cid = ContentRepository::current_cid(state.pool(), &cid).await?;
         let (anime_progress, chapter_progress) =
             ProgressRepository::get_progress_for_cid(state.pool(), user_id, &cid).await?;
         let last_extension =

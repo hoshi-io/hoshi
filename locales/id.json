@@ -1731,6 +1731,7 @@
       "item_number_not_found": "Nomor item tidak ditemukan.",
       "link_failed": "Gagal menautkan konten.",
       "mapping_not_found": "Tautan tidak ditemukan.",
+      "mapping_taken": "Judul lain sudah memakai ID ini. Jika keduanya sama, gabungkan.",
       "last_source": "Entri ini hanya dimuat dari ekstensi ini, jadi tautannya tidak bisa dihapus.",
       "extension_metadata_failed": "Ekstensi tidak dapat memuat detail judul ini.",
       "extension_no_match": "Entri ekstensi tidak cocok dengan judul ini.",

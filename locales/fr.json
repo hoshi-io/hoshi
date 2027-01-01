@@ -1731,6 +1731,7 @@
       "item_number_not_found": "Numéro d'élément introuvable.",
       "link_failed": "Échec de l'association du contenu.",
       "mapping_not_found": "Association introuvable.",
+      "mapping_taken": "Un autre titre a déjà cet ID. S'il s'agit du même, fusionnez-les.",
       "last_source": "Cette entrée ne se charge que depuis cette extension, son lien ne peut donc pas être supprimé.",
       "extension_metadata_failed": "L'extension n'a pas pu charger les détails de ce titre.",
       "extension_no_match": "L'entrée de l'extension ne correspond pas à ce titre.",

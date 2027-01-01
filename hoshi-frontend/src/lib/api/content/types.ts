@@ -118,6 +118,12 @@ export interface Metadata {
     updatedAt: number;
 }
 
+/** An opened entry got new data, or turned out to be another one (`mergedInto`). */
+export interface ContentUpdate {
+    cid: string;
+    mergedInto: string | null;
+}
+
 export interface FullContent {
     content: Content;
     metadata: Metadata[];

@@ -1731,6 +1731,7 @@
       "item_number_not_found": "Nombor item tidak ditemui.",
       "link_failed": "Gagal memautkan kandungan.",
       "mapping_not_found": "Pemetaan tidak ditemui.",
+      "mapping_taken": "Tajuk lain sudah menggunakan ID ini. Jika kedua-duanya sama, gabungkannya.",
       "last_source": "Entri ini hanya dimuatkan daripada sambungan ini, jadi pautannya tidak boleh dibuang.",
       "extension_metadata_failed": "Sambungan tidak dapat memuatkan butiran tajuk ini.",
       "extension_no_match": "Entri sambungan tidak sepadan dengan tajuk ini.",

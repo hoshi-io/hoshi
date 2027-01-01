@@ -133,10 +133,9 @@ pub async fn play_content_by_number(
 pub async fn add_tracker_mapping(
     state: State<'_, Arc<AppState>>,
     cid: String,
-    mut mapping: TrackerMapping,
+    mapping: TrackerMapping,
 ) -> Result<(), CoreError> {
-    mapping.cid = cid;
-    MappingService::add_tracker_mapping(&state.pool, mapping).await
+    MappingService::set_tracker_mapping(state.inner(), &cid, &mapping.tracker_name, &mapping.tracker_id).await
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -173,7 +172,7 @@ pub async fn update_tracker_mapping(
     cid: String,
     req: UpdateTrackerMappingRequest,
 ) -> Result<(), CoreError> {
-    MappingService::update_tracker_mapping(state.inner(), &cid, &req.tracker_name, &req.tracker_id).await
+    MappingService::set_tracker_mapping(state.inner(), &cid, &req.tracker_name, &req.tracker_id).await
 }
 
 #[tauri::command(rename_all = "snake_case")]

@@ -1,12 +1,12 @@
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::time::Duration;
 use tracing::{debug, error, warn};
 use sqlx::SqlitePool;
 use crate::content::models::{ContentType, FullContent};
 use crate::content::repositories::content::ContentRepository;
 use crate::content::services::anime_ids::AnimeIdIndex;
 use crate::content::services::import::ImportService;
-use crate::content::services::mapping::MappingService;
 use crate::core_err;
 use crate::error::{CoreError, CoreResult};
 use crate::state::AppState;
@@ -14,134 +14,167 @@ use crate::tracker::provider::TrackerMedia;
 use crate::tracker::repository::TrackerRepository;
 use crate::tracker::types::TrackerMapping;
 
-/// Shared by every season of a show (the animeApi dump gives all of them one `trakt` id),
-/// so they may be stored but must never be used to match an existing cid.
-const SHOW_LEVEL_KEYS: &[&str] = &["trakt", "tmdb", "imdb", "tvdb"];
+/// Trackers where an id is exactly one entry, most reliable first. Not simkl, which sometimes
+/// files several seasons under one id, nor the ones that number whole shows (trakt, tmdb, imdb, tvdb).
+const MATCH_ORDER: &[&str] = &["anilist", "mal", "kitsu", "shikimori", "mangabaka", "mangaupdates", "anidb", "animeplanet"];
 
-/// Per-entry ids worth taking from a tracker's own response.
-const ENTRY_LEVEL_KEYS: &[&str] = &["anilist", "mal", "kitsu", "simkl", "anidb", "shikimori"];
+/// Catalogues that can have one title twice: an entry keeps its id and the other leads to it too.
+const REPEATING: &[&str] = &["mangabaka", "mangaupdates"];
+
+/// Trackers the ID databases can be asked about, best first.
+const ANIME_SEEDS: &[&str] = &["anilist", "mal", "kitsu", "shikimori", "simkl"];
+const MANGA_SEEDS: &[&str] = &["anilist", "mal", "shikimori", "kitsu", "mangaupdates", "animeplanet"];
+/// ID databases asked before giving up on a title.
+const MAX_SEEDS: usize = 2;
 
 pub struct EnrichmentService;
 
 impl EnrichmentService {
+    /// The entry for a tracker's title: the existing one if any of its ids is already known, else a new one.
+    /// `wait` limits how long the ID databases can hold it up; what they know is added later when
+    /// the title is opened.
     pub async fn create_enriched_content(
         state: &Arc<AppState>,
         c_type: &ContentType,
         media: &TrackerMedia,
         id: &str,
         tracker: &str,
-        provided_cross_ids: Option<&HashMap<String, String>>,
+        wait: Option<Duration>,
     ) -> CoreResult<FullContent> {
-        if let Some(full) = Self::find_existing_cid_via_cross_ids(state, media, tracker, id).await? {
-            return Ok(full);
+        let pool = &state.pool;
+        let own = Self::own_ids(media, tracker, id);
+        if let Some(cid) = Self::find_known(pool, media, tracker, id).await? {
+            return Self::load(pool, &cid).await;
         }
 
-        let (resolved, prefix) = match c_type {
-            ContentType::Anime => (
-                Self::resolve_anime_cross_ids(state, tracker, id, provided_cross_ids).await,
-                "anime",
-            ),
-            ContentType::Manga | ContentType::Novel => (
-                Self::resolve_manga_cross_ids(state, tracker, id, provided_cross_ids).await,
-                "manga",
-            ),
+        let lookup = Self::lookup_ids(state, c_type, tracker, id);
+        let found = match wait {
+            Some(limit) => tokio::time::timeout(limit, lookup).await
+                .unwrap_or_else(|_| Err(CoreError::Network("error.system.network".into()))),
+            None => lookup.await,
         };
-
         // Enrichment failure must not fail the import; backfill-on-open can retry later.
-        let cross_ids = match resolved {
-            Ok(ids) => Self::prefer_own_ids(Self::normalize_prefixed_ids(ids, prefix), media, tracker, id),
-            Err(e) => {
-                warn!(error = ?e, tracker = %tracker, id = %id, "Cross-ID resolution failed, importing without mappings");
-                HashMap::new()
-            }
-        };
-        let now = chrono::Utc::now().timestamp();
+        let cross_ids = found.unwrap_or_else(|e| {
+            warn!(error = ?e, tracker = %tracker, id = %id, "Cross-ID resolution failed, using only the tracker's IDs");
+            HashMap::new()
+        });
+        let cross_ids = Self::prefer_own_ids(cross_ids, own, tracker, id);
 
-        for (cross_tracker, cross_id) in &cross_ids {
-            if SHOW_LEVEL_KEYS.contains(&cross_tracker.as_str()) {
-                continue;
-            }
-            if let Ok(Some(cid)) = TrackerRepository::find_cid_by_tracker_of_kind(&state.pool, cross_tracker, cross_id, c_type).await {
-                debug!(cid = %cid, via = %cross_tracker, "Resolved cross-ID matches existing CID, linking instead of importing");
-                Self::persist_mappings(&state.pool, &cid, &cross_ids, now).await;
-                return Self::link_tracker_and_load(state, &cid, tracker, id).await?
-                    .ok_or_else(|| CoreError::NotFound("error.content.not_found".into()));
-            }
+        if let Some(cid) = Self::find_owner(pool, &cross_ids, c_type).await? {
+            debug!(cid = %cid, tracker = %tracker, id = %id, "Cross IDs belong to an existing entry, linking");
+            Self::save_ids(pool, &cid, &cross_ids).await;
+            return Self::load(pool, &cid).await;
         }
 
-        let cid = ImportService::import_media(&state.pool, tracker, media).await?;
+        let cid = ImportService::import_media(pool, tracker, media).await?;
+        debug!(cid = %cid, count = cross_ids.len(), mappings = ?cross_ids, "Persisting mappings");
+        Self::save_ids(pool, &cid, &cross_ids).await;
+        Self::load(pool, &cid).await
+    }
 
-        if cross_ids.is_empty() {
-            warn!(cid = %cid, tracker = %tracker, id = %id, "No cross IDs found, skipping mapping persistence");
-        } else {
-            debug!(cid = %cid, count = cross_ids.len(), mappings = ?cross_ids, "Persisting mappings");
-            Self::persist_mappings(&state.pool, &cid, &cross_ids, now).await;
-        }
-
-        ContentRepository::get_full_content(&state.pool, &cid).await?
+    async fn load(pool: &SqlitePool, cid: &str) -> CoreResult<FullContent> {
+        ContentRepository::get_full_content(pool, cid).await?
             .ok_or_else(|| CoreError::NotFound("error.content.not_found".into()))
     }
 
-    async fn link_tracker_and_load(
-        state: &Arc<AppState>,
-        cid: &str,
-        tracker: &str,
-        id: &str,
-    ) -> CoreResult<Option<FullContent>> {
-        let now = chrono::Utc::now().timestamp();
-        let mapping = TrackerMapping {
-            cid: cid.to_string(),
-            tracker_name: tracker.into(),
-            tracker_id: id.into(),
-            tracker_url: None,
-            created_at: now,
-            updated_at: now,
-        };
-
-        if let Err(e) = MappingService::add_tracker_mapping(&state.pool, mapping).await {
-            warn!(error = ?e, cid = %cid, tracker = %tracker, "Failed to persist tracker mapping");
-        }
-
-        ContentRepository::get_full_content(&state.pool, cid).await
-    }
-
-    async fn find_existing_cid_via_cross_ids(
-        state: &Arc<AppState>,
+    /// The entry of a tracker's title, going only by what the tracker itself says and what's saved.
+    pub async fn find_known(
+        pool: &SqlitePool,
         media: &TrackerMedia,
         tracker: &str,
         id: &str,
-    ) -> CoreResult<Option<FullContent>> {
-        if let Ok(Some(cid)) = TrackerRepository::find_cid_by_tracker_of_kind(&state.pool, tracker, id, &media.content_type).await {
-            debug!(cid = %cid, tracker = %tracker, id = %id, "Found existing CID via direct mapping");
-            return Self::link_tracker_and_load(state, &cid, tracker, id).await;
+    ) -> CoreResult<Option<String>> {
+        if let Some(cid) = TrackerRepository::find_cid_by_tracker_of_kind(pool, tracker, id, &media.content_type).await? {
+            return Ok(Some(cid));
         }
 
-        let media_cross_ids = Self::normalize_prefixed_ids(
-            media.cross_ids.clone(), Self::id_prefix(&media.content_type),
-        );
-        let lookups = media_cross_ids
-            .iter()
-            .filter(|(cross_tracker, _)| !SHOW_LEVEL_KEYS.contains(&cross_tracker.as_str()))
-            .map(|(cross_tracker, cross_id)| {
-                let pool = &state.pool;
-                async move {
-                    let result = TrackerRepository::find_cid_by_tracker_of_kind(pool, cross_tracker, cross_id, &media.content_type).await;
-                    (cross_tracker.clone(), result)
-                }
-            });
-
-        for (cross_tracker, result) in futures::future::join_all(lookups).await {
-            if let Ok(Some(cid)) = result {
-                debug!(cid = %cid, via = %cross_tracker, "Found existing CID via cross-ID, linking");
-                // The tracker's own record names this entry, so its ID beats one an ID database gave it.
-                if let Err(e) = TrackerRepository::set_mapping(&state.pool, &cid, tracker, id).await {
-                    warn!(error = ?e, cid = %cid, tracker = %tracker, "Failed to persist tracker mapping");
-                }
-                return ContentRepository::get_full_content(&state.pool, &cid).await;
+        let own = Self::own_ids(media, tracker, id);
+        let mut ids = own.clone();
+        if media.content_type == ContentType::Anime {
+            if let Some(row) = AnimeIdIndex::loaded().and_then(|index| index.lookup(tracker, id)) {
+                let row = Self::normalize_prefixed_ids(row, "anime");
+                ids = Self::prefer_own_ids(row, own.clone(), tracker, id);
             }
         }
+        let Some(cid) = Self::find_owner(pool, &ids, &media.content_type).await? else { return Ok(None) };
 
-        Ok(None)
+        debug!(cid = %cid, tracker = %tracker, id = %id, "Found existing entry via cross-ID, linking");
+        // The tracker's own record names this entry, so its ID beats one an ID database gave it.
+        if own.len() > 1 && !REPEATING.contains(&tracker) && !Self::is_confirmed(pool, &cid, tracker).await? {
+            if let Err(e) = TrackerRepository::set_mapping(pool, &cid, tracker, id).await {
+                warn!(error = ?e, cid = %cid, tracker = %tracker, "Failed to persist tracker mapping");
+            }
+        }
+        Self::save_ids(pool, &cid, &ids).await;
+        Ok(Some(cid))
+    }
+
+    /// Whether the entry's id on `tracker` comes from the tracker itself and not from an ID database.
+    async fn is_confirmed(pool: &SqlitePool, cid: &str, tracker: &str) -> CoreResult<bool> {
+        let Some(id) = TrackerRepository::find_tracker_id_by_cid(pool, cid, tracker).await? else { return Ok(false) };
+        Ok(ContentRepository::get_all_metadata(pool, cid).await?
+            .iter()
+            .any(|m| m.source_name == tracker && m.source_id.as_deref() == Some(id.as_str())))
+    }
+
+    /// What the tracker's own record says about a title, its own id included.
+    pub fn own_ids(media: &TrackerMedia, tracker: &str, id: &str) -> HashMap<String, String> {
+        let mut own: HashMap<String, String> = Self::normalize_prefixed_ids(
+            media.cross_ids.clone(), Self::id_prefix(&media.content_type),
+        )
+            .into_iter()
+            .filter(|(k, v)| (k == "simkl" || MATCH_ORDER.contains(&k.as_str())) && !v.is_empty())
+            .collect();
+        own.insert(tracker.to_string(), id.to_string());
+        own
+    }
+
+    /// The first entry that has one of these ids and doesn't contradict the others.
+    pub async fn find_owner(
+        pool: &SqlitePool,
+        ids: &HashMap<String, String>,
+        c_type: &ContentType,
+    ) -> CoreResult<Option<String>> {
+        Ok(Self::find_owners(pool, ids, c_type).await?.into_iter().next())
+    }
+
+    pub async fn find_owners(
+        pool: &SqlitePool,
+        ids: &HashMap<String, String>,
+        c_type: &ContentType,
+    ) -> CoreResult<Vec<String>> {
+        let mut owners: Vec<String> = Vec::new();
+        for tracker in MATCH_ORDER {
+            let Some(id) = ids.get(*tracker) else { continue };
+            let Some(cid) = TrackerRepository::find_cid_by_tracker_of_kind(pool, tracker, id, c_type).await? else { continue };
+            if !owners.contains(&cid) && !Self::contradicts(pool, &cid, ids).await? {
+                owners.push(cid);
+            }
+        }
+        Ok(owners)
+    }
+
+    /// Sharing one id isn't enough: ID databases sometimes file one under the wrong season. It's
+    /// another title if a main tracker has a different id for it, or if the user said so.
+    async fn contradicts(pool: &SqlitePool, cid: &str, ids: &HashMap<String, String>) -> CoreResult<bool> {
+        for (tracker, id) in ids {
+            if TrackerRepository::was_removed(pool, cid, tracker, id).await? {
+                return Ok(true);
+            }
+        }
+        for tracker in ["anilist", "mal", "kitsu"] {
+            let Some(id) = ids.get(tracker) else { continue };
+            let Some(theirs) = TrackerRepository::find_tracker_id_by_cid(pool, cid, tracker).await? else { continue };
+            if theirs == *id || TrackerRepository::find_cid_by_tracker(pool, tracker, id).await?.as_deref() == Some(cid) {
+                continue;
+            }
+            // Kitsu ids mostly come from the ID databases, which correct them over time.
+            if tracker != "kitsu" || Self::is_confirmed(pool, cid, tracker).await? {
+                warn!(cid = %cid, tracker = %tracker, theirs = %theirs, ours = %id, "Same cross ID but different titles");
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     fn anime_cross_id_endpoint(tracker: &str, id: &str) -> CoreResult<String> {
@@ -160,7 +193,7 @@ impl EnrichmentService {
             "annict" => format!("annict/{id}"),
             "hikka" => format!("hikka/{id}"),
             "notify" => format!("notify/{id}"),
-            "shikimori" => format!("shikimori/{id}"),
+            "shikimori" => format!("shikimori/{}", id.split_once(':').map_or(id, |(_, id)| id)),
             _ => return Err(CoreError::Internal("error.enrichment.unsupported_tracker".into())),
         };
         Ok(format!("https://animeapi.my.id/{path}"))
@@ -188,99 +221,93 @@ impl EnrichmentService {
             .map_err(|e| core_err!(Parse, "error.system.parse", e))
     }
 
-    pub async fn resolve_anime_cross_ids(
+    /// What the ID databases know about a title. Empty when they don't have it.
+    pub async fn lookup_ids(
         state: &Arc<AppState>,
+        c_type: &ContentType,
         tracker: &str,
         id: &str,
-        provided: Option<&HashMap<String, String>>,
     ) -> CoreResult<HashMap<String, String>> {
-        if let Some(ids) = provided {
-            return Ok(ids.clone());
-        }
-
-        match AnimeIdIndex::get(state).await {
-            Ok(index) => {
-                if let Some(ids) = index.lookup(tracker, id) {
-                    return Ok(ids);
-                }
-            }
-            Err(e) => warn!(error = ?e, "Anime ID index unavailable, falling back to API"),
-        }
-
-        let from_api = match Self::anime_cross_id_endpoint(tracker, id) {
-            Ok(url) => Self::fetch_cross_ids_json(state, &url).await
-                .map(|data| Self::extract_anime_cross_ids(&data)),
-            Err(e) => Err(e),
+        let ids = match c_type {
+            ContentType::Anime => Self::lookup_anime_ids(state, tracker, id).await?,
+            ContentType::Manga | ContentType::Novel => match Self::manga_cross_id_endpoint(tracker, id) {
+                Ok(url) => Self::extract_manga_cross_ids(&Self::fetch_manga_cross_ids_json(state, &url).await?),
+                Err(_) => HashMap::new(),
+            },
         };
-        match from_api {
-            Ok(ids) if !ids.is_empty() => return Ok(ids),
-            Ok(_) => {}
-            Err(e) => debug!(tracker = %tracker, id = %id, error = ?e, "Cross-ID API has no entry, asking the tracker"),
-        }
+        Ok(Self::normalize_prefixed_ids(ids, Self::id_prefix(c_type)))
+    }
 
-        // New entries reach the tracker before the ID databases.
-        let ids = Self::cross_ids_from_tracker(state, tracker, id).await?;
-        if ids.is_empty() {
-            return Err(CoreError::NotFound("error.enrichment.no_cross_ids".into()));
+    async fn lookup_anime_ids(state: &Arc<AppState>, tracker: &str, id: &str) -> CoreResult<HashMap<String, String>> {
+        match AnimeIdIndex::get(state).await {
+            Ok(index) => Ok(index.lookup(tracker, id).unwrap_or_default()),
+            Err(e) => {
+                warn!(error = ?e, "Anime ID index unavailable, falling back to API");
+                let Ok(url) = Self::anime_cross_id_endpoint(tracker, id) else { return Ok(HashMap::new()) };
+                Ok(Self::extract_anime_cross_ids(&Self::fetch_cross_ids_json(state, &url).await?))
+            }
         }
-        Ok(ids)
+    }
+
+    /// Ids for an entry that already has some: from the ID databases, or from the tracker it came
+    /// from, since new titles reach the trackers first. Returns them with the tracker they were found by.
+    pub async fn find_ids(
+        state: &Arc<AppState>,
+        c_type: &ContentType,
+        mappings: &[TrackerMapping],
+    ) -> CoreResult<HashMap<String, String>> {
+        let id_on = |tracker: &str| mappings.iter().find(|m| m.tracker_name == tracker).map(|m| m.tracker_id.as_str());
+        let seeds = if *c_type == ContentType::Anime { ANIME_SEEDS } else { MANGA_SEEDS };
+        let mut failure = None;
+        for (tracker, id) in seeds.iter().filter_map(|t| Some((*t, id_on(t)?))).take(MAX_SEEDS) {
+            match Self::lookup_ids(state, c_type, tracker, id).await {
+                Ok(ids) if !ids.is_empty() => return Ok(ids),
+                Ok(_) => {}
+                Err(e) => failure = Some(e),
+            }
+        }
+        for tracker in ["mangabaka", "anilist", "kitsu", "shikimori", "simkl"] {
+            let (Some(id), Some(provider)) = (id_on(tracker), state.tracker_registry.get(tracker)) else { continue };
+            match provider.get_by_id(id).await {
+                Ok(Some(media)) => {
+                    let ids = Self::own_ids(&media, tracker, id);
+                    if ids.len() > 1 {
+                        return Ok(ids);
+                    }
+                }
+                Ok(None) => {}
+                Err(e) => failure = Some(e),
+            }
+            break;
+        }
+        failure.map_or_else(|| Ok(HashMap::new()), Err)
     }
 
     /// ID databases sometimes file an ID under the wrong season. If the tracker's own record
     /// disagrees with them on AniList or MAL, trust the tracker.
     fn prefer_own_ids(
-        resolved: HashMap<String, String>,
-        media: &TrackerMedia,
+        mut resolved: HashMap<String, String>,
+        own: HashMap<String, String>,
         tracker: &str,
         id: &str,
     ) -> HashMap<String, String> {
-        let mut own: HashMap<String, String> = Self::normalize_prefixed_ids(
-            media.cross_ids.clone(), Self::id_prefix(&media.content_type),
-        )
-            .into_iter()
-            .filter(|(k, v)| ENTRY_LEVEL_KEYS.contains(&k.as_str()) && !v.is_empty())
-            .collect();
         let conflict = ["anilist", "mal"].iter().any(|k| {
             matches!((own.get(*k), resolved.get(*k)), (Some(a), Some(b)) if a != b)
         });
-        if !conflict {
-            return resolved;
+        if conflict {
+            warn!(tracker = %tracker, id = %id, ?resolved, ?own, "ID database disagrees with the tracker, using the tracker's IDs");
+            return own;
         }
-        warn!(tracker = %tracker, id = %id, ?resolved, ?own, "ID database disagrees with the tracker, using the tracker's IDs");
-        own.insert(tracker.to_string(), id.to_string());
-        own
-    }
-
-    async fn cross_ids_from_tracker(
-        state: &Arc<AppState>,
-        tracker: &str,
-        id: &str,
-    ) -> CoreResult<HashMap<String, String>> {
-        let provider = state.tracker_registry.get(tracker)
-            .ok_or_else(|| CoreError::NotFound(format!("error.tracker.not_registered: {tracker}")))?;
-        let Some(media) = provider.get_by_id(id).await? else { return Ok(HashMap::new()) };
-
-        let mut ids: HashMap<String, String> = media.cross_ids.into_iter()
-            .filter(|(k, v)| ENTRY_LEVEL_KEYS.contains(&k.as_str()) && !v.is_empty())
-            .collect();
-        ids.insert(tracker.to_string(), id.to_string());
-        Ok(ids)
-    }
-
-    pub async fn resolve_manga_cross_ids(
-        state: &Arc<AppState>,
-        tracker: &str,
-        id: &str,
-        provided: Option<&HashMap<String, String>>,
-    ) -> CoreResult<HashMap<String, String>> {
-        if let Some(ids) = provided {
-            return Ok(ids.clone());
+        for (k, v) in own {
+            if k == tracker {
+                resolved.insert(k, v);
+            } else {
+                resolved.entry(k).or_insert(v);
+            }
         }
-        let url = Self::manga_cross_id_endpoint(tracker, id)?;
-        let data = Self::fetch_manga_cross_ids_json(state, &url).await?;
-        Ok(Self::extract_manga_cross_ids(&data))
+        resolved
     }
-    
+
     async fn manga_throttle() {
         static NEXT: tokio::sync::Mutex<Option<tokio::time::Instant>> =
             tokio::sync::Mutex::const_new(None);
@@ -312,8 +339,9 @@ impl EnrichmentService {
         Err(CoreError::Internal("error.enrichment.rate_limited".into()))
     }
 
-    pub const PREFIXED_TRACKERS: &'static [&'static str] = &["mal", "kitsu"];
-    
+    /// These number anime and manga separately, so their ids carry the kind: "anime:123".
+    pub const PREFIXED_TRACKERS: &'static [&'static str] = &["mal", "kitsu", "shikimori"];
+
     pub fn normalize_prefixed_ids(cross_ids: HashMap<String, String>, prefix: &str) -> HashMap<String, String> {
         cross_ids.into_iter()
             .map(|(k, v)| {
@@ -378,7 +406,11 @@ impl EnrichmentService {
         let mut out = HashMap::new();
 
         if let Some(arr) = data.pointer("/data/series").and_then(|v| v.as_array()) {
-            if let Some(source_obj) = arr.first()
+            let active = arr.iter().find(|s| s.get("state").and_then(|v| v.as_str()) == Some("active")).or(arr.first());
+            if let (1, Some(id)) = (arr.len(), active.and_then(|s| s.get("id")).and_then(|v| v.as_i64())) {
+                out.insert("mangabaka".to_string(), id.to_string());
+            }
+            if let Some(source_obj) = active
                 .and_then(|s| s.get("source"))
                 .and_then(|s| s.as_object())
             {
@@ -403,24 +435,24 @@ impl EnrichmentService {
         out
     }
 
-    async fn persist_mappings(
-        pool: &SqlitePool,
-        cid: &str,
-        cross_ids: &HashMap<String, String>,
-        now: i64,
-    ) {
-        for (tracker_name, tracker_id) in cross_ids {
-            match MappingService::add_tracker_mapping(pool, TrackerMapping {
-                cid: cid.to_string(),
-                tracker_name: tracker_name.clone(),
-                tracker_id: tracker_id.clone(),
-                tracker_url: None,
-                created_at: now,
-                updated_at: now,
-            }).await {
-                Ok(_) => debug!(cid = %cid, tracker_name = %tracker_name, "Mapping saved OK"),
-                Err(e) => error!(cid = %cid, tracker_name = %tracker_name, tracker_id = %tracker_id, error = ?e, "Failed to save tracker mapping"),
+    /// Adds the ids an entry is missing. Returns whether any was new.
+    pub async fn save_ids(pool: &SqlitePool, cid: &str, ids: &HashMap<String, String>) -> bool {
+        let mut added = false;
+        for (tracker, id) in ids {
+            match TrackerRepository::add_mapping(pool, cid, tracker, id).await {
+                Ok(true) => {
+                    debug!(cid = %cid, tracker = %tracker, id = %id, "Mapping saved");
+                    added = true;
+                }
+                Ok(false) if REPEATING.contains(&tracker.as_str()) => {
+                    if let Err(e) = TrackerRepository::add_other_id(pool, cid, tracker, id).await {
+                        warn!(cid = %cid, tracker = %tracker, error = ?e, "Failed to save an entry's other id");
+                    }
+                }
+                Ok(false) => {}
+                Err(e) => error!(cid = %cid, tracker = %tracker, id = %id, error = ?e, "Failed to save tracker mapping"),
             }
         }
+        added
     }
 }

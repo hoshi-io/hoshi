@@ -218,6 +218,26 @@ pub fn run_inner() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                 });
             }
 
+            // An opened title got the data it was missing: its page loads it again.
+            {
+                use tokio::sync::broadcast::error::RecvError;
+
+                let app_handle = app.handle().clone();
+                let mut rx = hoshi_core::content::services::backfill::BackfillService::subscribe();
+                async_runtime::spawn(async move {
+                    loop {
+                        let update = match rx.recv().await {
+                            Ok(update) => update,
+                            Err(RecvError::Lagged(_)) => continue,
+                            Err(RecvError::Closed) => break,
+                        };
+                        if let Err(e) = app_handle.emit("content-updated", update) {
+                            error!(error = ?e, "failed to emit content update");
+                        }
+                    }
+                });
+            }
+
             {
                 use hoshi_core::downloads::{types::DownloadEvent, DownloadQueue};
                 use tokio::sync::broadcast::error::RecvError;

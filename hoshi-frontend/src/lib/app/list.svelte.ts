@@ -5,6 +5,7 @@ import type {BatchStatus, EnrichedListEntry, ListStatus, SyncStatus, UpsertEntry
 import type { CoreError } from "@/api/client";
 import {type NormalizedCard, normalizeListEntry} from "@/utils/normalize";
 import { appConfig } from "@/stores/config.svelte.js";
+import type {ContentUpdate} from "@/api/content/types";
 import type {TrackerInfo} from "@/api/tracker/types";
 import {integrationsApi} from "@/api/tracker/tracker";
 
@@ -369,10 +370,17 @@ class ListStore {
         this.schedulePoll();
         try {
             // Sent after a background tracker pull that changed something.
-            this.unlistenSync = await listen("list-changed", () => {
+            const unlistenList = await listen("list-changed", () => {
                 if (this.isInitialized) this.scheduleReload();
                 this.kickSync();
             });
+            const unlistenContent = await listen<ContentUpdate>("content-updated", ({ payload }) => {
+                if (payload.mergedInto && this.isInitialized) this.scheduleReload();
+            });
+            this.unlistenSync = () => {
+                unlistenList();
+                unlistenContent();
+            };
         } catch (err) {
             console.warn("list-changed listener unavailable:", err);
         }

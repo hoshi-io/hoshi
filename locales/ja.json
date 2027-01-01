@@ -1731,6 +1731,7 @@
       "item_number_not_found": "アイテム番号が見つかりません。",
       "link_failed": "コンテンツのリンクに失敗しました。",
       "mapping_not_found": "マッピングが見つかりません。",
+      "mapping_taken": "この ID は別の作品で使われています。同じ作品の場合は統合してください。",
       "last_source": "この作品はこの拡張機能からしか読み込めないため、リンクを解除できません。",
       "extension_metadata_failed": "拡張機能がこのタイトルの詳細を読み込めませんでした。",
       "extension_no_match": "拡張機能のエントリーがこのタイトルと一致しません。",

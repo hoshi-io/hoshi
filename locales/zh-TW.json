@@ -1731,6 +1731,7 @@
       "item_number_not_found": "找不到項目編號。",
       "link_failed": "連結內容失敗。",
       "mapping_not_found": "找不到對應關係。",
+      "mapping_taken": "已有其他作品使用此 ID。如果是同一部作品，請將它們合併。",
       "last_source": "此項目只能從該擴充功能載入，因此無法移除連結。",
       "extension_metadata_failed": "擴充功能無法載入此作品的詳細資料。",
       "extension_no_match": "擴充功能的項目與此作品不符。",

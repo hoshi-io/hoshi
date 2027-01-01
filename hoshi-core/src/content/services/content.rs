@@ -17,34 +17,27 @@ impl ContentService {
         source: &str,
         source_id: &str,
     ) -> CoreResult<FullContent> {
-        let mut full = ContentResolverService::resolve_source(state, source, source_id).await?;
-        Self::inject_chinese_titles(state, &mut full).await;
-        Ok(full)
+        let full = ContentResolverService::resolve_source(state, source, source_id).await?;
+        Ok(Self::opened(state, full).await)
     }
 
+    /// Returns what's saved right away. Anything missing or old is looked up afterwards, and
+    /// `BackfillService::subscribe` tells when to load it again.
     pub async fn get_content_by_cid(state: &Arc<AppState>, cid: &str) -> CoreResult<FullContent> {
-        let full = ContentRepository::get_full_content(&state.pool, cid).await?
-            .ok_or_else(|| CoreError::NotFound("error.content.not_found".into()))?;
-        let mut full = ContentResolverService::refresh_derived_data_by_mappings(state, full).await?;
-
-        tokio::spawn(BackfillService::from_preferred_mapping(state.clone(), cid.to_string()));
-
-        Self::inject_chinese_titles(state, &mut full).await;
-        Ok(full)
+        let full = ContentResolverService::load_full_content(state, cid).await?;
+        Ok(Self::opened(state, full).await)
     }
 
-    async fn inject_chinese_titles(state: &Arc<AppState>, full: &mut FullContent) {
-        let Some(mapping) = full.tracker_mappings.iter().find(|m| m.tracker_name == "anilist") else {
-            return;
-        };
-        if !ChineseTitleService::enabled(&state.pool).await {
-            return;
+    async fn opened(state: &Arc<AppState>, mut full: FullContent) -> FullContent {
+        BackfillService::spawn(state, &full.content.cid);
+        if let Some(mapping) = full.tracker_mappings.iter().find(|m| m.tracker_name == "anilist") {
+            if ChineseTitleService::enabled(&state.pool).await {
+                for meta in &mut full.metadata {
+                    ChineseTitleService::inject(&mapping.tracker_id, &mut meta.title_i18n);
+                }
+            }
         }
-        let tracker_id = mapping.tracker_id.clone();
-
-        for meta in &mut full.metadata {
-            ChineseTitleService::inject(&tracker_id, &mut meta.title_i18n).await;
-        }
+        full
     }
 
     #[instrument(skip(state, meta))]
@@ -68,6 +61,7 @@ impl ContentService {
         loser_cid: &str,
     ) -> CoreResult<FullContent> {
         ContentRepository::merge(&state.pool, survivor_cid, loser_cid).await?;
+        BackfillService::recheck(state, survivor_cid).await;
 
         ContentRepository::get_full_content(&state.pool, survivor_cid)
             .await?

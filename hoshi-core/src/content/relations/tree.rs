@@ -23,6 +23,7 @@ impl RelationTreeService {
         state: &Arc<AppState>,
         root_cid: &str,
     ) -> CoreResult<RelationGraph> {
+        let root_cid = ContentRepository::current_cid(&state.pool, root_cid).await?;
         let budget = ResolveBudget::new(MAX_TREE_EAGER_RESOLVES);
 
         // `visited` = popped from the queue (dedup); `node_cids` = actually emitted as a node.
@@ -35,7 +36,7 @@ impl RelationTreeService {
         let mut edges = Vec::new();
 
         // Level-order BFS: each depth is loaded in one batch.
-        let mut frontier: Vec<String> = vec![root_cid.to_string()];
+        let mut frontier: Vec<String> = vec![root_cid];
         let mut depth = 0usize;
 
         while !frontier.is_empty() && node_cids.len() < MAX_TREE_NODES {

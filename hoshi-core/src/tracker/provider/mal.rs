@@ -68,7 +68,18 @@ impl MalProvider {
         }
     }
 
+    /// MAL lists light novels together with manga; only the media type tells them apart.
+    fn kind_of(asked: ContentType, media_type: Option<&str>) -> ContentType {
+        match (asked, media_type.map(Self::snake).as_deref()) {
+            (ContentType::Anime, _) => ContentType::Anime,
+            (_, Some("novel" | "light_novel" | "lightnovel")) => ContentType::Novel,
+            (_, Some(_)) => ContentType::Manga,
+            (asked, None) => asked,
+        }
+    }
+
     fn relation_stub(id: i32, title: String, content_type: ContentType, format: Option<String>) -> TrackerMedia {
+        let content_type = Self::kind_of(content_type, format.as_deref());
         let prefix = match content_type {
             ContentType::Manga | ContentType::Novel => "manga",
             ContentType::Anime                      => "anime",
@@ -129,6 +140,7 @@ impl MalProvider {
     }
 
     fn mal_media_to_tracker_media(media: &MalMediaNode, content_type: ContentType) -> TrackerMedia {
+        let content_type = Self::kind_of(content_type, media.media_type.as_deref());
         let alt_titles = Self::build_alt_titles(media.alternative_titles.as_ref());
         let title_i18n = Self::build_title_i18n(&media.title, media.alternative_titles.as_ref());
 
@@ -227,6 +239,7 @@ impl MalProvider {
     }
 
     fn tenrai_to_tracker_media(m: &TenraiMedia, content_type: ContentType) -> TrackerMedia {
+        let content_type = Self::kind_of(content_type, m.media_type.as_deref());
         let is_manga = matches!(content_type, ContentType::Manga | ContentType::Novel);
         let prefix = if is_manga { "manga" } else { "anime" };
 
@@ -485,7 +498,7 @@ impl MalProvider {
             tracker_media_id: tracker_media.tracker_id.clone(),
             title:            media.title,
             poster:           media.main_picture.map(|p| p.large.unwrap_or(p.medium)),
-            content_type,
+            content_type:     tracker_media.content_type.clone(),
             format:           tracker_media.format.clone(),
             status:           Some(if repeating { "REPEATING".into() } else { status.status }),
             progress,

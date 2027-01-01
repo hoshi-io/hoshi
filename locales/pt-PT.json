@@ -1731,6 +1731,7 @@
       "item_number_not_found": "Número do item não encontrado.",
       "link_failed": "Falha ao ligar o conteúdo.",
       "mapping_not_found": "Mapeamento não encontrado.",
+      "mapping_taken": "Outro título já tem este ID. Se forem o mesmo, junte-os.",
       "last_source": "Esta entrada só carrega a partir desta extensão, por isso a ligação não pode ser removida.",
       "extension_metadata_failed": "A extensão não conseguiu carregar os detalhes deste título.",
       "extension_no_match": "A entrada da extensão não corresponde a este título.",

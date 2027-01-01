@@ -32,7 +32,9 @@
     let animeProgress = $state<AnimeProgress[]>([]);
     let chapterProgress = $state<ChapterProgress[]>([]);
     let lastExtension = $state<string | null | undefined>(undefined);
-    let progressLoaded = $state(false);
+    let progressFor = '';
+    /** Linking another page by hand changes what the chapter list should show. */
+    let linksChanged = $state(0);
     let resume = $state<ResumeTarget | null>(null);
 
     $effect(() => {
@@ -48,9 +50,9 @@
 
     $effect(() => {
         const cid = detail.fullContent?.content.cid;
-        if (!cid || progressLoaded) return;
+        if (!cid || progressFor === cid) return;
 
-        progressLoaded = true;
+        progressFor = cid;
         progressApi.getContentProgress(cid).then(res => {
             animeProgress = res.animeProgress ?? [];
             chapterProgress = res.chapterProgress ?? [];
@@ -148,13 +150,15 @@
                                 bind:resume
                         />
                     {:else}
-                        <Chapters
-                                content={detail.fullContent}
-                                progress={chapterProgress}
-                                {lastExtension}
-                                onContentChange={(fresh) => detail.fullContent = fresh}
-                                bind:resume
-                        />
+                        {#key linksChanged}
+                            <Chapters
+                                    content={detail.fullContent}
+                                    progress={chapterProgress}
+                                    {lastExtension}
+                                    onContentChange={(fresh) => detail.fullContent = fresh}
+                                    bind:resume
+                            />
+                        {/key}
                     {/if}
                 </section>
             {/if}
@@ -172,7 +176,7 @@
         </div>
 
         <TrackerManager bind:open={showTrackerModal} cid={detail.fullContent.content.cid} trackers={detail.fullContent.trackerMappings} metadata={meta} />
-        <ExtensionManager bind:open={showExtensionModal} cid={detail.fullContent.content.cid} metadata={meta} isNsfw={isAdultContent} extensions={detail.fullContent.extensionSources} contentType={detail.fullContent.content.contentType} />
+        <ExtensionManager bind:open={showExtensionModal} cid={detail.fullContent.content.cid} metadata={meta} isNsfw={isAdultContent} extensions={detail.fullContent.extensionSources} contentType={detail.fullContent.content.contentType} onSuccess={async () => { await detail.refresh(); linksChanged++; }} />
         <MergeContent
                 bind:open={showMergeModal}
                 cid={detail.fullContent.content.cid}

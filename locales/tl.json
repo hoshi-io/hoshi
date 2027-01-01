@@ -1731,6 +1731,7 @@
       "item_number_not_found": "Hindi nahanap ang item number.",
       "link_failed": "Nabigong i-link ang content.",
       "mapping_not_found": "Hindi nahanap ang mapping.",
+      "mapping_taken": "May ibang pamagat nang gumagamit ng ID na ito. Kung iisa lang ang mga ito, pagsamahin ang mga ito.",
       "last_source": "Sa extension na ito lang naglo-load ang entry na ito, kaya hindi maaalis ang link nito.",
       "extension_metadata_failed": "Hindi ma-load ng extension ang mga detalye ng pamagat na ito.",
       "extension_no_match": "Hindi tugma ang entry ng extension sa pamagat na ito.",

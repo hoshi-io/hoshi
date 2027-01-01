@@ -1,10 +1,11 @@
 import { page } from "$app/state";
 import { goto } from "$app/navigation";
+import { listen } from "@tauri-apps/api/event";
 
 import { contentApi } from "@/api/content/content";
 import { i18n } from "@/stores/i18n.svelte.js";
 import {primaryMetadata} from "@/api/content/types";
-import type { FullContent } from "@/api/content/types";
+import type { ContentUpdate, FullContent } from "@/api/content/types";
 import { layoutState } from '@/stores/layout.svelte.js';
 import { appConfig } from "@/stores/config.svelte.js";
 import {type NormalizedRelation, normalizeRelationCard} from "@/utils/normalize";
@@ -26,13 +27,16 @@ export class ContentDetailState {
     source = $derived(this.pathParts.length === 2 ? this.pathParts[0] : "");
     id = $derived(this.pathParts.length === 2 ? decodeContentId(this.pathParts[1]) : "");
     private routeCid = $derived(this.pathParts.length === 1 ? this.pathParts[0] : "");
-    cid = $derived(this.routeCid || this.fullContent?.content.cid || "");
+    /** The loaded one first: the route's can have been merged into another. */
+    cid = $derived(this.fullContent?.content.cid || this.routeCid || "");
     headers = $state<Record<string, string> | undefined>(undefined);
 
     isDerived = $derived(this.fullContent?.trackerMappings.length == 0)
 
     /** Bumped per load so a slower, older response can't overwrite a newer page. */
     private loadToken = 0;
+    /** Updates that came before the entry they're about finished loading. */
+    private early: ContentUpdate[] = [];
 
     constructor() {
         $effect(() => {
@@ -42,6 +46,35 @@ export class ContentDetailState {
                 this.loadContent(this.source, this.id);
             }
         });
+        // Entries show what's saved at once; what they were missing comes after.
+        $effect(() => {
+            const unlisten = listen<ContentUpdate>("content-updated", ({ payload }) => this.onUpdated(payload))
+                .catch((err) => {
+                    console.warn("content-updated listener unavailable:", err);
+                    return () => {};
+                });
+            return () => void unlisten.then((stop) => stop());
+        });
+    }
+
+    private onUpdated(update: ContentUpdate) {
+        if (this.isLoading) {
+            this.early.push(update);
+        } else if (update.cid === this.fullContent?.content.cid) {
+            if (update.mergedInto) historyStore.remove(update.cid);
+            void this.refresh(update.mergedInto ?? update.cid);
+        }
+    }
+
+    /** Loads the entry again without hiding it. */
+    async refresh(cid = this.cid) {
+        const token = this.loadToken;
+        try {
+            const res = await contentApi.get_by_cid(cid);
+            if (token === this.loadToken) this.handleResponse(res);
+        } catch (e) {
+            console.warn("Couldn't refresh the entry:", e);
+        }
     }
 
     async loadContentByCid(cid: string) {
@@ -59,11 +92,14 @@ export class ContentDetailState {
         this.fullContent = null;
         this.relations = [];
         this.headers = undefined;
+        this.early = [];
 
         try {
             const res = await fetcher();
             if (token !== this.loadToken) return;
-            this.handleResponse(res, token);
+            this.handleResponse(res);
+            this.isLoading = false;
+            this.early.splice(0).forEach((update) => this.onUpdated(update));
         } catch (e) {
             if (token === this.loadToken) this.handleError(e);
         } finally {
@@ -71,7 +107,7 @@ export class ContentDetailState {
         }
     }
 
-    private handleResponse(res: FullContent, token: number) {
+    private handleResponse(res: FullContent) {
         this.fullContent = res;
 
         const meta = primaryMetadata(res, appConfig.data?.content?.preferredMetadataProvider);

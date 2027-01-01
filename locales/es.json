@@ -1731,6 +1731,7 @@
       "item_number_not_found": "Número de elemento no encontrado.",
       "link_failed": "No se pudo enlazar el contenido.",
       "mapping_not_found": "Enlace no encontrado.",
+      "mapping_taken": "Otro título ya tiene este ID. Si son el mismo, fusiónalos.",
       "last_source": "Esta entrada solo se carga desde esta extensión, así que no se puede quitar su vínculo.",
       "extension_metadata_failed": "La extensión no pudo cargar los detalles de este título.",
       "extension_no_match": "La entrada de la extensión no coincide con este título.",

@@ -1731,6 +1731,7 @@
       "item_number_not_found": "未找到项目编号。",
       "link_failed": "关联内容失败。",
       "mapping_not_found": "未找到关联映射。",
+      "mapping_taken": "已有其他作品使用此 ID。如果是同一部作品，请将它们合并。",
       "last_source": "此条目只能从该扩展加载，因此无法取消关联。",
       "extension_metadata_failed": "扩展插件无法加载此作品的详细信息。",
       "extension_no_match": "扩展插件的条目与此作品不匹配。",

@@ -11,18 +11,20 @@ type ExtensionSourceRow = (i64, String, String, String, i32, Option<String>, Opt
 pub struct ExtensionRepository;
 
 impl ExtensionRepository {
-    
-    pub async fn add_source(pool: &SqlitePool, source: &ExtensionSource) -> CoreResult<i64> {
+    /// Links a page that was matched automatically. If the title already loads from another page
+    /// of this extension it keeps doing so, and this one is only remembered as the same title.
+    pub async fn add_source(pool: &SqlitePool, source: &ExtensionSource) -> CoreResult<()> {
         let now = Utc::now().timestamp();
-
-        let result = sqlx::query(
+        sqlx::query(
             r#"
             INSERT INTO extension_sources
-                (cid, extension_name, extension_id, nsfw, language, url, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(extension_name, extension_id) DO UPDATE SET
+                (cid, extension_name, extension_id, nsfw, language, url, secondary, created_at, updated_at)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6,
+                    EXISTS (SELECT 1 FROM extension_sources WHERE cid = ?1 AND extension_name = ?2 AND secondary = 0),
+                    ?7, ?7)
+            ON CONFLICT(cid, extension_name, extension_id) DO UPDATE SET
                 nsfw       = excluded.nsfw,
-                language   = excluded.language,
+                language   = COALESCE(excluded.language, extension_sources.language),
                 url        = COALESCE(excluded.url, extension_sources.url),
                 updated_at = excluded.updated_at
             "#,
@@ -34,11 +36,41 @@ impl ExtensionRepository {
             .bind(&source.language)
             .bind(&source.url)
             .bind(now)
-            .bind(now)
             .execute(pool)
             .await?;
+        Ok(())
+    }
 
-        Ok(result.last_insert_rowid())
+    /// Makes this the page the title loads from, in place of the current one.
+    pub async fn set_source(pool: &SqlitePool, source: &ExtensionSource) -> CoreResult<i64> {
+        let now = Utc::now().timestamp();
+        let mut tx = pool.begin().await?;
+        sqlx::query(
+            "DELETE FROM extension_sources WHERE cid = ? AND extension_name = ? AND (secondary = 0 OR extension_id = ?)",
+        )
+            .bind(&source.cid)
+            .bind(&source.extension_name)
+            .bind(&source.extension_id)
+            .execute(&mut *tx)
+            .await?;
+        let id = sqlx::query(
+            "INSERT INTO extension_sources
+                (cid, extension_name, extension_id, nsfw, language, url, secondary, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)",
+        )
+            .bind(&source.cid)
+            .bind(&source.extension_name)
+            .bind(&source.extension_id)
+            .bind(source.nsfw)
+            .bind(&source.language)
+            .bind(&source.url)
+            .bind(now)
+            .bind(now)
+            .execute(&mut *tx)
+            .await?
+            .last_insert_rowid();
+        tx.commit().await?;
+        Ok(id)
     }
 
     pub async fn set_url(pool: &SqlitePool, ext_name: &str, ext_id: &str, url: &str) -> CoreResult<()> {
@@ -51,28 +83,14 @@ impl ExtensionRepository {
         Ok(())
     }
 
-    pub async fn update_source(pool: &SqlitePool, id: i64, ext_id: &str) -> CoreResult<()> {
-        let now = Utc::now().timestamp();
-
-        sqlx::query(
-            "UPDATE extension_sources SET extension_id = ?, updated_at = ? WHERE id = ?",
-        )
-            .bind(ext_id)
-            .bind(now)
-            .bind(id)
-            .execute(pool)
-            .await?;
-
-        Ok(())
-    }
-
+    /// Several titles can share a page; it opens the one that was linked first.
     pub async fn find_cid_by_extension(
         pool: &SqlitePool,
         extension_name: &str,
         extension_id: &str,
     ) -> CoreResult<Option<String>> {
         let row: Option<(String,)> = sqlx::query_as(
-            "SELECT cid FROM extension_sources WHERE extension_name = ? AND extension_id = ?",
+            "SELECT cid FROM extension_sources WHERE extension_name = ? AND extension_id = ? ORDER BY id LIMIT 1",
         )
             .bind(extension_name)
             .bind(extension_id)
@@ -90,7 +108,8 @@ impl ExtensionRepository {
         let mut map = HashMap::new();
         for chunk in extension_ids.chunks(IN_CHUNK) {
             let sql = format!(
-                "SELECT extension_id, cid FROM extension_sources WHERE extension_name = ? AND extension_id IN ({})",
+                "SELECT extension_id, cid FROM extension_sources \
+                 WHERE extension_name = ? AND extension_id IN ({}) ORDER BY id DESC",
                 placeholders(chunk.len()),
             );
             let mut q = sqlx::query_as::<_, (String, String)>(&sql).bind(extension_name);
@@ -111,7 +130,7 @@ impl ExtensionRepository {
         for chunk in cids.chunks(IN_CHUNK) {
             let sql = format!(
                 "SELECT id, cid, extension_name, extension_id, nsfw, language, url, created_at, updated_at \
-                 FROM extension_sources WHERE cid IN ({})",
+                 FROM extension_sources WHERE secondary = 0 AND cid IN ({}) ORDER BY id",
                 placeholders(chunk.len()),
             );
             let mut q = sqlx::query_as::<_, ExtensionSourceRow>(&sql);
@@ -135,22 +154,6 @@ impl ExtensionRepository {
         Ok(out)
     }
 
-    pub async fn find_mapping_id(
-        pool: &SqlitePool,
-        cid: &str,
-        ext_name: &str,
-    ) -> CoreResult<Option<i64>> {
-        let row: Option<(i64,)> = sqlx::query_as(
-            "SELECT id FROM extension_sources WHERE cid = ? AND extension_name = ?",
-        )
-            .bind(cid)
-            .bind(ext_name)
-            .fetch_optional(pool)
-            .await?;
-
-        Ok(row.map(|(id,)| id))
-    }
-
     pub async fn get_extension_id_and_type(
         pool: &SqlitePool,
         cid: &str,
@@ -161,7 +164,7 @@ impl ExtensionRepository {
             SELECT c.type, es.extension_id
             FROM content c
             JOIN extension_sources es ON c.cid = es.cid
-            WHERE c.cid = ? AND es.extension_name = ?
+            WHERE c.cid = ? AND es.extension_name = ? AND es.secondary = 0
             "#,
         )
             .bind(cid)

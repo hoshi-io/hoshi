@@ -33,6 +33,7 @@ impl DownloadService {
         ext_name: &str,
         item_ids: &[String],
     ) -> CoreResult<EnqueueResult> {
+        let cid = &ContentRepository::current_cid(&state.pool, cid).await?;
         let ContentItems::Chapters(list) = ExtensionService::get_content_items(state, cid, ext_name).await? else {
             return Err(CoreError::BadRequest("error.download.unsupported".into()));
         };
@@ -60,6 +61,7 @@ impl DownloadService {
         torrent: &TorrentToSave,
         mut episodes: Vec<EpisodeToSave>,
     ) -> CoreResult<EnqueueResult> {
+        let cid = &ContentRepository::current_cid(&state.pool, cid).await?;
         let hash = magnet_key(&torrent.magnet)
             .ok_or_else(|| CoreError::BadRequest("error.torrent.invalid_magnet".into()))?;
         episodes.sort_by_key(|e| e.number);
@@ -93,6 +95,7 @@ impl DownloadService {
         number: u32,
         title: String,
     ) -> CoreResult<EnqueueResult> {
+        let cid = &ContentRepository::current_cid(&state.pool, cid).await?;
         let not_found = || CoreError::NotFound("error.torrent.episode_not_in_torrent".into());
         let file = state.torrent.streamed_file(session_id).ok_or_else(not_found)?;
         // Written when it started playing.
@@ -230,6 +233,7 @@ impl DownloadService {
 
     /// Chapters or episodes of one title: saved, queued and failed.
     pub async fn items(state: &AppState, user_id: i32, cid: &str) -> CoreResult<Vec<DownloadItem>> {
+        let cid = &ContentRepository::current_cid(&state.pool, cid).await?;
         DownloadRepository::items(&state.pool, user_id, cid).await
     }
 

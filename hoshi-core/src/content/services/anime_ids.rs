@@ -1,6 +1,6 @@
 use std::collections::HashMap;
-use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::sync::{Arc, RwLock};
+use std::time::{Duration, Instant, SystemTime};
 
 use tokio::sync::Mutex;
 use tracing::{info, warn};
@@ -19,7 +19,12 @@ const ALLOWED: &[&str] = &[
 ];
 const INDEXED: &[&str] = &["anilist", "mal", "kitsu", "simkl"];
 
-static CACHE: Mutex<Option<(SystemTime, Arc<AnimeIdIndex>)>> = Mutex::const_new(None);
+/// How long to go without the file after failing to download it.
+const RETRY_AFTER: Duration = Duration::from_secs(10 * 60);
+
+static INDEX: RwLock<Option<(SystemTime, Arc<AnimeIdIndex>)>> = RwLock::new(None);
+/// Held while loading or downloading. Keeps when the last download failed.
+static LOADING: Mutex<Option<Instant>> = Mutex::const_new(None);
 
 pub struct AnimeIdIndex {
     text: String,
@@ -30,36 +35,96 @@ pub struct AnimeIdIndex {
 
 impl AnimeIdIndex {
 
+    /// Only waits for a download when there's no file yet: a day-old one is used while the new
+    /// one comes.
     pub async fn get(state: &Arc<AppState>) -> CoreResult<Arc<AnimeIdIndex>> {
-        let mut guard = CACHE.lock().await;
-
-        if let Some((loaded_at, idx)) = guard.as_ref() {
-            if loaded_at.elapsed().map(|a| a < MAX_AGE).unwrap_or(false) {
-                return Ok(idx.clone());
+        if let Some(index) = Self::loaded() {
+            if Self::is_old() {
+                tokio::spawn(Self::update(state.clone()));
             }
+            return Ok(index);
         }
+        // Its own task, so a caller that stops waiting doesn't cut the download.
+        let index = tokio::spawn(Self::load(state.clone())).await
+            .map_err(|e| CoreError::Internal(format!("anime id index task failed: {e}").into()))??;
+        if Self::is_old() {
+            tokio::spawn(Self::update(state.clone()));
+        }
+        Ok(index)
+    }
 
+    /// The index if it's in memory already.
+    pub fn loaded() -> Option<Arc<AnimeIdIndex>> {
+        INDEX.read().ok()?.as_ref().map(|(_, index)| index.clone())
+    }
+
+    /// Gets it ready before the first title is opened.
+    pub fn preload(state: Arc<AppState>) {
+        tokio::spawn(async move {
+            if let Err(e) = Self::load(state).await {
+                warn!(error = ?e, "Anime ID index not ready");
+            }
+        });
+    }
+
+    fn is_old() -> bool {
+        INDEX.read().is_ok_and(|i| i.as_ref().is_some_and(|(at, _)| at.elapsed().is_ok_and(|age| age > MAX_AGE)))
+    }
+
+    async fn load(state: Arc<AppState>) -> CoreResult<Arc<AnimeIdIndex>> {
+        let mut failed_at = LOADING.lock().await;
+        if let Some(index) = Self::loaded() {
+            return Ok(index);
+        }
         let path = state.paths.base_dir.join(TSV_FILE);
-
-        if !Self::file_is_fresh(&path).await {
-            info!("Refreshing anime cross-ID dump");
-            if let Err(e) = Self::download(state, &path).await {
-                warn!(error = ?e, "Anime cross-ID dump download failed");
-                if !path.exists() {
-                    return Err(e);
-                }
+        if path.exists() {
+            match Self::read(&path).await {
+                Ok(index) => return Ok(index),
+                Err(e) => warn!(error = ?e, "Saved anime cross-ID dump can't be used"),
             }
         }
+        if failed_at.is_some_and(|t| t.elapsed() < RETRY_AFTER) {
+            return Err(CoreError::Network("error.system.network".into()));
+        }
+        if let Err(e) = Self::download(&state, &path).await {
+            *failed_at = Some(Instant::now());
+            return Err(e);
+        }
+        *failed_at = None;
+        Self::read(&path).await
+    }
 
-        let text = tokio::fs::read_to_string(&path).await.map_err(CoreError::Io)?;
-        let idx = tokio::task::spawn_blocking(move || Self::parse(text))
+    async fn update(state: Arc<AppState>) {
+        // Another one is at it.
+        let Ok(mut failed_at) = LOADING.try_lock() else { return };
+        if !Self::is_old() || failed_at.is_some_and(|t| t.elapsed() < RETRY_AFTER) {
+            return;
+        }
+        info!("Refreshing anime cross-ID dump");
+        let path = state.paths.base_dir.join(TSV_FILE);
+        let result = match Self::download(&state, &path).await {
+            Ok(()) => Self::read(&path).await.map(|_| ()),
+            Err(e) => Err(e),
+        };
+        *failed_at = result.is_err().then(Instant::now);
+        if let Err(e) = result {
+            warn!(error = ?e, "Anime cross-ID dump refresh failed, using the saved one");
+        }
+    }
+
+    async fn read(path: &std::path::Path) -> CoreResult<Arc<AnimeIdIndex>> {
+        let from = tokio::fs::metadata(path).await.and_then(|m| m.modified()).map_err(CoreError::Io)?;
+        let text = tokio::fs::read_to_string(path).await.map_err(CoreError::Io)?;
+        let index = tokio::task::spawn_blocking(move || Self::parse(text))
             .await
             .map_err(|e| CoreError::Internal(format!("anime id index task failed: {e}").into()))??;
 
-        info!(rows = idx.lines.len(), keys = idx.by_key.len(), "Anime cross-ID index loaded");
-        let idx = Arc::new(idx);
-        *guard = Some((SystemTime::now(), idx.clone()));
-        Ok(idx)
+        info!(rows = index.lines.len(), keys = index.by_key.len(), "Anime cross-ID index loaded");
+        let index = Arc::new(index);
+        if let Ok(mut current) = INDEX.write() {
+            *current = Some((from, index.clone()));
+        }
+        Ok(index)
     }
 
     pub fn lookup(&self, tracker: &str, id: &str) -> Option<HashMap<String, String>> {
@@ -136,13 +201,6 @@ impl AnimeIdIndex {
         }
 
         Ok(Self { text, cols, lines, by_key })
-    }
-
-    async fn file_is_fresh(path: &std::path::Path) -> bool {
-        match tokio::fs::metadata(path).await.and_then(|m| m.modified()) {
-            Ok(modified) => modified.elapsed().map(|a| a < MAX_AGE).unwrap_or(false),
-            Err(_) => false,
-        }
     }
 
     async fn download(state: &Arc<AppState>, path: &std::path::Path) -> CoreResult<()> {

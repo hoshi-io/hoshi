@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, LazyLock};
 
 use chrono::Utc;
@@ -272,13 +272,16 @@ impl DiscoverService {
             DiscoverQuery::Tracker { .. } => "",
         };
 
+        // Two of them can have been merged since the page was cached.
+        let mut shown: HashSet<String> = HashSet::new();
         let items = refs.into_iter().filter_map(|r| {
             let cid = match &r {
                 CachedRef::Cid { cid } => Some(cid.as_str()),
                 CachedRef::Ext { item } => ext_cids.get(&item.id).map(String::as_str),
             };
             if let Some(full) = cid.and_then(|cid| contents.remove(cid)) {
-                return (adult || !full.content.nsfw).then(|| DiscoverItem::Content(full.slim_for_home()));
+                let show = shown.insert(full.content.cid.clone()) && (adult || !full.content.nsfw);
+                return show.then(|| DiscoverItem::Content(full.slim_for_home()));
             }
             match r {
                 CachedRef::Ext { item } if adult || !item.nsfw.unwrap_or(false) => {

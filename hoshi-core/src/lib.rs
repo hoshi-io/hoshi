@@ -40,6 +40,8 @@ use crate::torrent::{TorrentHandle, TorrentService};
 use crate::tracker::sync::StartupSyncService;
 use crate::home::service::HomeLayoutService;
 use crate::content::repositories::cache::CacheRepository;
+use crate::content::services::anime_ids::AnimeIdIndex;
+use crate::content::services::chinese_title::ChineseTitleService;
 
 pub fn build_http_client() -> CoreResult<Client> {
     http_client_builder()
@@ -133,6 +135,8 @@ pub async fn build(
     DownloadQueue::keep_torrents(&state).await;
     state.torrent.spawn_reaper();
 
+    AnimeIdIndex::preload(state.clone());
+    ChineseTitleService::init(&state);
     HomeLayoutService::warmup(state.clone());
     tokio::spawn({
         let pool = state.pool.clone();
