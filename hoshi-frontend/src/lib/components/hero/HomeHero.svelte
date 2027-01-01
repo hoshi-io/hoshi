@@ -155,7 +155,7 @@
 
                         <div class="flex flex-wrap items-center gap-2.5 text-xs font-bold text-foreground mb-4 item-stagger" style="--delay: 1">
                             {#if currentItem.contentTypeLabel}
-                                <span class="bg-primary/10 text-primary px-2.5 py-0.5 rounded-sm uppercase tracking-wider text-[11px] border border-primary/20 backdrop-blur-md">
+                                <span class="bg-primary/10 text-primary px-2.5 py-0.5 rounded-sm uppercase tracking-wider text-[11px] border border-primary/20">
                                     {currentItem.contentTypeLabel}
                                 </span>
                             {/if}
@@ -165,7 +165,7 @@
                                 </span>
                             {/if}
                             {#if airingEntry && countdownText}
-                                <span class="flex items-center gap-1 bg-primary/10 text-primary px-2.5 py-0.5 rounded-sm text-[11px] border border-primary/20 backdrop-blur-md font-bold">
+                                <span class="flex items-center gap-1 bg-primary/10 text-primary px-2.5 py-0.5 rounded-sm text-[11px] border border-primary/20 font-bold">
                                     <Clock class="w-3 h-3" /> {i18n.t("content.episode_in", { num: airingEntry.episode, time: countdownText})}
                                 </span>
                             {/if}

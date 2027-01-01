@@ -120,6 +120,8 @@
     const df = $derived(new DateFormatter(i18n.locale === 'es' ? 'es-ES' : 'en-US', { dateStyle: "long" }));
 
     let loading = $state(true);
+    /** The dialog opens with the entry already loaded, so it doesn't change size on the way in. */
+    let ready = $state(false);
     let submitting = $state(false);
     let isNew = $state(true);
     let totalUnits = $state<number | null>(null);
@@ -201,10 +203,13 @@
         // Not tied to the list store: a background sync must not wipe unsaved edits.
         if (open && cid) {
             untrack(() => loadEntry(cid));
+            // Loading only takes a moment; if it doesn't, the dialog opens with a spinner.
+            const timer = setTimeout(() => (ready = true), 250);
+            return () => clearTimeout(timer);
         } else if (!open) {
+            // The form stays while the dialog fades out; the next load resets it.
             loadToken++;
-            loading = true;
-            resetForm();
+            ready = false;
         }
     });
 
@@ -285,6 +290,7 @@
                 .finally(() => { if (token === loadToken) historyLoading = false; });
         }
         loading = false;
+        ready = true;
     }
 
     function resetForm() {
@@ -312,6 +318,7 @@
 
     async function handleSubmit(e: Event) {
         e.preventDefault();
+        if (!open) return; // Clicked again while it fades out.
         submitting = true;
 
         try {
@@ -413,7 +420,7 @@
 
 {#if layoutState.isTV}
     <!-- Once loaded: the dialog focuses its first control when it mounts. -->
-    {#if open && !loading}
+    {#if open && ready && !loading}
         <TvDialog
                 title={title}
                 description={isNew ? i18n.t('list.add_to_list') : i18n.t('list.modal.edit')}
@@ -518,7 +525,7 @@
         </TvDialog>
     {/if}
 {:else}
-    <Dialog.Root bind:open={open}>
+    <Dialog.Root bind:open={() => open && ready, (v) => (open = v)}>
         <Dialog.Content class="w-[95vw] sm:max-w-2xl lg:max-w-3xl bg-background border-border p-0 overflow-hidden sm:rounded-sm shadow-lg z-[100] flex flex-col max-h-[95dvh] sm:max-h-[90dvh]">
 
             {#if loading}
